@@ -1,0 +1,411 @@
+<title>Knock Knock Looks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Public+Sans:wght@400;500;700&family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: a comparison sheet. Page chrome stays quiet and theme-aware; each direction lives inside its own phone frames with its own fixed palette. */
+:root {
+  --bg: #f4f5f7;
+  --fg: #16181d;
+  --muted: #5d6270;
+  --line: #dcdfe6;
+  --card: #ffffff;
+  --accent: #2f5fd0;
+  --chrome: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111317; --fg: #eceef2; --muted: #9aa0ad; --line: #2a2e37; --card: #191c22; --accent: #8fb0ff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111317; --fg: #eceef2; --muted: #9aa0ad; --line: #2a2e37; --card: #191c22; --accent: #8fb0ff;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--chrome); }
+.wrap {
+  max-width: 1080px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+  display: flex; flex-direction: column; gap: 48px;
+}
+header.intro { display: flex; flex-direction: column; gap: 10px; max-width: 64ch; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 0; font-weight: 800; text-wrap: balance; }
+.intro p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--muted); }
+.intro p strong { color: var(--fg); }
+
+section.dir { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 28px; align-items: start;
+  border-top: 1px solid var(--line); padding-top: 32px; }
+@media (max-width: 860px) { section.dir { grid-template-columns: minmax(0, 1fr); } }
+.dir-info { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.dir-letter { font-size: 13px; font-weight: 800; letter-spacing: .08em; color: var(--accent); text-transform: uppercase; }
+.dir-info h2 { margin: 0; font-size: 26px; line-height: 1.15; text-wrap: balance; }
+.dir-info p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted); }
+.dir-info ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45; }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.sw { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.sw i { width: 18px; height: 18px; border-radius: 6px; border: 1px solid var(--line); display: block; }
+.fonts { font-size: 13px; color: var(--muted); }
+.play { align-self: flex-start; font: 700 14px var(--chrome); padding: 10px 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+.play:hover { border-color: var(--accent); }
+.play:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.phones { display: flex; gap: 24px; flex-wrap: wrap; min-width: 0; }
+.phone-col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.phone-col .cap { font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.phone { width: 286px; max-width: 100%; padding: 10px; border-radius: 44px; background: #0d0e10; box-shadow: 0 1px 0 #2a2c31 inset, 0 18px 40px -18px rgba(0,0,0,.45); }
+.screen { position: relative; height: 600px; border-radius: 35px; overflow: hidden; background: var(--s-bg); color: var(--s-fg);
+  font-family: var(--s-body); font-size: 13px; display: flex; flex-direction: column; }
+.status { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px 6px; font: 600 13px/1 -apple-system, "SF Pro Text", system-ui, sans-serif; color: var(--s-fg); }
+.status .isl { width: 82px; height: 22px; background: #000; border-radius: 12px; }
+.status .bat { display: flex; gap: 4px; align-items: center; }
+.status .bat b { width: 22px; height: 11px; border-radius: 3px; border: 1.5px solid currentColor; position: relative; display: block; }
+.status .bat b::after { content: ""; position: absolute; inset: 1.5px 5px 1.5px 1.5px; background: currentColor; border-radius: 1px; }
+.home-ind { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); width: 110px; height: 4px; border-radius: 3px; background: var(--s-fg); opacity: .5; }
+
+/* Shared screen parts, coloured by each direction's tokens */
+.doors { padding: 6px 16px 22px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 4px 2px 2px; }
+.topbar h3 { margin: 0; font-family: var(--s-display); font-size: 21px; font-weight: var(--s-display-w, 800); letter-spacing: var(--s-display-ls, -0.01em); }
+.gear { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--s-surface); color: var(--s-muted); }
+.mydoor { background: var(--s-surface); border-radius: var(--s-r); padding: 12px; display: flex; flex-direction: column; gap: 10px; border: var(--s-border, 0); }
+.mydoor-row { display: flex; justify-content: space-between; align-items: center; }
+.mydoor-row span { color: var(--s-muted); font-size: 12px; }
+.mydoor-row strong { font-size: 15px; display: flex; align-items: center; gap: 7px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--s-open); box-shadow: var(--s-open-glow, none); display: inline-block; }
+.switch { width: 42px; height: 25px; border-radius: 99px; background: var(--s-open); position: relative; }
+.switch::after { content: ""; position: absolute; right: 3px; top: 3px; width: 19px; height: 19px; border-radius: 50%; background: var(--s-switch-knob, #fff); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.close-btns { display: flex; gap: 6px; }
+.chip { font: 600 11.5px var(--s-body); padding: 7px 10px; border-radius: var(--s-chip-r); background: transparent; color: var(--s-fg); border: 1px solid var(--s-line); }
+.faint { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 4px; color: var(--s-muted); font-size: 12.5px; }
+.faint .chip { color: var(--s-muted); }
+.req { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--s-r); border: 1px dashed var(--s-line); }
+.req .row { display: flex; justify-content: flex-end; gap: 6px; }
+.label { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--s-muted); font-weight: 700; padding: 4px 4px 0; }
+.list { display: flex; flex-direction: column; }
+.n { display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--s-line); }
+.n:last-child { border-bottom: 0; }
+.av { width: 32px; height: 32px; border-radius: var(--s-av-r, 50%); display: grid; place-items: center; font: 700 13px var(--s-body); background: var(--s-surface); color: var(--s-fg); }
+.n .who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.n .who b { font-size: 14px; font-weight: 700; }
+.n .who span { font-size: 11.5px; color: var(--s-muted); display: flex; gap: 5px; align-items: center; }
+.knock-btn { font: 700 12.5px var(--s-body); padding: 8px 14px; border-radius: var(--s-chip-r); border: 0; background: var(--s-accent); color: var(--s-on-accent); box-shadow: var(--s-btn-shadow, none); }
+.live { font: 600 12px var(--s-body); color: var(--s-accent-text, var(--s-accent)); font-variant-numeric: tabular-nums; }
+.invite { margin-top: auto; text-align: center; font: 700 13px var(--s-body); padding: 11px; border-radius: var(--s-chip-r); border: 1px solid var(--s-line); color: var(--s-fg); }
+
+.doorscreen { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 26px 20px 34px; text-align: center; position: relative; }
+.ds-art { flex: 1; display: grid; place-items: center; width: 100%; }
+.ds-art svg { display: block; max-width: 100%; }
+.ds-text { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.ds-text h4 { margin: 0; font-family: var(--s-display); font-weight: var(--s-display-w, 800); font-size: 27px; line-height: 1.08; letter-spacing: var(--s-display-ls, -0.01em); text-wrap: balance; }
+.ds-meta { color: var(--s-muted); font-size: 14px; }
+.ds-time { font: 600 13px var(--s-body); font-variant-numeric: tabular-nums; color: var(--s-fg); padding: 5px 11px; border-radius: 99px; background: var(--s-surface); margin-top: 4px; }
+.ds-actions { display: flex; gap: 10px; width: 100%; margin-top: 22px; }
+.ds-actions .open { flex: 1.4; font: 800 16px var(--s-body); padding: 15px; border: 0; border-radius: var(--s-big-r); background: var(--s-accent); color: var(--s-on-accent); box-shadow: var(--s-btn-shadow, none); }
+.ds-actions .notnow { flex: 1; font: 600 15px var(--s-body); padding: 15px; border-radius: var(--s-big-r); background: transparent; color: var(--s-fg); border: 1px solid var(--s-line); }
+
+/* Knock animation (respecting reduced motion) */
+@keyframes knock { 0%,100% { transform: translateX(0) rotate(0); } 15% { transform: translateX(-3px) rotate(-1.2deg); } 30% { transform: translateX(3px) rotate(1deg); } 45% { transform: translateX(-2px) rotate(-.6deg); } 60% { transform: translateX(1px); } }
+.knocking .door-shape { animation: knock .5s cubic-bezier(.2,.7,.3,1) 2; transform-origin: 50% 90%; transform-box: fill-box; }
+@media (prefers-reduced-motion: reduce) { .knocking .door-shape { animation: none; } }
+
+/* ---------- A · Porch light ---------- */
+.dir-a .screen {
+  --s-bg: #12141c; --s-fg: #f1ede4; --s-muted: #8f93a3; --s-surface: #1c1f2a; --s-line: #2b2f3d;
+  --s-accent: #ffb547; --s-on-accent: #1d1406; --s-open: #ffb547; --s-open-glow: 0 0 10px #ffb54799;
+  --s-accent-text: #ffc670;
+  --s-display: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif; --s-body: "DM Sans", system-ui, sans-serif;
+  --s-r: 16px; --s-chip-r: 11px; --s-big-r: 16px; --s-switch-knob: #1d1406;
+}
+.dir-a .doorscreen { background: radial-gradient(120% 70% at 50% 34%, #3a2a14 0%, #12141c 62%); }
+
+/* ---------- B · Front door ---------- */
+.dir-b .screen {
+  --s-bg: #f2f4f1; --s-fg: #1b2a2c; --s-muted: #667573; --s-surface: #e4e9e5; --s-line: #cfd7d3;
+  --s-accent: #1f5d63; --s-on-accent: #f5f1e3; --s-open: #3c8a62; --s-accent-text: #1f5d63;
+  --s-display: "Fraunces", Georgia, "Times New Roman", serif; --s-body: "Public Sans", system-ui, sans-serif;
+  --s-display-w: 700; --s-display-ls: -0.015em;
+  --s-r: 6px; --s-chip-r: 6px; --s-big-r: 8px; --s-av-r: 6px;
+  --s-border: 1px solid #d6ddd9;
+}
+.dir-b .mydoor { background: #fbfcfa; }
+.dir-b .doorscreen { background: linear-gradient(#f2f4f1 0 62%, #e5e9e4 62% 100%); }
+
+/* ---------- C · Doorbell ---------- */
+.dir-c .screen {
+  --s-bg: #f6f3ee; --s-fg: #141414; --s-muted: #6d6a64; --s-surface: #ffffff; --s-line: #e2ddd4;
+  --s-accent: #ffd23f; --s-on-accent: #141414; --s-open: #20b26b; --s-accent-text: #8a6a00;
+  --s-display: "Unbounded", "Manrope", system-ui, sans-serif; --s-body: "Manrope", system-ui, sans-serif;
+  --s-display-w: 700; --s-display-ls: -0.02em;
+  --s-r: 22px; --s-chip-r: 99px; --s-big-r: 99px; --s-av-r: 14px;
+  --s-btn-shadow: 0 3px 0 #141414;
+}
+.dir-c .knock-btn, .dir-c .ds-actions .open { border: 2px solid #141414; }
+.dir-c .mydoor { box-shadow: 0 2px 0 var(--s-line); }
+.dir-c .topbar h3 { font-size: 18px; }
+.dir-c .ds-text h4 { font-size: 23px; }
+
+.pick { border-top: 1px solid var(--line); padding-top: 28px; display: flex; flex-direction: column; gap: 8px; max-width: 64ch; }
+.pick h2 { margin: 0; font-size: 22px; }
+.pick p { margin: 0; color: var(--muted); line-height: 1.55; font-size: 15px; }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <span class="eyebrow">Knock Knock · step 2 design</span>
+    <h1>Three looks for the Doors list and the knock itself</h1>
+    <p>Each direction shows the two screens that matter most: your <strong>Doors</strong> home, and the <strong>full-screen door</strong> Riya sees when Arjun knocks. Pick one, or mix them, and step 2 gets built in that style. Tap <strong>Play the knock</strong> to see how each door moves.</p>
+  </header>
+
+  <!-- A -->
+  <section class="dir dir-a" aria-labelledby="a-title">
+    <div class="dir-info">
+      <span class="dir-letter">Direction A</span>
+      <h2 id="a-title">Porch light</h2>
+      <p>Night-time, and the door is the light source. Open doors glow warm amber; closed ones go unlit. Calm and intimate, like knocking on a friend's door after dinner.</p>
+      <ul>
+        <li>Dark by default, with a light version later</li>
+        <li>Rounded, friendly grotesque headings</li>
+        <li>The door art is a lit doorway that brightens as it opens</li>
+      </ul>
+      <div class="swatches">
+        <span class="sw"><i style="background:#12141c"></i>Night</span>
+        <span class="sw"><i style="background:#1c1f2a"></i>Step</span>
+        <span class="sw"><i style="background:#ffb547"></i>Porch light</span>
+        <span class="sw"><i style="background:#f1ede4"></i>Paper</span>
+      </div>
+      <span class="fonts">Bricolage Grotesque · DM Sans</span>
+      <button class="play" type="button" id="play-a" data-target="a">Play the knock</button>
+    </div>
+    <div class="phones">
+      <div class="phone-col">
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="isl"></span><span class="bat"><b></b></span></div>
+          <div class="doors">
+            <div class="topbar"><h3>Knock Knock</h3><span class="gear" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span></div>
+            <div class="mydoor">
+              <div class="mydoor-row"><div><span>Your door</span><br><strong><i class="dot"></i>Open</strong></div><span class="switch" aria-hidden="true"></span></div>
+              <div class="close-btns"><span class="chip">Close for 1h</span><span class="chip">Close till tomorrow</span></div>
+            </div>
+            <div class="faint"><span>Arjun knocked · 4:10 pm</span><span class="chip">Knock back</span></div>
+            <div class="req"><span>Tara wants to be neighbours</span><div class="row"><span class="chip">No thanks</span><span class="knock-btn">Accept</span></div></div>
+            <span class="label">Neighbours</span>
+            <div class="list">
+              <div class="n"><span class="av">R</span><span class="who"><b>Riya</b><span><i class="dot"></i>door open</span></span><span class="knock-btn">Knock</span></div>
+              <div class="n"><span class="av">K</span><span class="who"><b>Kabir</b><span>closed till 7 pm</span></span><span></span></div>
+              <div class="n"><span class="av">M</span><span class="who"><b>Meera</b><span><i class="dot"></i>door open</span></span><span class="knock-btn">Knock</span></div>
+              <div class="n"><span class="av">D</span><span class="who"><b>Dev</b><span>you're knocking</span></span><span class="live">12:40 left</span></div>
+            </div>
+          </div>
+          <span class="home-ind"></span>
+        </div></div>
+        <span class="cap">Doors</span>
+      </div>
+      <div class="phone-col">
+        <div class="phone"><div class="screen" id="door-a">
+          <div class="status"><span>9:41</span><span class="isl"></span><span class="bat"><b></b></span></div>
+          <div class="doorscreen">
+            <div class="ds-art">
+              <svg width="170" height="230" viewBox="0 0 170 230" aria-hidden="true">
+                <defs>
+                  <radialGradient id="a-spill" cx="50%" cy="100%" r="80%"><stop offset="0" stop-color="#ffb547" stop-opacity=".55"/><stop offset="1" stop-color="#ffb547" stop-opacity="0"/></radialGradient>
+                  <linearGradient id="a-gap" x1="0" x2="1"><stop offset="0" stop-color="#ffd38a"/><stop offset="1" stop-color="#ffb547"/></linearGradient>
+                </defs>
+                <ellipse cx="85" cy="222" rx="80" ry="12" fill="url(#a-spill)"/>
+                <rect x="25" y="10" width="120" height="210" rx="8" fill="#0b0c12" stroke="#2b2f3d" stroke-width="2"/>
+                <g class="door-shape">
+                  <rect x="31" y="16" width="100" height="200" rx="5" fill="#232738"/>
+                  <rect x="44" y="32" width="74" height="70" rx="4" fill="none" stroke="#33384c" stroke-width="2"/>
+                  <rect x="44" y="118" width="74" height="80" rx="4" fill="none" stroke="#33384c" stroke-width="2"/>
+                  <circle cx="117" cy="114" r="4.5" fill="#ffb547"/>
+                </g>
+                <rect x="131" y="16" width="8" height="200" rx="2" fill="url(#a-gap)"/>
+              </svg>
+            </div>
+            <div class="ds-text">
+              <h4>Arjun is knocking</h4>
+              <span class="ds-meta">📞 call? · quick q</span>
+              <span class="ds-time">14:52 left</span>
+            </div>
+            <div class="ds-actions"><button class="open" type="button" tabindex="-1">Open</button><button class="notnow" type="button" tabindex="-1">Not now ▾</button></div>
+          </div>
+          <span class="home-ind"></span>
+        </div></div>
+        <span class="cap">Incoming knock</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="dir dir-b" aria-labelledby="b-title">
+    <div class="dir-info">
+      <span class="dir-letter">Direction B</span>
+      <h2 id="b-title">Front door</h2>
+      <p>Daylight and craft: a painted teal door, a brass knocker, clean plaster walls. The most literal take on the metaphor. It feels like a real house on a real street.</p>
+      <ul>
+        <li>Light by default, with a dark version later</li>
+        <li>A crisp serif for headings, a plain sans for everything else</li>
+        <li>The door art is a panelled door whose knocker strikes</li>
+      </ul>
+      <div class="swatches">
+        <span class="sw"><i style="background:#f2f4f1"></i>Plaster</span>
+        <span class="sw"><i style="background:#1f5d63"></i>Door teal</span>
+        <span class="sw"><i style="background:#b8903a"></i>Brass</span>
+        <span class="sw"><i style="background:#1b2a2c"></i>Ink</span>
+      </div>
+      <span class="fonts">Fraunces · Public Sans</span>
+      <button class="play" type="button" id="play-b" data-target="b">Play the knock</button>
+    </div>
+    <div class="phones">
+      <div class="phone-col">
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="isl"></span><span class="bat"><b></b></span></div>
+          <div class="doors">
+            <div class="topbar"><h3>Knock Knock</h3><span class="gear" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span></div>
+            <div class="mydoor">
+              <div class="mydoor-row"><div><span>Your door</span><br><strong><i class="dot"></i>Open</strong></div><span class="switch" aria-hidden="true"></span></div>
+              <div class="close-btns"><span class="chip">Close for 1h</span><span class="chip">Close till tomorrow</span></div>
+            </div>
+            <div class="faint"><span>Arjun knocked · 4:10 pm</span><span class="chip">Knock back</span></div>
+            <div class="req"><span>Tara wants to be neighbours</span><div class="row"><span class="chip">No thanks</span><span class="knock-btn">Accept</span></div></div>
+            <span class="label">Neighbours</span>
+            <div class="list">
+              <div class="n"><span class="av">R</span><span class="who"><b>Riya</b><span><i class="dot"></i>door open</span></span><span class="knock-btn">Knock</span></div>
+              <div class="n"><span class="av">K</span><span class="who"><b>Kabir</b><span>closed till 7 pm</span></span><span></span></div>
+              <div class="n"><span class="av">M</span><span class="who"><b>Meera</b><span><i class="dot"></i>door open</span></span><span class="knock-btn">Knock</span></div>
+              <div class="n"><span class="av">D</span><span class="who"><b>Dev</b><span>you're knocking</span></span><span class="live">12:40 left</span></div>
+            </div>
+          </div>
+          <span class="home-ind"></span>
+        </div></div>
+        <span class="cap">Doors</span>
+      </div>
+      <div class="phone-col">
+        <div class="phone"><div class="screen" id="door-b">
+          <div class="status"><span>9:41</span><span class="isl"></span><span class="bat"><b></b></span></div>
+          <div class="doorscreen">
+            <div class="ds-art">
+              <svg width="160" height="240" viewBox="0 0 160 240" aria-hidden="true">
+                <rect x="14" y="8" width="132" height="226" rx="3" fill="#d9dfda"/>
+                <g class="door-shape">
+                  <rect x="22" y="16" width="116" height="218" rx="2" fill="#1f5d63"/>
+                  <rect x="34" y="30" width="40" height="78" rx="2" fill="#1a5157" stroke="#2c7179" stroke-width="2"/>
+                  <rect x="86" y="30" width="40" height="78" rx="2" fill="#1a5157" stroke="#2c7179" stroke-width="2"/>
+                  <rect x="34" y="124" width="40" height="96" rx="2" fill="#1a5157" stroke="#2c7179" stroke-width="2"/>
+                  <rect x="86" y="124" width="40" height="96" rx="2" fill="#1a5157" stroke="#2c7179" stroke-width="2"/>
+                  <circle cx="80" cy="96" r="13" fill="none" stroke="#b8903a" stroke-width="4"/>
+                  <circle cx="80" cy="82" r="4" fill="#b8903a"/>
+                  <circle cx="120" cy="120" r="4" fill="#b8903a"/>
+                </g>
+              </svg>
+            </div>
+            <div class="ds-text">
+              <h4>Arjun is knocking</h4>
+              <span class="ds-meta">📞 call? · quick q</span>
+              <span class="ds-time">14:52 left</span>
+            </div>
+            <div class="ds-actions"><button class="open" type="button" tabindex="-1">Open</button><button class="notnow" type="button" tabindex="-1">Not now ▾</button></div>
+          </div>
+          <span class="home-ind"></span>
+        </div></div>
+        <span class="cap">Incoming knock</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="dir dir-c" aria-labelledby="c-title">
+    <div class="dir-info">
+      <span class="dir-letter">Direction C</span>
+      <h2 id="c-title">Doorbell</h2>
+      <p>Tactile and playful: chunky pressable controls, a signal-yellow bell button, bold rounded type. Closest to the toy-like components in Pin UI and Arc UI, and the most energetic of the three.</p>
+      <ul>
+        <li>Light by default, with a dark version later</li>
+        <li>Wide, bold display type and pill-shaped buttons that press down</li>
+        <li>The door art is a big round bell that rings and bounces</li>
+      </ul>
+      <div class="swatches">
+        <span class="sw"><i style="background:#f6f3ee"></i>Sidewalk</span>
+        <span class="sw"><i style="background:#ffd23f"></i>Bell yellow</span>
+        <span class="sw"><i style="background:#20b26b"></i>Open green</span>
+        <span class="sw"><i style="background:#141414"></i>Ink</span>
+      </div>
+      <span class="fonts">Unbounded · Manrope</span>
+      <button class="play" type="button" id="play-c" data-target="c">Play the knock</button>
+    </div>
+    <div class="phones">
+      <div class="phone-col">
+        <div class="phone"><div class="screen">
+          <div class="status"><span>9:41</span><span class="isl"></span><span class="bat"><b></b></span></div>
+          <div class="doors">
+            <div class="topbar"><h3>Knock Knock</h3><span class="gear" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span></div>
+            <div class="mydoor">
+              <div class="mydoor-row"><div><span>Your door</span><br><strong><i class="dot"></i>Open</strong></div><span class="switch" aria-hidden="true"></span></div>
+              <div class="close-btns"><span class="chip">Close for 1h</span><span class="chip">Close till tomorrow</span></div>
+            </div>
+            <div class="faint"><span>Arjun knocked · 4:10 pm</span><span class="chip">Knock back</span></div>
+            <div class="req"><span>Tara wants to be neighbours</span><div class="row"><span class="chip">No thanks</span><span class="knock-btn">Accept</span></div></div>
+            <span class="label">Neighbours</span>
+            <div class="list">
+              <div class="n"><span class="av">R</span><span class="who"><b>Riya</b><span><i class="dot"></i>door open</span></span><span class="knock-btn">Knock</span></div>
+              <div class="n"><span class="av">K</span><span class="who"><b>Kabir</b><span>closed till 7 pm</span></span><span></span></div>
+              <div class="n"><span class="av">M</span><span class="who"><b>Meera</b><span><i class="dot"></i>door open</span></span><span class="knock-btn">Knock</span></div>
+              <div class="n"><span class="av">D</span><span class="who"><b>Dev</b><span>you're knocking</span></span><span class="live">12:40 left</span></div>
+            </div>
+          </div>
+          <span class="home-ind"></span>
+        </div></div>
+        <span class="cap">Doors</span>
+      </div>
+      <div class="phone-col">
+        <div class="phone"><div class="screen" id="door-c">
+          <div class="status"><span>9:41</span><span class="isl"></span><span class="bat"><b></b></span></div>
+          <div class="doorscreen">
+            <div class="ds-art">
+              <svg width="200" height="210" viewBox="0 0 200 210" aria-hidden="true">
+                <circle cx="100" cy="112" r="88" fill="#141414"/>
+                <g class="door-shape">
+                  <circle cx="100" cy="104" r="88" fill="#ffd23f" stroke="#141414" stroke-width="3"/>
+                  <circle cx="100" cy="104" r="62" fill="none" stroke="#141414" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+                  <rect x="80" y="70" width="40" height="66" rx="4" fill="#141414"/>
+                  <circle cx="112" cy="104" r="3.5" fill="#ffd23f"/>
+                </g>
+              </svg>
+            </div>
+            <div class="ds-text">
+              <h4>Arjun is knocking</h4>
+              <span class="ds-meta">📞 call? · quick q</span>
+              <span class="ds-time">14:52 left</span>
+            </div>
+            <div class="ds-actions"><button class="open" type="button" tabindex="-1">Open</button><button class="notnow" type="button" tabindex="-1">Not now ▾</button></div>
+          </div>
+          <span class="home-ind"></span>
+        </div></div>
+        <span class="cap">Incoming knock</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="pick" aria-labelledby="pick-title">
+    <h2 id="pick-title">How to choose</h2>
+    <p>Reply in the chat with a letter, or mix them, for example "B's door and type, A's night colours". The choice sets the palette, type and door art for step 2. Sound, motion review and the finished door illustration come in the same pass. The 🟢 "door open" dot only means the door is open, never that someone is online.</p>
+  </section>
+</div>
+
+<script>
+  document.querySelectorAll(".play").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var screen = document.getElementById("door-" + btn.dataset.target);
+      if (!screen) return;
+      screen.classList.remove("knocking");
+      void screen.offsetWidth;
+      screen.classList.add("knocking");
+      setTimeout(function () { screen.classList.remove("knocking"); }, 1200);
+    });
+  });
+</script>
