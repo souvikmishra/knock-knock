@@ -19,7 +19,9 @@ npm run smoke   # builds functions, then Playwright (WebKit iPhone 15 + Chromium
 Product idea: instead of texting "hi" and waiting, you **knock**. If they open, you're talking right away. If they
 don't, they're not around. See `README.md` for the pitch.
 
-## Stage: step 1 done (scaffold + feedback loop); next: step 2
+## Stage: step 1 done (scaffold + feedback loop); next: step 2 design, then step 2
+- **Start here if you're picking this up:** `docs/handoff/2026-11-28-step-2-design.md` (where things stand, founder
+  preferences on costs/merging/signed commits, and the design work in progress).
 - The v0 spec is in `docs/spec-v0.md`. Every decision behind it is in `docs/decisions/` (0001–0016). Read
   both before building. If code and spec disagree, raise it; don't silently pick one.
 - New product decisions get a new `docs/decisions/NNNN-title.md` (context, decision, alternatives, principle check).
@@ -84,7 +86,13 @@ non-interactive shells (agents, scripts) need `export PATH="/opt/homebrew/opt/op
    checklist on real iPhones, the tester data notice ([0014](docs/decisions/0014-data-kept-during-test.md)).
 
 ## Design, motion and sound ([0016](docs/decisions/0016-look-motion-and-sound.md))
+- **Ideology:** [Family values](https://benji.org/family-values),
+  [Rauno: interaction design, frequency & novelty](https://rauno.me/craft/interaction-design#frequency-novelty),
+  [UX Language](https://www.uxlanguage.com/overview). Distilled into 12 rules in `docs/design/research/ideology.md`.
 - **Mood:** [Inspora](https://www.inspora.design/) for direction only. Never copy a specific creator's work.
+- **Icons:** the `draw-icons` skill ([skills.ronykax.com/draw-icons](https://skills.ronykax.com/draw-icons)), after
+  the palette is chosen. **Design-system lint:** [`@shadcn/lint`](https://github.com/shadcn-ui/lint).
+- Research notes for all of these: `docs/design/research/`. Mockups: `docs/design/step-2-looks.html`.
 - **Components:** [Arc UI](https://uiarc.dev/), [Pin UI](https://www.pinui.xyz/#components),
   [Bencho](https://bencho.dev/), installed through the shadcn CLI and restyled to one theme.
 - **Illustrations:** [Linejig](https://linejig.com/) (engine MIT, 12 free figures) or the `anatomy` skill.
