@@ -11,3 +11,6 @@ test-results/
 .firebase/
 .env
 functions/.secret.local
+
+# design build output (screenshots, previews)
+docs/design/door/out/
