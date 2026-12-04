@@ -1,5 +1,7 @@
-// Builds docs/design/step-2-looks.html from template.html and the door figure.
-// node docs/design/looks/build.mjs [--out extra/path.html ...]
+// Builds the looks pages from their templates, the anatomy kit and the door figure.
+//   node docs/design/looks/build.mjs [--out extra/path.html ...]   (extra outs get the v3 page)
+// v2: docs/design/step-2-looks.html (round 2, three directions; built from template.html + door.mjs)
+// v3: docs/design/step-2-looks-v3.html (round 3, built from template-v3.html + door-kit.js)
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,29 +9,33 @@ import { k, P, WIDTH, HEIGHT, APERTURE, staticLayers, leafSvg, spillSvg, LEAF_OP
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const json = (value) => JSON.stringify(value);
-const fill = {
-  __ISO_CSS__: k.ISO_CSS,
-  __DOORS__: "",
-  __KIT__: kitScript(),
-  __LEAF_FN__: leafSvg.toString(),
-  __SPILL_FN__: spillSvg.toString(),
-  __P__: json(P),
-  __LEAF_OPTS__: json(LEAF_OPTS),
-  __STATIC__: json(staticLayers()),
-  __APERTURE__: json(APERTURE),
-  __W__: String(WIDTH),
-  __H__: String(HEIGHT),
-};
-let html = readFileSync(join(HERE, "template.html"), "utf8");
 // Inside <script>, "</script", "</body" and "</html" are escaped as "<\/…" (the same string at runtime; a blanket
-// "</" escape would break regex literals like /</g in the kit). Otherwise a
-// "</body>" inside the kit's own page template is where a server that injects scripts before "</body>" will
-// inject them, which cuts the script in half.
-const SCRIPT = new Set(["__KIT__", "__LEAF_FN__", "__SPILL_FN__", "__P__", "__LEAF_OPTS__", "__STATIC__", "__APERTURE__"]);
-for (const [key, value] of Object.entries(fill)) html = html.split(key).join(SCRIPT.has(key) ? value.replace(/<\/(script|body|html)/gi, "<\\/$1") : value);
-const inScript = html.slice(html.indexOf('<script type="module">'));
-if ((inScript.match(/<\/body>/g) ?? []).length !== 1) throw new Error("a literal </body> is still inside the inline script");
-const outs = [join(HERE, "..", "step-2-looks.html")];
+// "</" escape would break regex literals like /</g in the kit). Otherwise a "</body>" inside the kit's own page
+// template is where a server that injects scripts before "</body>" will inject them, which cuts the script in half.
+const safe = (value) => value.replace(/<\/(script|body|html)/gi, "<\\/$1");
+function render(template, fill, scriptKeys) {
+  let html = readFileSync(join(HERE, template), "utf8");
+  for (const [key, value] of Object.entries(fill)) html = html.split(key).join(scriptKeys.includes(key) ? safe(value) : value);
+  const inScript = html.slice(html.indexOf('<script type="module">'));
+  if ((inScript.match(/<\/body>/g) ?? []).length !== 1) throw new Error(`${template}: a literal </body> is still inside the inline script`);
+  return html;
+}
+
+const v2 = render(
+  "template.html",
+  {
+    __ISO_CSS__: k.ISO_CSS, __DOORS__: "", __KIT__: kitScript(), __LEAF_FN__: leafSvg.toString(), __SPILL_FN__: spillSvg.toString(),
+    __P__: json(P), __LEAF_OPTS__: json(LEAF_OPTS), __STATIC__: json(staticLayers()), __APERTURE__: json(APERTURE), __W__: String(WIDTH), __H__: String(HEIGHT),
+  },
+  ["__KIT__", "__LEAF_FN__", "__SPILL_FN__", "__P__", "__LEAF_OPTS__", "__STATIC__", "__APERTURE__"],
+);
+const v3 = render(
+  "template-v3.html",
+  { __ISO_CSS__: k.ISO_CSS, __KIT__: kitScript(), __DOORKIT__: readFileSync(join(HERE, "..", "door", "door-kit.js"), "utf8") },
+  ["__KIT__", "__DOORKIT__"],
+);
+writeFileSync(join(HERE, "..", "step-2-looks.html"), v2);
+const outs = [join(HERE, "..", "step-2-looks-v3.html")];
 process.argv.forEach((arg, i) => arg === "--out" && outs.push(process.argv[i + 1]));
-for (const out of outs) writeFileSync(out, html);
-console.log("wrote", outs.join(", "), `(${Math.round(html.length / 1024)} KB)`);
+for (const out of outs) writeFileSync(out, v3);
+console.log("wrote step-2-looks.html and", outs.join(", "), `(v3 ${Math.round(v3.length / 1024)} KB)`);
