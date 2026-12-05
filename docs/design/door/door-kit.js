@@ -23,6 +23,9 @@ const DK = (() => {
       fit: () => [...boxCorners({ x: -30, y: -18, w: 116, d: 54 }, -7, 0), ...boxCorners({ x: WALL_L, y: -T, w: WALL_R - WALL_L, d: T }, 0, WALL_TOP + 2)] },
     street: { az: 90, el: 7, size: [300, 300], pad: 0,
       fit: () => [...boxCorners({ x: WALL_L - 3, y: -T, w: WALL_R - WALL_L + 6, d: T + 30 }, 0, WALL_TOP + 16)] },
+    // a wider frame for one-house-per-row layouts: more of the terrace and the sky either side
+    streetwide: { az: 90, el: 7, size: [360, 260], pad: 0,
+      fit: () => [...boxCorners({ x: -58, y: -T, w: 162, d: T + 30 }, 0, WALL_TOP + 16)] },
     inside: { az: 242, el: 16, size: [300, 380], pad: 6,
       fit: () => [...boxCorners({ x: WALL_L, y: -66, w: WALL_R - WALL_L, d: 52 }, Z0 - 2, Z0), ...boxCorners({ x: WALL_L, y: -T - 2, w: WALL_R - WALL_L, d: T + 2 }, 0, WALL_TOP + 2)] },
   };
@@ -65,17 +68,17 @@ const DK = (() => {
     glow: { amber: "#ffb547", warm: "#ffd49a", honey: "#ffc861" },
     sign: { walnut: "#5a3d2b", ink: "#22252f", cream: "#efe7d6", brass: "#c9a24a", sage: "#6d7f63", red: "#8d3a2f" },
   };
-  const MATERIALS = { painted: "Painted wood", oak: "Solid oak", metal: "Metal", glass: "Glass panel" };
+  const MATERIALS = { painted: "Painted wood", oak: "Solid oak", pine: "Pine", teak: "Teak", walnut: "Walnut", steel: "Steel", copper: "Copper-clad", glass: "Glass panel" };
   const TEMPLATES = {
     porch: { label: "Porch light", wall: { style: "siding", color: "slate" }, porch: { steps: 2, color: "grey" }, frame: { style: "classic", color: "cream" },
       leaf: { style: "panel4", color: "ink" }, material: "painted", handle: { style: "knob" }, knocker: "ring", bell: "none", lantern: "hex",
-      finish: "brass", mat: "coir", rug: "madder", glow: "amber", sign: { style: "board", color: "walnut" }, prop: "cat", name: "" },
+      finish: "brass", mat: "coir", rug: "madder", glow: "amber", sign: { style: "board", color: "walnut" }, prop: "cat", details: { window: true, postbox: true, pots: 1 }, name: "" },
     front: { label: "Front door", wall: { style: "siding", color: "plaster" }, porch: { steps: 2, color: "pale" }, frame: { style: "classic", color: "white" },
       leaf: { style: "panel4", color: "teal" }, material: "oak", handle: { style: "knob" }, knocker: "ring", bell: "round", lantern: "hex",
-      finish: "brass", mat: "coir", rug: "indigo", glow: "warm", sign: { style: "plate", color: "brass" }, prop: "plant", name: "" },
+      finish: "brass", mat: "coir", rug: "indigo", glow: "warm", sign: { style: "plate", color: "brass" }, prop: "plant", details: { window: true, postbox: false, pots: 2 }, name: "" },
     bell: { label: "Doorbell", wall: { style: "plaster", color: "cream" }, porch: { steps: 1, color: "warm" }, frame: { style: "plain", color: "black" },
       leaf: { style: "glazed", color: "chalk" }, material: "glass", handle: { style: "lever" }, knocker: "none", bell: "round", lantern: "globe",
-      finish: "black", mat: "charcoal", rug: "sand", glow: "honey", sign: { style: "painted", color: "ink" }, prop: "plant", name: "" },
+      finish: "black", mat: "charcoal", rug: "sand", glow: "honey", sign: { style: "painted", color: "ink" }, prop: "plant", details: { window: true, postbox: true, pots: 2 }, name: "" },
   };
   const pick = (set, key) => SW[set][key] ?? key;
   const tint = (color, body, cls = "") => `<g class="kk-tint ${cls}" style="--c:${color}">${body}</g>`;
@@ -120,9 +123,10 @@ const DK = (() => {
   }
 
   // ---------- the wall, its front-face texture and trim ----------
-  function wallBlocks(c, spec, { texture = true } = {}) {
+  function wallBlocks(c, spec, { texture = true, wide = false } = {}) {
     const out = [];
     const SPLIT = DOOR_TOP + 6;
+    const WALL_L = wide ? -70 : -26, WALL_R = wide ? 126 : 82; // a terrace runs past the edges of the picture
     out.push(c.slab({ x: WALL_L, y: -T, w: -WALL_L, d: T }, 0, SPLIT, { tone: "hi" }, 1));
     out.push(c.slab({ x: W, y: -T, w: WALL_R - W, d: T }, 0, SPLIT, { tone: "hi" }, 1));
     out.push(c.slab({ x: 0, y: -T, w: W, d: T }, DOOR_TOP, SPLIT - DOOR_TOP, { tone: "hi" }, 1));
@@ -131,6 +135,7 @@ const DK = (() => {
     if (texture) {
       const lines = [];
       const edge = spec.frame.style === "plain" ? 2 : 6;
+      // texture stops at the window opening too (the window is drawn over it)
       const rows = (z, fn) => (z < SPLIT ? [[WALL_L, -edge], [W + edge, WALL_R]] : [[WALL_L, WALL_R]]).forEach(fn);
       if (spec.wall.style === "siding") {
         for (let z = 8; z < WALL_TOP; z += 8) if (z !== SPLIT) rows(z, ([a, b]) => lines.push(c.seg([a, 0, z], [b, 0, z])));
@@ -256,6 +261,93 @@ const DK = (() => {
         tint("#5f7d4f", c.ball([x - 1.6, y, z + 9], 2.6) + c.ball([x + 1.7, y + 0.4, z + 10.2], 2.9) + c.ball([x, y - 0.6, z + 12.6], 2.5)) + `</g>`;
     }
     return "";
+  }
+
+  // ---------- house details: a sash window, a post box, pots, a street lamp ----------
+  const WIN = { x0: -22.5, x1: -9.5, z0: 44, z1: 92 };
+  // the window seen from outside (face y = 0) or from the hall (face y = -T); its light follows the porch-light rule
+  function windowPart(c, spec, inside = false) {
+    if (!spec.details?.window) return "";
+    const y = inside ? -T : 0, d = inside ? -1 : 1, { x0, x1, z0, z1 } = WIN;
+    const out = [];
+    // glass first (the sky or the room shows through it), then the frame, bars and sill over it
+    out.push(`<g class="kk-glass kk-win${inside ? " kk-win-in" : ""}">${c.solid([[x0, y - d * 2], [x1, y - d * 2], [x1, y - d * 1.6], [x0, y - d * 1.6]], z0, z1, { tone: "mid", crease: "none" })}</g>`);
+    const fr = [];
+    const bar = (a, b, za, zb) => c.solid([[a, y - d * 1.6], [b, y - d * 1.6], [b, y + d * 0.4], [a, y + d * 0.4]].map(([px, py]) => [px, inside ? py : py]), za, zb, { tone: "hi" });
+    fr.push(bar(x0 - 1.2, x0, z0, z1), bar(x1, x1 + 1.2, z0, z1), bar(x0 - 1.2, x1 + 1.2, z1, z1 + 1.4), bar(x0 - 1.2, x1 + 1.2, z0 - 0.4, z0));
+    fr.push(bar(x0, x1, (z0 + z1) / 2 - 0.6, (z0 + z1) / 2 + 0.6), bar((x0 + x1) / 2 - 0.4, (x0 + x1) / 2 + 0.4, z0, z1));
+    fr.push(c.slab(inside ? { x: x0 - 2, y: y - 3, w: x1 - x0 + 4, d: 3 } : { x: x0 - 2, y: y, w: x1 - x0 + 4, d: 2.6 }, z0 - 2.2, 1.8, { tone: "hi" }, 1, 0.3));
+    out.push(tint(pick("frame", spec.frame.color), fr.join("")));
+    if (inside) {
+      // curtains hang either side, on a rod
+      const cur = (a, b) => c.solid([[a, y - 4.4], [b, y - 4.4], [b, y - 3.4], [a, y - 3.4]], z0 - 6, z1 + 4, { tone: "mid", crease: "none" });
+      out.push(tint(pick("rug", spec.rug), cur(x0 - 5, x0 + 1.5) + cur(x1 - 1.5, x1 + 5)));
+      out.push(tint(pick("finish", spec.finish), c.cyl(x0 - 6, y - 4, 0.5, z1 + 4, 0.8, { tone: "mid" }, 8) + c.solid([[x0 - 6, y - 4.2], [x1 + 6, y - 4.2], [x1 + 6, y - 3.6], [x0 - 6, y - 3.6]], z1 + 4, z1 + 4.8, { tone: "mid" })));
+    } else {
+      // a planter box under the window
+      out.push(tint("#7a5a43", c.slab({ x: x0 - 1, y: 0, w: x1 - x0 + 2, d: 4 }, z0 - 9, 6.4, { tone: "mid" }, 1, 0.3)));
+      out.push(tint("#6e8d5a", [0, 1, 2, 3].map((i) => c.ball([x0 + 1.5 + i * 3.4, 2, z0 - 1.8 + (i % 2) * 0.8], 1.9)).join("")));
+    }
+    return out.join("");
+  }
+  function postbox(c, spec) {
+    if (!spec.details?.postbox) return "";
+    const x = W + 17, z = 30;
+    const body = c.slab({ x, y: 0, w: 12, d: 4 }, z, 13, { tone: "mid" }, 2, 0.4) + c.slab({ x: x - 0.6, y: 0, w: 13.2, d: 4.6, r: 0.6 }, z + 13, 1.4, { tone: "mid" }, 2, 0.4) +
+      c.slab({ x: x + 2.5, y: 4, w: 7, d: 0.4 }, z + 9, 1.4, { tone: "lo", crease: "none" }, 1);
+    return tint("#8d2f27", body, "kk-postbox");
+  }
+  function pots(c, spec) {
+    const n = spec.details?.pots ?? 0;
+    if (n < 2) return "";
+    const x = W + 22, y = 8, z = 0;
+    return `<g class="kk-plant">${tint("#9c6a4e", c.cyl(x, y, 3.6, z, 7, { tone: "mid" }, 16, 0.3) + c.cyl(x, y, 4, z + 7, 1, { tone: "mid" }, 16))}` +
+      tint("#4f6f45", c.cyl(x, y, 0.5, z + 8, 6, { tone: "mid", crease: "none" }, 8) + c.ball([x, y, z + 17.5], 4.6)) + `</g>`;
+  }
+  function streetLamp(c, st) {
+    const x = 76, y = 26;
+    return `<g class="kk-streetlamp${st.night ? " kk-on" : ""}">${tint("#2d3036", c.cyl(x, y, 1.2, 0, 4, { tone: "mid" }, 12) + c.cyl(x, y, 0.6, 4, 118, { tone: "mid", crease: "none" }, 8) + c.cyl(x, y, 3.4, 128, 1.4, { tone: "mid" }, 12))}` +
+      `<g class="kk-glass">${c.cyl(x, y, 2.6, 121, 7, { tone: "hi" }, 12)}</g></g>`;
+  }
+
+  // ---------- the hall, seen from inside: a lived-in room, so it reads as home ----------
+  function hallSide(c, spec) {
+    // the side wall on the far side of the hall (x = WALL_R), with a picture, a mirror over a console table and a lamp
+    const out = [];
+    const wallc = spec.interior ?? "#e9e1d3";
+    out.push(tint(wallc, c.slab({ x: WALL_R, y: -66, w: 2, d: 66 - T }, 0, WALL_TOP, { tone: "hi" }, 1) +
+      c.slab({ x: WALL_R - 0.6, y: -66, w: 0.6, d: 66 - T }, Z0, 30, { tone: "mid" }, 1) +
+      lineSvg(c.seg([WALL_R - 0.6, -66, Z0 + 30], [WALL_R - 0.6, -T, Z0 + 30]), { tone: "lo" })));
+    // framed picture
+    out.push(tint("#3b2f28", c.slab({ x: WALL_R - 1, y: -30, w: 1, d: 12 }, 70, 16, { tone: "mid" }, 1, 0.3)));
+    out.push(tint(pick("door", spec.leaf.color), c.slab({ x: WALL_R - 1.3, y: -28.6, w: 0.3, d: 9.2 }, 71.4, 13.2, { tone: "mid", crease: "none" }, 1)));
+    // mirror over the console
+    out.push(tint(pick("finish", spec.finish), c.slab({ x: WALL_R - 1, y: -56, w: 1, d: 14 }, 66, 26, { tone: "mid" }, 1, 0.3)));
+    out.push(`<g class="kk-mirror">${c.slab({ x: WALL_R - 1.2, y: -55, w: 0.2, d: 12 }, 67, 24, { tone: "mid", crease: "none" }, 1)}</g>`);
+    // console table, a bowl for keys and a lamp
+    const leg = (x, y) => c.cyl(x, y, 0.7, Z0, 30, { tone: "mid", crease: "none" }, 8);
+    out.push(tint("#6b4c36", leg(WALL_R - 8, -58) + leg(WALL_R - 8, -42) + leg(WALL_R - 1.5, -58) + leg(WALL_R - 1.5, -42) +
+      c.slab({ x: WALL_R - 9, y: -60, w: 9, d: 20, r: 0.6 }, Z0 + 30, 1.8, { tone: "mid" }, 2, 0.4)));
+    out.push(tint("#c9b48c", c.cyl(WALL_R - 4.5, -46, 2.6, Z0 + 31.8, 1.4, { tone: "mid" }, 16)));
+    out.push(tint("#3d3c3b", c.cyl(WALL_R - 4.5, -55, 1.8, Z0 + 31.8, 1, { tone: "mid" }, 12) + c.cyl(WALL_R - 4.5, -55, 0.4, Z0 + 32.8, 9, { tone: "mid", crease: "none" }, 6)));
+    out.push(`<g class="kk-lit">${c.cyl(WALL_R - 4.5, -55, 3.6, Z0 + 41.8, 5, { tone: "hi" }, 18)}</g>`);
+    return out.join("");
+  }
+  function hallFurniture(c, spec) {
+    // coats on hooks by the door, shoes on the floor, an umbrella stand and a tall plant
+    const out = [];
+    const coat = (x, color, len) => tint(color, c.solid([[x - 3, -T - 1], [x + 3, -T - 1], [x + 3.6, -T - 3.4], [x - 3.6, -T - 3.4]], 84 - len, 84, { tone: "mid" }) +
+      c.solid([[x - 1.6, -T - 3.4], [x + 1.6, -T - 3.4], [x + 1.6, -T - 4.2], [x - 1.6, -T - 4.2]], 84 - len * 0.45, 83, { tone: "lo", crease: "none" }));
+    // the coat rail sits between the door and the side wall, clear of the window
+    out.push(tint(pick("frame", spec.frame.color), c.slab({ x: 60, y: -T - 0.8, w: 18, d: 0.8 }, 84, 3, { tone: "mid" }, 1, 0.3)));
+    out.push(coat(64, "#5b6b7a", 34), coat(73, "#a2553a", 28));
+    const shoe = (x, y, a, col) => { const co = Math.cos(a), si = Math.sin(a), pt = (u, v) => [x + u * co - v * si, y + u * si + v * co];
+      return tint(col, c.solid([pt(-1.4, -3.4), pt(1.4, -3.4), pt(1.6, 3.4), pt(-1.6, 3.4)], Z0, Z0 + 2.2, { tone: "mid" })); };
+    out.push(shoe(-6, -22, 0.2, "#3a2e28"), shoe(-2, -21, 0.05, "#3a2e28"), shoe(-16, -26, -0.3, "#c9c3b8"), shoe(-12.4, -26.6, -0.2, "#c9c3b8"));
+    out.push(tint("#46505a", c.cyl(-20, -40, 3, Z0, 14, { tone: "mid" }, 16, 0.3)));
+    out.push(tint("#2f3a46", c.cyl(-19, -40.4, 0.4, Z0 + 14, 9, { tone: "hi", crease: "none" }, 6)) + tint("#8d3a2f", c.cyl(-21, -39.4, 0.4, Z0 + 14, 7, { tone: "hi", crease: "none" }, 6)));
+    out.push(`<g class="kk-plant">${tint("#e6e0d6", c.cyl(WALL_R - 8, -26, 4, Z0, 9, { tone: "mid" }, 16, 0.3))}${tint("#4f6f45", c.ball([WALL_R - 9, -26, Z0 + 15], 3.8) + c.ball([WALL_R - 6.5, -25, Z0 + 20], 3.4) + c.ball([WALL_R - 9, -27.5, Z0 + 24], 3))}</g>`);
+    return out.join("");
   }
 
   // ---------- hallway (behind the door, for the porch view) ----------
@@ -384,8 +476,6 @@ const DK = (() => {
     inner.push(c.slab({ x: W + 6, y: -T - 0.8, w: WALL_R - W - 6, d: 0.8 }, Z0, 4, { tone: "mid" }, 1));
     inner.push(c.slab({ x: W + 9, y: -T - 0.6, w: 4, d: 0.6 }, 54, 6, { tone: "mid" }, 1, 0.3));
     inner.push(c.slab({ x: W + 10.4, y: -T - 1.2, w: 1.2, d: 0.6 }, 56, 2, { tone: "hi" }, 1));
-    inner.push(c.slab({ x: -22, y: -T - 0.8, w: 14, d: 0.8 }, 82, 3, { tone: "mid" }, 1, 0.3));
-    for (const x of [-20, -15, -10]) inner.push(c.slab({ x, y: -T - 3, w: 1, d: 2.2 }, 82.6, 1, { tone: "mid" }, 1));
     out.push(tint(pick("frame", spec.frame.color), inner.join("")));
     out.push(architrave(c, { ...spec, frame: { ...spec.frame, style: "classic" } }, -T, -1));
     return out.join("");
@@ -437,16 +527,18 @@ const DK = (() => {
       return head + defs +
         `<g clip-path="url(#${id}-ap)">${outsideSeen(c, spec, st)}</g>` +
         tint(pick("stone", spec.porch.color), c.slab({ x: 0, y: -T, w: W, d: T }, 0, Z0, { tone: "mid" }, 1)) +
-        `<g class="kk-insidewall">${insideWall(c, spec)}</g>` + hallFloor(c, spec) +
+        `<g class="kk-insidewall">${insideWall(c, spec)}${windowPart(c, spec, true)}</g>` + `<g class="kk-insidewall">${hallSide(c, spec)}</g>` + hallFloor(c, spec) + `<g class="kk-hallfloor">${hallFurniture(c, spec)}</g>` +
         `<g class="kk-spillg">${spill(c, st)}</g>` + moving + hinges(c, spec) +
         `<g class="kk-slipg"></g><g class="kk-arcsg"></g></svg>`;
     }
-    return head + defs + (view === "street" ? streetSky(c, st) : ground(c)) +
+    const flat = view === "street" || view === "streetwide";
+    return head + defs + (flat ? streetSky(c, st) : ground(c)) +
       `<g clip-path="url(#${id}-ap)">${hallBehind(c, spec)}<path class="kk-glowfill" d="${c.poly([[0, 0, Z0], [W, 0, Z0], [W, 0, DOOR_TOP], [0, 0, DOOR_TOP]])}"/></g>` +
       tint(pick("stone", spec.porch.color), c.slab({ x: 0, y: -T, w: W, d: T }, 0, Z0, { tone: "mid" }, 1)) +
-      moving + hinges(c, spec) + wallBlocks(c, spec) + steps(c, spec) + mat(c, spec) +
+      moving + hinges(c, spec) + wallBlocks(c, spec, { wide: !!st.terrace }) + windowPart(c, spec) + postbox(c, spec) + steps(c, spec) + mat(c, spec) +
       `<g class="kk-letters">${letters(c, st.letters ?? 0)}</g><g class="kk-slipg">${slip(c, st)}</g><g class="kk-spillg">${spill(c, st)}</g>` +
-      architrave(c, spec) + sign(c, spec) + bell(c, spec) + lantern(c, spec) + `<g class="kk-propg">${prop(c, spec, st)}</g><g class="kk-arcsg">${arcs(c, st)}</g>` + `</svg>`;
+      architrave(c, spec) + sign(c, spec) + bell(c, spec) + lantern(c, spec) + pots(c, spec) + `<g class="kk-propg">${prop(c, spec, st)}</g><g class="kk-arcsg">${arcs(c, st)}</g>` +
+      (st.terrace && flat ? streetLamp(c, st) : "") + `</svg>`;
   }
 
   function mount(el, spec, st = {}, view = "porch", id) {

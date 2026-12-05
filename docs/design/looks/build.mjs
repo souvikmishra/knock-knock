@@ -1,8 +1,9 @@
 // Builds the looks pages from their templates, the anatomy kit and the door figure.
-//   node docs/design/looks/build.mjs [--out extra/path.html ...]   (extra outs get the v4 page)
+//   node docs/design/looks/build.mjs [--out extra/path.html ...]   (extra outs get the v5 page)
 // v2: docs/design/step-2-looks.html (round 2, three directions; built from template.html + door.mjs)
 // v3: docs/design/step-2-looks-v3.html (round 3, built from template-v3.html + door-kit-v3.js)
-// v4: docs/design/step-2-looks-v4.html (round 4, built from template-v4.html + door-kit.js + door.css)
+// v4: docs/design/step-2-looks-v4.html (round 4, built from template-v4.html + door-kit-v4.js + door-v4.css)
+// v5: docs/design/step-2-looks-v5.html (round 4.1, built from template-v5.html + door-kit.js + door.css)
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,12 +39,18 @@ const v3 = render(
 const door = (f) => readFileSync(join(HERE, "..", "door", f), "utf8");
 const v4 = render(
   "template-v4.html",
+  { __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door("door-v4.css"), __KIT__: kitScript(), __DOORKIT__: door("door-kit-v4.js") },
+  ["__KIT__", "__DOORKIT__"],
+);
+const v5 = render(
+  "template-v5.html",
   { __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door("door.css"), __KIT__: kitScript(), __DOORKIT__: door("door-kit.js") },
   ["__KIT__", "__DOORKIT__"],
 );
 writeFileSync(join(HERE, "..", "step-2-looks.html"), v2);
 writeFileSync(join(HERE, "..", "step-2-looks-v3.html"), v3);
-const outs = [join(HERE, "..", "step-2-looks-v4.html")];
+writeFileSync(join(HERE, "..", "step-2-looks-v4.html"), v4);
+const outs = [join(HERE, "..", "step-2-looks-v5.html")];
 process.argv.forEach((arg, i) => arg === "--out" && outs.push(process.argv[i + 1]));
-for (const out of outs) writeFileSync(out, v4);
-console.log("wrote v2, v3 and", outs.join(", "), `(v4 ${Math.round(v4.length / 1024)} KB)`);
+for (const out of outs) writeFileSync(out, v5);
+console.log("wrote v2, v3, v4 and", outs.join(", "), `(v5 ${Math.round(v5.length / 1024)} KB)`);

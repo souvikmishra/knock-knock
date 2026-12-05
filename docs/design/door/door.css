@@ -48,3 +48,10 @@
 .kk-arcs .iso-line { stroke-width: 1.4; }
 .kk-cat { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .kk-ringing .kk-bell { animation: none; } .kk-leafg.rap { transform: none; } }
+/* round 4.1: windows, mirror, street lamp */
+.kk-win-in { --anatomy-paper: #cfe0ea; --anatomy-face: #d8e6ee; --anatomy-top: #e6eff4; --anatomy-shade-0: #b9cdd8; --anatomy-shade-1: #c3d5df; --anatomy-shade-2: #cddce5; --anatomy-shade-3: #d6e3eb; filter: none; }
+.kk-night .kk-win-in, .kk-night.kk-closed .kk-win-in { --anatomy-paper: #1b2236; --anatomy-face: #1f2740; --anatomy-top: #263049; --anatomy-shade-0: #151a2a; --anatomy-shade-1: #181e30; --anatomy-shade-2: #1b2236; --anatomy-shade-3: #1f2740; --anatomy-hi: #8d93a8; filter: none; }
+.kk-mirror { --anatomy-paper: #d7dee2; --anatomy-face: #e2e8eb; --anatomy-top: #eef2f4; --anatomy-shade-0: #c2cbd0; --anatomy-shade-1: #cbd3d7; --anatomy-shade-2: #d3dade; --anatomy-shade-3: #dbe1e4; --anatomy-hi: #7f8a90; }
+.kk-night .kk-mirror { --anatomy-paper: #8a7f72; --anatomy-face: #958a7c; --anatomy-top: #a39785; --anatomy-hi: #d8cdbd; }
+.kk-streetlamp:not(.kk-on) .kk-glass { --anatomy-paper: #e8eef0; filter: none; }
+.kk-night .kk-streetlamp.kk-on .kk-glass { filter: drop-shadow(0 0 8px var(--glow)); }
