@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knock Knock Round 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap">
+<style>/* anatomy kit */__ISO_CSS__</style>
+<style>/* door kit */__DOOR_CSS__</style>
+<style>
+/* ================= page chrome ================= */
+:root { --pg: #f4f3f0; --pg-fg: #1d1a17; --pg-mute: #6b655e; --pg-line: #e2dfdb; --pg-card: #fff; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pg: #0f0e0d; --pg-fg: #efede9; --pg-mute: #a19c95; --pg-line: #2c2926; --pg-card: #181614; color-scheme: dark; } }
+:root[data-theme="dark"] { --pg: #0f0e0d; --pg-fg: #efede9; --pg-mute: #a19c95; --pg-line: #2c2926; --pg-card: #181614; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--pg); color: var(--pg-fg); font: 15px/1.5 Inter, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 40px 16px 80px; display: flex; flex-direction: column; gap: 32px; }
+.intro h1 { font-size: 28px; line-height: 34px; letter-spacing: -0.02em; font-weight: 600; margin: 0 0 8px; }
+.intro p { margin: 0; max-width: 72ch; color: var(--pg-mute); }
+.intro strong { color: var(--pg-fg); font-weight: 600; }
+.bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 0; background: var(--pg); border-bottom: 1px solid var(--pg-line); }
+.bar .sp { flex: 1; }
+.pc { border: 1px solid var(--pg-line); background: var(--pg-card); border-radius: 999px; min-height: 40px; padding: 0 16px; font-weight: 500; font-size: 14px; cursor: pointer; }
+.pc[aria-pressed="true"] { background: var(--pg-fg); color: var(--pg); border-color: var(--pg-fg); }
+.seg-pg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: var(--pg-card); border: 1px solid var(--pg-line); }
+.seg-pg button { border: 0; background: none; border-radius: 999px; min-height: 32px; padding: 0 14px; font-weight: 500; font-size: 14px; cursor: pointer; color: var(--pg-mute); }
+.seg-pg button[aria-checked="true"] { background: var(--pg-fg); color: var(--pg); }
+.pc:focus-visible, .seg-pg button:focus-visible { outline: 2px solid var(--pg-fg); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; }
+@media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.col { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+.cap { font-weight: 600; font-size: 14px; }
+.note { margin: 0; color: var(--pg-mute); font-size: 13px; line-height: 19px; max-width: 320px; }
+.note b { color: var(--pg-fg); font-weight: 600; }
+section.notes h2 { font-size: 20px; line-height: 26px; letter-spacing: -0.015em; font-weight: 600; margin: 0 0 12px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.card { background: var(--pg-card); border: 1px solid var(--pg-line); border-radius: 16px; padding: 16px 20px; }
+.card h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.card li { color: var(--pg-mute); font-size: 14px; line-height: 20px; }
+.card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.card b { color: var(--pg-fg); font-weight: 600; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 20px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--pg-line); vertical-align: top; }
+th { color: var(--pg-mute); font-weight: 500; }
+
+/* ================= app tokens (craft.md §4) ================= */
+.t-day { --canvas: #fbfaf7; --surface: #ffffff; --fill: #f2f0ec; --line: #e2dfdb; --text1: #1d1a17; --text2: #5c5752; --text3: #857f78;
+  --accent: #f0b04f; --backdrop: rgba(29,26,23,.16); --tray-shadow: 0 8px 32px rgba(29,26,23,.12); --sel: #fff; color-scheme: light; }
+.t-night { --canvas: #100e0c; --surface: #191714; --fill: #25221f; --line: #302d2a; --text1: #f1f0ed; --text2: #b4b1ab; --text3: #8f8c87;
+  --accent: #f2b95a; --backdrop: rgba(0,0,0,.42); --tray-shadow: none; --sel: #3a3632; color-scheme: dark; }
+
+/* ================= phone ================= */
+.phone { zoom: .8; width: 410px; padding: 10px; border-radius: 64px; background: #0b0b0b; box-shadow: 0 0 0 1px #2a2a2a inset, 0 30px 60px -30px rgba(0,0,0,.5); }
+.screen { position: relative; width: 390px; height: 844px; border-radius: 54px; overflow: hidden; background: var(--canvas); color: var(--text1);
+  font: 400 17px/24px Inter, system-ui, sans-serif; letter-spacing: -0.013em; isolation: isolate; }
+.sbar { position: absolute; inset: 0 0 auto; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 40px; z-index: 30; font: 600 17px/1 Inter, system-ui; letter-spacing: -0.02em; color: var(--text1); pointer-events: none; }
+.sbar .isl { position: absolute; left: 50%; top: 11px; translate: -50% 0; width: 124px; height: 36px; border-radius: 20px; background: #000; }
+.sbar .bat { width: 27px; height: 13px; border-radius: 4px; border: 1.5px solid currentColor; opacity: .9; position: relative; }
+.sbar .bat::after { content: ""; position: absolute; inset: 1.5px 6px 1.5px 1.5px; border-radius: 1.5px; background: currentColor; }
+.homeind { position: absolute; bottom: 8px; left: 50%; translate: -50% 0; width: 134px; height: 5px; border-radius: 3px; background: var(--text1); opacity: .9; z-index: 60; pointer-events: none; }
+.view { position: absolute; inset: 0; display: flex; flex-direction: column; padding-top: 54px; background: var(--canvas); color: var(--text1); }
+.view[hidden] { display: none; }
+
+.display { font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -0.022em; }
+.title { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.018em; }
+.body { font-size: 17px; line-height: 24px; font-weight: 400; }
+.sub { font-size: 15px; line-height: 20px; letter-spacing: -0.009em; }
+.foot { font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: -0.003em; }
+.t2 { color: var(--text2); } .t3 { color: var(--text3); }
+.num { font-variant-numeric: tabular-nums; }
+.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.ic24 { width: 24px; height: 24px; }
+
+.hdr { height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 12px 0 20px; flex: none; }
+.hdr .title { flex: 1; }
+.hdr.page { padding-left: 4px; }
+.iconbtn { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--text2); border-radius: 999px; cursor: pointer; }
+.iconbtn:active { background: var(--fill); }
+.dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--canvas); }
+.mydoor-glyph .lamp { fill: var(--accent); stroke: none; }
+.mydoor-glyph.closed .lamp { fill: var(--text3); }
+.back { display: inline-flex; align-items: center; gap: 2px; height: 44px; padding: 0 12px 0 8px; border: 0; background: none; color: var(--text1); font: 400 17px/22px Inter; cursor: pointer; border-radius: 999px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 24px; border-radius: 999px; border: 0; font: 600 17px/22px Inter; letter-spacing: -0.013em; cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1); user-select: none; -webkit-touch-callout: none; }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--text1); color: var(--canvas); }
+.btn.secondary { background: var(--fill); color: var(--text1); }
+.btn.sm { height: 44px; padding: 0 16px; font: 500 15px/20px Inter; }
+.btn.hand { height: 56px; }
+.btn.wide { width: 100%; }
+.tbtn { height: 44px; padding: 0 12px; border: 0; background: none; color: var(--text2); font: 500 15px/20px Inter; cursor: pointer; border-radius: 999px; }
+.tbtn:active { background: var(--fill); }
+.actions { padding: 0 20px 34px; display: flex; flex-direction: column; gap: 12px; flex: none; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.alts { display: flex; gap: 8px; justify-content: center; }
+.app { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; flex: none; color: #fff; }
+.app .ic { width: 17px; height: 17px; stroke-width: 2; }
+.btn .app { width: 24px; height: 24px; border-radius: 7px; }
+.app.wa { background: #25d366; } .app.call { background: #34c759; } .app.ft { background: #2fb35a; } .app.tg { background: #2aabee; }
+
+/* Street */
+.scroll { flex: 1; overflow: hidden auto; padding-bottom: 40px; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.faint { display: flex; align-items: center; gap: 12px; margin: 4px 20px 0; padding: 8px 0 12px; border: 0; border-bottom: 0.5px solid var(--line); background: none; width: calc(100% - 40px); text-align: left; color: var(--text1); cursor: pointer; }
+.faint .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.faint .ic { color: var(--text2); }
+.block { margin: 16px 20px 0; display: grid; grid-template-columns: 1fr 1fr; border-radius: 24px; overflow: hidden; }
+.house { border: 0; padding: 0; background: none; cursor: pointer; display: block; aspect-ratio: 1; -webkit-touch-callout: none; user-select: none; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+.house:active { transform: scale(.97); }
+.house svg { width: 100%; height: 100%; display: block; }
+
+/* door pages */
+.doorview { background: var(--scene); }
+.t-night.doorview { --scene: radial-gradient(130% 70% at 50% 38%, #232737 0%, #12131b 62%, #0d0d12 100%); }
+.t-day.doorview { --scene: linear-gradient(180deg, #e3eaee 0%, #eef0ef 55%, #f6f4ef 100%); }
+.doorview.inside.t-night { --scene: radial-gradient(130% 70% at 50% 40%, #3a2c20 0%, #1d1610 62%, #120d09 100%); }
+.doorview.inside.t-day { --scene: linear-gradient(180deg, #efe8dc 0%, #f6f1e8 100%); }
+.doorview .hdr { position: absolute; top: 54px; left: 0; right: 0; z-index: 5; padding: 0 12px; }
+.circbtn { width: 44px; height: 44px; border-radius: 999px; border: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--surface), transparent 30%); color: var(--text1); cursor: pointer; backdrop-filter: blur(8px); }
+.stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px 0 0; position: relative; }
+.stage svg { width: 100%; height: 100%; max-height: 480px; }
+.who { text-align: center; padding: 0 20px 24px; display: flex; flex-direction: column; gap: 4px; min-height: 96px; }
+.swap { display: grid; } .swap > * { grid-area: 1 / 1; transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), translate 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+.swap > .out { opacity: 0; translate: 0 -4px; pointer-events: none; }
+.morph { display: grid; } .morph > * { grid-area: 1 / 1; transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+.morph > .out { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 150ms, visibility 0s 150ms; }
+
+/* trays */
+.backdrop { position: absolute; inset: 0; background: var(--backdrop); opacity: 0; pointer-events: none; z-index: 50; transition: opacity 320ms cubic-bezier(0.32, 0.72, 0, 1); }
+.tray { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 51; background: var(--surface); color: var(--text1); border-radius: 40px; padding: 24px; box-shadow: var(--tray-shadow);
+  transform: translateY(calc(100% + 16px)); transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1); display: flex; flex-direction: column; gap: 20px; }
+.screen.tray-open .backdrop { opacity: 1; pointer-events: auto; }
+.tray.open { transform: none; }
+.tray.closing { transition-duration: 220ms; }
+.tray-h { display: flex; align-items: center; justify-content: space-between; margin: -4px -8px -4px 0; }
+.x { width: 44px; height: 44px; border-radius: 999px; border: 0; background: none; display: grid; place-items: center; color: var(--text2); cursor: pointer; }
+.x span { width: 30px; height: 30px; border-radius: 999px; background: var(--fill); display: grid; place-items: center; }
+.x .ic { width: 16px; height: 16px; stroke-width: 2.25; }
+.fld { display: flex; flex-direction: column; gap: 8px; }
+.fld > .foot { color: var(--text2); }
+.track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px; gap: 4px; border-radius: 999px; background: var(--fill); }
+.track button { height: 40px; border: 0; border-radius: 999px; background: none; font: 500 15px/20px Inter; color: var(--text2); cursor: pointer; }
+.track button[aria-checked="true"] { background: var(--sel); color: var(--text1); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--fill); font: 500 15px/20px Inter; color: var(--text1); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; }
+.chip.app-chip { padding-left: 6px; }
+.chip[aria-checked="true"], .chip[aria-pressed="true"] { background: var(--text1); color: var(--canvas); }
+.chip.off { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--text2); }
+.chip.off .app { filter: grayscale(1); opacity: .5; }
+.hint { margin: -8px 0 0; color: var(--text2); }
+.hint a { color: var(--text1); font-weight: 500; }
+/* time wheel */
+.wheel { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; height: 0; overflow: hidden; border-radius: 16px; background: var(--fill); position: relative; transition: height 250ms cubic-bezier(0.23, 1, 0.32, 1); }
+.wheel.on { height: 156px; }
+.wheel::before { content: ""; position: absolute; left: 8px; right: 8px; top: 58px; height: 40px; border-radius: 12px; background: var(--sel); pointer-events: none; }
+.wcol { position: relative; overflow-y: auto; scroll-snap-type: y mandatory; padding: 58px 0; scrollbar-width: none; text-align: center; }
+.wcol::-webkit-scrollbar { display: none; }
+.wcol div { height: 40px; line-height: 40px; scroll-snap-align: center; font: 500 17px/40px Inter; color: var(--text2); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .wheel { transition: none; } }
+
+/* grouped lists */
+.section { margin: 32px 20px 0; }
+.section > .foot { color: var(--text2); padding: 0 16px 8px; }
+.section > .foot.after { padding: 8px 16px 0; }
+.group { background: var(--surface); border-radius: 16px; overflow: hidden; }
+.t-day .group { box-shadow: 0 0 0 0.5px var(--line); }
+.row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 16px; width: 100%; border: 0; background: none; text-align: left; color: var(--text1); font: inherit; cursor: pointer; transition: background-color 150ms; }
+.row:active { background: var(--fill); transition: none; }
+.row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: var(--inset, 16px); height: 0.5px; background: var(--line); }
+.row .rt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row .rt .sub { color: var(--text2); }
+.row .val { color: var(--text2); font-size: 17px; white-space: nowrap; }
+.row .chev { width: 16px; height: 16px; color: var(--text3); stroke-width: 2.25; }
+.thumb { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; flex: none; background: var(--fill); }
+.thumb svg { width: 100%; height: 100%; display: block; }
+.sw { width: 51px; height: 31px; border-radius: 999px; border: 0; padding: 0; background: var(--fill); position: relative; cursor: pointer; flex: none; }
+.t-day .sw { background: #e6e3de; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18); transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+.sw[aria-checked="true"] { background: #34c759; }
+.sw[aria-checked="true"]::after { transform: translateX(20px); }
+
+/* builder */
+.preview { height: 300px; display: flex; justify-content: center; align-items: center; overflow: hidden; flex: none; background: var(--scene); }
+.t-night.preview { --scene: radial-gradient(130% 80% at 50% 40%, #232737 0%, #12131b 70%); }
+.t-day.preview { --scene: linear-gradient(180deg, #e3eaee, #f6f4ef); }
+.preview > svg { height: 100%; width: auto; max-width: none; }
+.rail { display: flex; gap: 8px; overflow-x: auto; padding: 0 20px; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 0 20px; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font: 500 15px/20px Inter; color: var(--text2); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--fill); color: var(--text1); }
+.swatch { width: 44px; height: 44px; flex: none; border: 0; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; border-radius: 999px; }
+.swatch i { width: 32px; height: 32px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.swatch[aria-checked="true"] i { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--text1); }
+.tpl { flex: none; width: 96px; border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text2); font: 500 13px/18px Inter; }
+.tpl .fig { width: 96px; height: 96px; border-radius: 16px; overflow: hidden; display: block; }
+.tpl .fig svg { width: 100%; height: 100%; display: block; }
+.tpl[aria-checked="true"] { color: var(--text1); }
+.tpl[aria-checked="true"] .fig { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--text1); }
+.input { height: 52px; border-radius: 16px; border: 0; background: var(--fill); padding: 0 16px; font: 400 17px/24px Inter; color: var(--text1); width: 100%; }
+.input:focus { outline: 2px solid var(--text1); outline-offset: 0; }
+.panel { display: flex; flex-direction: column; gap: 16px; padding: 16px 0 0; }
+
+/* my knock */
+.pad { margin: 20px 20px 0; height: 240px; border-radius: 24px; background: var(--fill); position: relative; overflow: hidden; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.pad .lbl { color: var(--text2); text-align: center; pointer-events: none; }
+.ripple { position: absolute; width: 80px; height: 80px; border-radius: 50%; border: 2px solid var(--text1); translate: -50% -50%; pointer-events: none; animation: ripple 450ms cubic-bezier(0.23, 1, 0.32, 1) forwards; }
+@keyframes ripple { from { scale: .4; opacity: .6; } to { scale: 1.6; opacity: 0; } }
+.rhythm { margin: 16px 20px 0; height: 44px; position: relative; }
+.rhythm::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); }
+.rhythm i { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--text1); translate: -50% -50%; }
+.rhythm .tick { position: absolute; bottom: -2px; color: var(--text3); font: 500 13px/18px Inter; translate: -50% 0; white-space: nowrap; }
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: none; margin: 0; }
+.slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--fill); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; margin-top: -11px; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.slider::-moz-range-track { height: 6px; border-radius: 3px; background: var(--fill); }
+.slider::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.tryon { display: flex; gap: 8px; overflow-x: auto; padding: 0 20px; scrollbar-width: none; }
+.tryon button { flex: none; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 14px 0 6px; border-radius: 999px; border: 0; background: var(--fill); color: var(--text1); font: 500 15px/20px Inter; cursor: pointer; }
+.tryon .thumb { width: 40px; height: 40px; border-radius: 999px; }
+.tryon small { color: var(--text2); font: 500 13px/18px Inter; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .house, .tray, .backdrop, .swap > *, .morph > *, .sw::after { transition: none !important; }
+  .ripple { animation: none; opacity: 0; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M4 21h16M6.5 21V4.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1V21"/><path d="M14.5 12.5v.01"/><circle class="lamp" cx="20" cy="7" r="2.4"/></symbol>
+  <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 20v-.5A5.5 5.5 0 0 1 8.5 14h2A5.5 5.5 0 0 1 16 19.5v.5M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></symbol>
+  <symbol id="i-call" viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5 21 7v10l-5.5-3.5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4A8 8 0 1 1 20 11.5Z"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="m21 4-18 7 6 2 2 6 3-4 5 4z"/><path d="m9 13 7-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>Round 4: a real street, opening your own door, your own knock</h1>
+    <p>Houses on the Street are <strong>flat house fronts with a sign</strong>, each under its owner's sky. When someone knocks on your door you're <strong>inside</strong>: the door swings toward you and their sign is on your step. How you knock is <strong>yours</strong> (rhythm and strength); the sound comes from <strong>the door you knock on</strong>. Notes ask when you're free, with suggestions or any time you pick, and only offer apps you've connected.</p>
+  </header>
+
+  <div class="bar">
+    <span class="foot" style="color:var(--pg-mute)">App appearance (stands in for your phone's setting)</span>
+    <div class="seg-pg" role="radiogroup" aria-label="App appearance"><button role="radio" data-ui="day" aria-checked="false">Light</button><button role="radio" data-ui="night" aria-checked="false">Dark</button></div>
+    <span class="sp"></span>
+    <button class="pc" id="c-knock" type="button">Play Arjun's knock on Riya's door</button>
+    <button class="pc" id="c-skip" type="button">Skip ahead: nobody answers</button>
+    <button class="pc" id="c-reset" type="button">Reset</button>
+    <button class="pc" id="c-sound" type="button" aria-pressed="true">Sound on</button>
+  </div>
+
+  <div class="grid" id="phones">
+    <!-- 1 Street -->
+    <div class="col"><div class="phone"><div class="screen" id="p1">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view" data-view="street">
+        <div class="hdr"><span class="title">Street</span>
+          <button class="iconbtn" aria-label="My door: open" type="button"><svg class="ic ic24 mydoor-glyph"><use href="#i-door"/></svg></button>
+          <button class="iconbtn" aria-label="Neighbours: a request is waiting" type="button"><svg class="ic ic24"><use href="#i-friends"/></svg><span class="dot"></span></button>
+        </div>
+        <div class="scroll">
+          <button class="faint" type="button" data-tray="read"><svg class="ic"><use href="#i-note"/></svg><span class="txt"><span class="sub">Kabir left a note · 6:02 pm</span><span class="foot t2">Free after 8 pm · WhatsApp</span></span><span class="tbtn" style="color:var(--text1)">Knock back</span></button>
+          <div data-street></div>
+        </div>
+      </section>
+      <section class="view doorview" data-view="door" hidden></section>
+      <div class="backdrop" data-backdrop></div>
+      <div class="tray" data-tray-el="read">
+        <div class="tray-h"><span class="title">Kabir's note</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+        <div class="group" style="background:var(--fill)">
+          <div class="row" style="cursor:default"><span class="rt"><span class="foot t2">Free</span><span class="body">After 8 pm</span></span></div>
+          <div class="row" style="cursor:default"><span class="app wa"><svg class="ic"><use href="#i-chat"/></svg></span><span class="rt"><span class="foot t2">Reach him on</span><span class="body">WhatsApp</span></span></div>
+        </div>
+        <button class="btn primary wide" type="button" data-close>Knock back</button>
+      </div>
+      __NOTE_TRAY__
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">1 · Street (Arjun, 9:41 pm)</span>
+      <p class="note">Rows of two houses, each under its owner's sky: Meera's in Berlin, so hers is daylight. The <b>sign</b> says whose house it is; the house shows the rest: a "Back 7 am" tag and a dark lamp (Kabir's closed), knock marks by Dev's door (your knock, waiting), letters on Sam's step. <b>Tap any house</b> to walk up to it.</p>
+    </div>
+
+    <!-- 2 At Riya's door -->
+    <div class="col"><div class="phone"><div class="screen t-night" id="p2" data-scene="night">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view doorview t-night" data-static-door="riya"></section>
+      __NOTE_TRAY__
+      <div class="backdrop" data-backdrop></div>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">2 · At Riya's door</span>
+      <p class="note">Tap the door or <b>Knock</b>: your rhythm, in the sound of <b>her</b> door (solid oak, no knocker, so it's knuckles on wood). Then <b>Take it back</b> while you wait, or press <b>Skip ahead</b> in the bar to leave a note.</p>
+    </div>
+
+    <!-- 3 Leave a note (open) -->
+    <div class="col"><div class="phone"><div class="screen t-night tray-open" id="p3" data-scene="night">
+      <div class="sbar"><span>9:51</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view doorview t-night" data-static-door="riya-notin"></section>
+      <div class="backdrop" data-backdrop></div>
+      __NOTE_TRAY_OPEN__
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">3 · Leave a note</span>
+      <p class="note">Suggestions first, any time if you need it: tap <b>Pick a time</b> and the tray grows a time wheel (same tray, new height). <b>Reach me on</b> only offers apps you've connected; Telegram isn't yet, so it says how. No tags for now.</p>
+    </div>
+
+    <!-- 4 Knock arrives, inside -->
+    <div class="col"><div class="phone"><div class="screen t-night" id="p4" data-scene="night">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view doorview inside t-night" data-view="incoming">
+        <div class="stage" data-stage></div>
+        <div class="who">
+          <span class="display">Arjun</span>
+          <span class="swap body t2"><span data-a>is at your door</span><span data-b class="out">Door's open</span></span>
+        </div>
+        <div class="actions">
+          <div class="morph">
+            <div class="pair" data-a><button class="btn secondary" type="button" data-notnow>Not now</button><button class="btn primary" type="button" data-open>Open</button></div>
+            <button class="btn primary hand wide out" type="button" data-b><span class="app wa"><svg class="ic"><use href="#i-chat"/></svg></span>WhatsApp Arjun</button>
+          </div>
+          <div class="morph"><div class="alts out" data-b style="min-height:44px"><button class="btn secondary sm" type="button"><svg class="ic"><use href="#i-call"/></svg>Call</button><button class="btn secondary sm" type="button"><svg class="ic"><use href="#i-video"/></svg>FaceTime</button><button class="tbtn" type="button" data-done>Done</button></div></div>
+        </div>
+      </section>
+      <div class="backdrop" data-backdrop></div>
+      <div class="tray" data-tray-el="notnow">
+        <div class="tray-h"><span class="title">Let Arjun know</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+        <button class="btn secondary wide" type="button" data-close>Not now</button>
+        <button class="btn secondary wide" type="button" data-close>Maybe later today</button>
+      </div>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">4 · Arjun's at your door (Riya, inside)</span>
+      <p class="note">You're in your hall, looking at the inside of your own door. <b>Play Arjun's knock</b> in the bar: his rhythm, your door's sound, the letterbox flap jumps. <b>Open</b> swings the door toward you; Arjun's sign is on your step, under your night sky.</p>
+    </div>
+
+    <!-- 5 Door's open (Arjun) -->
+    <div class="col"><div class="phone"><div class="screen t-night" id="p5" data-scene="night">
+      <div class="sbar"><span>9:42</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view doorview t-night" data-view="opened">
+        <div class="hdr"><button class="circbtn" type="button" aria-label="Back to street"><svg class="ic"><use href="#i-back"/></svg></button></div>
+        <div class="stage" data-stage></div>
+        <div class="who"><span class="display">Riya</span><span class="body t2">opened the door</span></div>
+        <div class="actions">
+          <button class="btn primary hand wide" type="button"><span class="app wa"><svg class="ic"><use href="#i-chat"/></svg></span>WhatsApp Riya</button>
+          <div class="alts"><button class="btn secondary sm" type="button"><svg class="ic"><use href="#i-call"/></svg>Call</button><button class="btn secondary sm" type="button"><svg class="ic"><use href="#i-video"/></svg>FaceTime</button><button class="tbtn" type="button">Done</button></div>
+        </div>
+      </section>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">5 · Door's open (Arjun, outside)</span>
+      <p class="note">The same moment from the porch: her door has swung away into her hall and the light's on. Inside for her, outside for him: it's always clear whose door it is.</p>
+    </div>
+
+    <!-- 6 My door -->
+    <div class="col"><div class="phone"><div class="screen" id="p6">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view">
+        <div class="hdr page"><button class="back" type="button"><svg class="ic"><use href="#i-back"/></svg>Street</button></div>
+        <div class="scroll" style="padding-bottom:24px">
+          <div style="padding:0 20px"><span class="title">My door</span></div>
+          <div style="margin:12px 20px 0;border-radius:24px;overflow:hidden;height:220px" data-mydoor></div>
+          <div class="section" style="margin-top:20px"><div class="group">
+            <div class="row" style="cursor:default"><span class="rt"><span class="body" data-mystate>Open</span><span class="sub" data-mysub>Neighbours can knock</span></span><button class="sw" role="switch" aria-checked="true" aria-label="Door open" data-switch></button></div>
+          </div></div>
+          <div class="section"><div class="foot">Notes on your mat</div><div class="group">
+            <button class="row" type="button"><span class="rt"><span class="body">Kabir</span><span class="sub">Free after 8 pm · WhatsApp</span></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+            <button class="row" type="button"><span class="rt"><span class="body">Meera</span><span class="sub">Tomorrow morning · Telegram</span></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+          </div><div class="foot after">Notes leave your mat at midnight.</div></div>
+          <div class="section"><div class="group">
+            <button class="row" type="button"><span class="rt body">Customise door</span><span class="val">Front door</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+            <button class="row" type="button"><span class="rt body">My knock</span><span class="val">3 taps · firm</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+            <button class="row" type="button"><span class="rt body">Ways in</span><span class="val">WhatsApp, Call</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+            <button class="row" type="button" data-tray="appearance"><span class="rt body">Appearance</span><span class="val" data-appval>System</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+          </div></div>
+        </div>
+      </section>
+      <div class="backdrop" data-backdrop></div>
+      <div class="tray" data-tray-el="close">
+        <div class="tray-h"><span class="title">Close your door</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+        <p class="sub t2" style="margin:-8px 0 0">Nobody can knock while it's closed, and your porch light goes off. Nothing waits for you.</p>
+        <button class="btn secondary wide" type="button" data-close-for="1h">For 1 hour</button>
+        <button class="btn secondary wide" type="button" data-close-for="tm">Until tomorrow, 8 am</button>
+      </div>
+      <div class="tray" data-tray-el="appearance">
+        <div class="tray-h"><span class="title">Appearance</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+        <div class="group" style="background:var(--fill)" data-appearance>
+          <button class="row" type="button" data-app="day"><span class="rt body">Light</span></button>
+          <button class="row" type="button" data-app="night"><span class="rt body">Dark</span></button>
+          <button class="row" type="button" data-app="system"><span class="rt body">System</span><svg class="ic" style="color:var(--text1)"><use href="#i-check"/></svg></button>
+        </div>
+        <p class="foot t2" style="margin:0">Doors always show their owner's time of day, whatever you choose here.</p>
+      </div>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">6 · My door</span>
+      <p class="note">Your door under your sky. <b>Switch it off</b> to close: the lamp goes dark and a "Back" tag hangs on the door. New rows: <b>My knock</b> and <b>Appearance</b> (Light, Dark, System).</p>
+    </div>
+
+    <!-- 7 My knock -->
+    <div class="col"><div class="phone"><div class="screen" id="p7">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view">
+        <div class="hdr page"><button class="back" type="button"><svg class="ic"><use href="#i-back"/></svg>My door</button></div>
+        <div class="scroll" style="padding-bottom:0;display:flex;flex-direction:column">
+          <div style="padding:0 20px;display:flex;flex-direction:column;gap:4px"><span class="title">My knock</span><span class="sub t2">How you knock is yours. The sound comes from the door you knock on.</span></div>
+          <div class="pad" data-pad role="button" aria-label="Tap your knock here"><span class="lbl"><span class="body" style="color:var(--text1)">Tap your knock here</span><br><span class="foot">Up to 8 taps in 5 seconds</span></span></div>
+          <div class="rhythm" data-rhythm aria-label="Your rhythm"></div>
+          <div style="padding:8px 20px 0" class="fld"><span class="foot t2" style="display:flex;justify-content:space-between"><span>Soft</span><span>How hard</span><span>Firm</span></span><input class="slider" type="range" min="0" max="100" value="70" data-intensity aria-label="How hard you knock"></div>
+          <div class="fld" style="padding-top:12px"><span class="foot t2" style="padding:0 20px">Try it on</span><div class="tryon" data-tryon></div></div>
+          <div class="actions" style="margin-top:auto;padding-top:16px"><div class="pair"><button class="btn secondary" type="button" data-clear>Clear</button><button class="btn primary" type="button">Save</button></div></div>
+        </div>
+      </section>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">7 · My knock</span>
+      <p class="note"><b>Tap the pad</b> to set your rhythm (it starts with Arjun's three taps), set how hard, then <b>try it on</b> different doors: Riya's oak, Meera's brass knocker, Dev's bell. Same knock, different doors.</p>
+    </div>
+
+    <!-- 8 Builder -->
+    <div class="col"><div class="phone"><div class="screen" id="p8">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view">
+        <div class="hdr page"><button class="back" type="button"><svg class="ic"><use href="#i-back"/></svg>My door</button><span style="flex:1"></span><button class="tbtn" type="button" style="color:var(--text1);font-weight:600">Done</button></div>
+        <div class="preview" data-build-preview></div>
+        <div style="display:flex;justify-content:center;gap:8px;padding:12px 20px 0">
+          <div class="track" role="radiogroup" style="width:170px" data-bview><button role="radio" aria-checked="true" data-v="street">Street</button><button role="radio" aria-checked="false" data-v="porch">Porch</button></div>
+          <div class="track" role="radiogroup" style="width:150px" data-daynight><button role="radio" aria-checked="true" data-t="day">Day</button><button role="radio" aria-checked="false" data-t="night">Night</button></div>
+        </div>
+        <div class="panel">
+          <div class="rail" data-templates></div>
+          <div class="tabs" role="tablist" data-parts></div>
+          <div data-partbody style="display:flex;flex-direction:column;gap:12px"></div>
+        </div>
+      </section>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">8 · Build your door</span>
+      <p class="note">New: the <b>Sign</b> (board, plate or painted; colour; your name) and the <b>Material</b>, which is what knockers hear. Preview it as the street sees it or from the porch, by day or night.</p>
+    </div>
+
+    <!-- 9 Neighbours -->
+    <div class="col"><div class="phone"><div class="screen" id="p9">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view">
+        <div class="hdr page"><button class="back" type="button"><svg class="ic"><use href="#i-back"/></svg>Street</button></div>
+        <div class="scroll">
+          <div style="padding:0 20px"><span class="title">Neighbours</span></div>
+          <div class="section" style="margin-top:20px"><div class="foot">Wants to be neighbours</div><div class="group" style="--inset:68px">
+            <div class="row" style="cursor:default"><span class="thumb" data-thumb="tara"></span><span class="rt"><span class="body">Tara</span><span class="sub">Asked 2 days ago</span></span><button class="btn secondary sm" type="button">Accept</button></div>
+          </div><div class="foot after">"No thanks" is silent, and requests go away on their own after 7 days.</div></div>
+          <div class="section"><div class="foot">Waiting for</div><div class="group">
+            <div class="row" style="cursor:default"><span class="rt"><span class="body">Ana</span><span class="sub">You asked yesterday</span></span></div>
+          </div></div>
+          <div class="section"><div class="group">
+            <button class="row" type="button"><svg class="ic" style="color:var(--text2)"><use href="#i-link"/></svg><span class="rt body">Share your invite link</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+            <button class="row" type="button"><span class="ic"></span><span class="rt body">Get a one-time code</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+          </div></div>
+          <div class="section"><div class="foot">Your neighbours</div><div class="group" style="--inset:68px" data-nlist></div></div>
+        </div>
+      </section>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">9 · Neighbours</span>
+      <p class="note">Behind the people icon (its dot means a request is waiting). Requests, the people you're waiting on, and inviting all live here, so the Street only shows real houses.</p>
+    </div>
+  </div>
+
+  <section class="notes">
+    <h2>What I decided for you to check</h2>
+    <div class="cards">
+      <div class="card"><h3>Sound and knock</h3><ul><li>Door sound: a <b>knocker</b> if it has one, else the <b>bell</b> if it has one, else knuckles on its <b>material</b>.</li><li>Your knock: up to <b>8 taps in 5 s</b>, one soft-to-firm setting.</li><li>On web, all of this plays in the app only; notifications keep the phone's sound.</li></ul></div>
+      <div class="card"><h3>Street</h3><ul><li>Rows of 2, no text under houses: the sign is the name, the house shows the state.</li><li>Every house still has a spoken label for VoiceOver ("Kabir's door, closed until 7 am").</li><li>Day 6 am to 6 pm in the owner's time.</li></ul></div>
+      <div class="card"><h3>Inside</h3><ul><li>Your hall is warm plaster whatever the outside is.</li><li>The visitor's sign stands on your top step, facing you.</li><li>Porch light: on at night only while your door is open.</li></ul></div>
+      <div class="card"><h3>Notes</h3><ul><li>Suggestions: In 30 min, In an hour, After 8 pm, Tomorrow morning, or Pick a time.</li><li>Unconnected apps show, dimmed, with a way to connect.</li><li>No tags in v0.</li></ul></div>
+    </div>
+  </section>
+
+  <section class="notes">
+    <h2>Motion (reviewed with web-animation-design)</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Moment</th><th>How often</th><th>Motion</th><th>Reduced motion</th></tr></thead>
+      <tbody>
+        <tr><td>Street, swatches, tabs, switches</td><td>Many a day</td><td>None. Press: scale 0.97, 150 ms ease-out.</td><td>Press only</td></tr>
+        <tr><td>Walking up to a house</td><td>Several a day</td><td>The page grows from the house (0.94 → 1, 250 ms ease-out) while the camera turns from the flat front to the porch view over the same 250 ms. Back: 200 ms fade.</td><td>150 ms fade, porch view at once</td></tr>
+        <tr><td>Trays; the time wheel</td><td>Several a day</td><td>Trays 320 ms in / 220 ms out on <code>cubic-bezier(.32,.72,0,1)</code>; the wheel grows the tray in 250 ms ease-out.</td><td>Instant</td></tr>
+        <tr><td>A knock (either side)</td><td>Several a day</td><td>Your rhythm drives it: each tap is a 60 ms nudge of the door (and the letterbox flap inside), with the door's sound.</td><td>Sound only</td></tr>
+        <tr><td>Opening (inside)</td><td>Per answered knock</td><td>Words swap in 150 ms; the hand-off is live at once; the door swings toward you on a no-bounce spring (~600 ms).</td><td>Shown open</td></tr>
+        <tr><td>Knock pad</td><td>Rare</td><td>A ring expands from your finger, 450 ms ease-out; dots land on the rhythm line at once.</td><td>Dots only</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</div>
+
+<template id="note-tray">
+  <div class="tray" data-tray-el="note">
+    <div class="tray-h"><span class="title">Leave a note</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+    <div class="fld"><span class="foot">I'm free</span>
+      <div class="chips" role="radiogroup" data-when>
+        <button class="chip" role="radio" aria-checked="false">In 30 min</button><button class="chip" role="radio" aria-checked="true">In an hour</button>
+        <button class="chip" role="radio" aria-checked="false">After 8 pm</button><button class="chip" role="radio" aria-checked="false">Tomorrow morning</button>
+        <button class="chip" role="radio" aria-checked="false" data-pick>Pick a time</button>
+      </div>
+      <div class="wheel" data-wheel aria-label="Pick a time">
+        <div class="wcol" data-wh></div><div class="wcol" data-wm></div><div class="wcol" data-wd></div>
+      </div>
+    </div>
+    <div class="fld"><span class="foot">Reach me on</span><div class="chips" role="radiogroup" data-reach>
+      <button class="chip app-chip" role="radio" aria-checked="true"><span class="app wa"><svg class="ic"><use href="#i-chat"/></svg></span>WhatsApp</button>
+      <button class="chip app-chip" role="radio" aria-checked="false"><span class="app call"><svg class="ic"><use href="#i-call"/></svg></span>Call</button>
+      <button class="chip app-chip" role="radio" aria-checked="false"><span class="app ft"><svg class="ic"><use href="#i-video"/></svg></span>FaceTime</button>
+      <button class="chip app-chip off" type="button" data-connect><span class="app tg"><svg class="ic"><use href="#i-plane"/></svg></span>Telegram</button>
+    </div><p class="foot hint" data-hint hidden>Connect Telegram in <a href="#" onclick="return false">Ways in</a> to offer it here.</p></div>
+    <button class="btn primary wide" type="button" data-send-note>Leave it at the door</button>
+  </div>
+</template>
+
+<script type="module">
+__KIT__
+__DOORKIT__
+
+const T = DK.TEMPLATES;
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const spec = (tpl, over) => Object.assign(clone(T[tpl]), over);
+// Neighbours, their doors and their local time (Arjun is in Bengaluru at 9:41 pm)
+const PEOPLE = {
+  riya: { name: "Riya", night: true, label: "open", spec: spec("porch", { name: "Riya", wall: { style: "brick", color: "terracotta" }, leaf: { style: "panel4", color: "oxblood" }, material: "oak", knocker: "none", sign: { style: "board", color: "walnut" } }) },
+  meera: { name: "Meera", night: false, label: "open, in daylight in Berlin", spec: spec("front", { name: "Meera" }) },
+  dev: { name: "Dev", night: true, live: true, label: "your knock, 8 minutes left", spec: spec("bell", { name: "Dev", leaf: { style: "glazed", color: "yellow" }, sign: { style: "painted", color: "ink" } }) },
+  kabir: { name: "Kabir", night: true, closed: true, backAt: "Back 7 am", label: "closed until 7 am", spec: spec("porch", { name: "Kabir", wall: { style: "siding", color: "charcoal" }, leaf: { style: "plank", color: "sage" }, sign: { style: "plate", color: "brass" } }) },
+  sam: { name: "Sam", night: false, letters: 3, label: "open, notes on the step", spec: spec("front", { name: "Sam", wall: { style: "plaster", color: "cream" }, leaf: { style: "panel4", color: "dusk" }, frame: { style: "plain", color: "white" }, sign: { style: "painted", color: "sage" } }) },
+  ana: { name: "Ana", night: true, label: "open", spec: spec("porch", { name: "Ana", wall: { style: "siding", color: "sage" }, leaf: { style: "flush", color: "clay" }, sign: { style: "board", color: "cream" } }) },
+  tara: { name: "Tara", night: false, spec: spec("bell", { name: "Tara" }) },
+};
+const ME = { name: "Arjun", night: true, spec: spec("front", { name: "Arjun", leaf: { style: "panel4", color: "ink" }, sign: { style: "board", color: "red" } }) };
+const ARJUN_KNOCK = { times: [0, 170, 430], power: 0.7 };
+const mount = (el, p, st = {}, view = "porch") => DK.mount(el, p.spec, { night: p.night, closed: p.closed, backAt: p.backAt, letters: p.letters ?? 0, live: p.live, ...st }, view);
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+// ---------------- app appearance ----------------
+const screens = [...document.querySelectorAll(".screen")];
+function setUI(mode) {
+  document.querySelectorAll("[data-ui]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.ui === mode)));
+  for (const s of screens) {
+    s.querySelectorAll(":scope > .view:not(.doorview)").forEach((v) => { v.classList.remove("t-day", "t-night"); v.classList.add("t-" + mode); });
+    if (s.dataset.scene) continue;
+    s.classList.remove("t-day", "t-night"); s.classList.add("t-" + mode);
+  }
+  try { localStorage.setItem("kk-ui4", mode); } catch {}
+}
+document.querySelectorAll("[data-ui]").forEach((b) => b.addEventListener("click", () => setUI(b.dataset.ui)));
+let saved = null; try { saved = localStorage.getItem("kk-ui4"); } catch {}
+setUI(saved ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day"));
+
+// ---------------- sound: the door's timbre x the knocker's rhythm and strength ----------------
+let ctx = null, soundOn = true;
+const audio = () => (ctx ??= new AudioContext());
+const noise = (c, dur) => { const b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; return s; };
+const env = (c, t, peak, decay) => { const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + decay); return g; };
+const tone = (c, t, hz, amp, dec, type = "sine") => { const o = c.createOscillator(); o.type = type; o.frequency.value = hz; o.connect(env(c, t, amp, dec)).connect(c.destination); o.start(t); o.stop(t + dec + 0.05); };
+const hiss = (c, t, f, q, amp, dec, type = "bandpass") => { const n = noise(c, dec + 0.02), fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; n.connect(fl).connect(env(c, t, amp, dec)).connect(c.destination); n.start(t); };
+const TIMBRE = {
+  painted(c, t, v) { const o = c.createOscillator(); o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.1); o.connect(env(c, t, 0.5 * v, 0.14)).connect(c.destination); o.start(t); o.stop(t + 0.18); hiss(c, t, 1300, 0.8, 0.3 * v, 0.05, "lowpass"); },
+  oak(c, t, v) { const o = c.createOscillator(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.14); o.connect(env(c, t, 0.6 * v, 0.2)).connect(c.destination); o.start(t); o.stop(t + 0.24); hiss(c, t, 800, 0.7, 0.32 * v, 0.06, "lowpass"); },
+  metal(c, t, v) { tone(c, t, 430, 0.16 * v, 0.5, "triangle"); tone(c, t, 1160, 0.09 * v, 0.35, "triangle"); tone(c, t, 2390, 0.04 * v, 0.2); hiss(c, t, 3000, 1, 0.2 * v, 0.03); },
+  glass(c, t, v) { tone(c, t, 1870, 0.08 * v, 0.25); tone(c, t, 2950, 0.05 * v, 0.18); hiss(c, t, 4500, 1.5, 0.15 * v, 0.02); tone(c, t, 240, 0.18 * v, 0.06); },
+  knocker(c, t, v) { tone(c, t, 620, 0.2 * v, 0.22, "triangle"); tone(c, t, 1490, 0.13 * v, 0.14, "triangle"); tone(c, t, 2730, 0.07 * v, 0.09, "triangle"); hiss(c, t, 3200, 1.2, 0.36 * v, 0.03); tone(c, t, 110, 0.32 * v, 0.1); },
+  bell(c, t, v, i) { const hz = i % 2 === 0 ? 659.3 : 523.3; tone(c, t, hz, 0.22 * v, 0.8); tone(c, t, hz * 2, 0.05 * v, 0.5); tone(c, t, hz * 3.01, 0.025 * v, 0.3); },
+};
+const timbreOf = (s) => (s.knocker === "ring" ? "knocker" : s.bell !== "none" ? "bell" : s.material ?? "painted");
+const TIMBRE_LABEL = { knocker: "brass knocker", bell: "bell", painted: "painted wood", oak: "solid oak", metal: "metal", glass: "glass" };
+function hit(timbre, i, power) { if (!soundOn) return; const c = audio(); TIMBRE[timbre](c, c.currentTime + 0.005, 0.35 + power * 0.9, i); }
+document.getElementById("c-sound").addEventListener("click", (e) => { soundOn = !soundOn; e.currentTarget.setAttribute("aria-pressed", String(soundOn)); e.currentTarget.textContent = soundOn ? "Sound on" : "Sound off"; });
+function openCue() { if (!soundOn) return; const c = audio(), t = c.currentTime + 0.005; hiss(c, t, 2500, 0.7, 0.2, 0.02, "highpass"); const o = c.createOscillator(); o.frequency.setValueAtTime(330, t + 0.03); o.frequency.exponentialRampToValueAtTime(495, t + 0.4); const g = c.createGain(); g.gain.setValueAtTime(0.0001, t + 0.03); g.gain.exponentialRampToValueAtTime(0.07, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); o.connect(g).connect(c.destination); o.start(t + 0.03); o.stop(t + 0.65); }
+
+// ---------------- motion helpers ----------------
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+async function tween(ms, ease, apply) { const t0 = performance.now(); for (;;) { const now = await frame(); const p = Math.min(1, (now - t0) / ms); apply(ease(p)); if (p >= 1) return; } }
+// play a knock pattern on a door: each tap nudges the door (and the letterbox flap, seen from inside)
+async function knock(door, pattern = ARJUN_KNOCK) {
+  const timbre = timbreOf(door.spec), t0 = performance.now();
+  if (door.spec.bell !== "none" && door.spec.knocker !== "ring" && !still.matches) { door.svg.classList.remove("kk-ringing"); void door.svg.getBoundingClientRect(); door.svg.classList.add("kk-ringing"); }
+  for (let i = 0; i < pattern.times.length; i++) {
+    const due = t0 + pattern.times[i]; const now = performance.now(); if (due > now) await wait(due - now);
+    hit(timbre, i, pattern.power);
+    if (still.matches) continue;
+    const lg = door.el.querySelector(".kk-leafg"); lg.classList.add("rap");
+    if (door.spec.knocker === "ring" || door.view === "inside") { door.st.knock = 0.55; door.moving(); }
+    setTimeout(() => { door.el.querySelector(".kk-leafg")?.classList.remove("rap"); door.st.knock = 0; door.moving(); }, 70);
+  }
+}
+function swing(door, target) {
+  if (still.matches) { door.st.theta = target; door.moving(); return; }
+  let x = door.st.theta, v = 0, last = performance.now();
+  const step = (now) => {
+    const dt = Math.min(0.032, (now - last) / 1000); last = now;
+    for (let i = 0; i < 4; i++) { const a = (target - x) * 190 - v * 27; v += (a * dt) / 4; x += (v * dt) / 4; }
+    door.st.theta = Math.max(0, x); door.moving();
+    if (Math.abs(target - x) < 0.001 && Math.abs(v) < 0.003) { door.st.theta = target; door.moving(); return; }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// ---------------- trays ----------------
+const noteTpl = document.getElementById("note-tray").innerHTML;
+function openTray(screen, name) {
+  screen.querySelectorAll(".tray.open").forEach((t) => t.classList.remove("open"));
+  const t = screen.querySelector(`[data-tray-el="${name}"]`); if (!t) return;
+  const top = [...screen.querySelectorAll(":scope > .view")].reverse().find((v) => !v.hidden);
+  const mode = top?.classList.contains("t-night") ? "t-night" : top?.classList.contains("t-day") ? "t-day" : (screen.classList.contains("t-night") ? "t-night" : "t-day");
+  for (const el of [t, screen.querySelector("[data-backdrop]")]) { el.classList.remove("t-day", "t-night"); el.classList.add(mode); }
+  t.classList.remove("closing"); screen.classList.add("tray-open"); requestAnimationFrame(() => t.classList.add("open"));
+}
+function closeTray(screen) { screen.querySelectorAll(".tray.open").forEach((t) => { t.classList.add("closing"); t.classList.remove("open"); }); screen.classList.remove("tray-open"); }
+function wireNote(tray) {
+  const when = tray.querySelector("[data-when]"), wheel = tray.querySelector("[data-wheel]");
+  const fill = (el, items) => (el.innerHTML = items.map((x) => `<div>${x}</div>`).join(""));
+  fill(tray.querySelector("[data-wh]"), Array.from({ length: 12 }, (_, i) => i + 1));
+  fill(tray.querySelector("[data-wm]"), ["00", "15", "30", "45"]);
+  fill(tray.querySelector("[data-wd]"), ["am", "pm"]);
+  // default the wheel to 9:00 pm once it has height (a 0-height column can't scroll)
+  const setWheel = () => { tray.querySelector("[data-wh]").scrollTop = 40 * 8; tray.querySelector("[data-wm]").scrollTop = 0; tray.querySelector("[data-wd]").scrollTop = 40; };
+  when.addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; const pickIt = "pick" in b.dataset; wheel.classList.toggle("on", pickIt); if (pickIt) setTimeout(setWheel, still.matches ? 0 : 260); });
+  tray.querySelector("[data-connect]").addEventListener("click", () => (tray.querySelector("[data-hint]").hidden = false));
+}
+for (const s of screens) {
+  s.innerHTML = s.innerHTML.replace("__NOTE_TRAY__", noteTpl).replace("__NOTE_TRAY_OPEN__", noteTpl.replace('class="tray"', 'class="tray open t-night"'));
+  s.querySelectorAll('[data-tray-el="note"]').forEach(wireNote);
+  s.addEventListener("click", (e) => {
+    const opener = e.target.closest("[data-tray]"); if (opener) { openTray(s, opener.dataset.tray); return; }
+    if (e.target.closest("[data-close]") || e.target.matches("[data-backdrop]")) closeTray(s);
+  });
+  s.querySelectorAll('[role="radiogroup"]').forEach((g) => g.addEventListener("click", (e) => { const b = e.target.closest('[role="radio"]'); if (!b || !g.contains(b)) return; g.querySelectorAll('[role="radio"]').forEach((x) => x.setAttribute("aria-checked", String(x === b))); }));
+}
+document.querySelectorAll("[data-thumb]").forEach((el) => mount(el, PEOPLE[el.dataset.thumb], {}, "street"));
+
+// ---------------- a neighbour's door page (phones 1, 2, 3) ----------------
+function doorPage(screen, view, p, { onBack, walkFrom } = {}) {
+  view.classList.remove("t-day", "t-night"); view.classList.add(p.night ? "t-night" : "t-day");
+  view.innerHTML = `
+    <div class="hdr"><button class="circbtn" type="button" aria-label="Back to street" data-back><svg class="ic"><use href="#i-back"/></svg></button></div>
+    <div class="stage" data-stage></div>
+    <div class="who"><span class="display">${p.name}</span><span class="swap sub t2 num">
+      <span data-s="idle">${p.closed ? "Closed until 7 am" : p.night ? "It's night there" : "It's daytime there"}</span><span data-s="knocking" class="out">Knocking · 10 min left</span>
+      <span data-s="notin" class="out">${p.name}'s not in. That's fine.</span><span data-s="noted" class="out">Note left on the mat. It goes at midnight.</span></span></div>
+    <div class="actions"><div class="morph">
+      <button class="btn primary wide" type="button" data-s="idle" data-knock ${p.closed ? "disabled style=\"opacity:.5\"" : ""}>Knock</button>
+      <div data-s="knocking" class="out" style="display:flex;justify-content:center"><button class="tbtn" type="button" data-takeback style="height:52px">Take it back</button></div>
+      <div data-s="notin" class="out" style="display:flex;flex-direction:column;gap:4px"><button class="btn primary wide" type="button" data-tray="note">Leave a note</button><button class="tbtn" type="button" data-back>Done</button></div>
+      <div data-s="noted" class="out" style="display:flex;justify-content:center"><button class="tbtn" type="button" data-back style="height:52px">Done</button></div>
+    </div></div>`;
+  const stage = view.querySelector("[data-stage]");
+  const door = mount(stage, p, {}, "porch");
+  let state = "idle";
+  const set = (next) => { state = next; view.querySelectorAll("[data-s]").forEach((el) => el.classList.toggle("out", el.dataset.s !== next)); };
+  set("idle");
+  const send = async () => { if (state !== "idle" || p.closed) return; set("knocking"); await knock(door); };
+  view.querySelector("[data-knock]").addEventListener("click", send);
+  stage.addEventListener("click", send);
+  view.querySelector("[data-takeback]").addEventListener("click", () => set("idle"));
+  view.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => onBack?.()));
+  const tray = screen.querySelector('[data-tray-el="note"]');
+  tray?.querySelector("[data-send-note]")?.addEventListener("click", async () => {
+    closeTray(screen);
+    await wait(still.matches ? 0 : 230);
+    if (!still.matches) await tween(450, easeOut, (k) => { door.st.slip = k; door.moving(); });
+    door.st.slip = null; door.st.letters = (door.st.letters ?? 0) + 1; door.moving();
+    set("noted");
+  });
+  // walking up: turn the camera from the flat front to the porch view
+  if (walkFrom && !still.matches) {
+    const a0 = DK.CAMS.street.az, e0 = DK.CAMS.street.el, a1 = DK.CAMS.porch.az, e1 = DK.CAMS.porch.el;
+    door.setCamera({ az: a0, el: e0 });
+    tween(250, easeOut, (k) => door.setCamera(k >= 1 ? null : { az: a0 + (a1 - a0) * k, el: e0 + (e1 - e0) * k }));
+  }
+  return { door, set };
+}
+doorPage(document.getElementById("p2"), document.querySelector('[data-static-door="riya"]'), PEOPLE.riya);
+const p3page = doorPage(document.getElementById("p3"), document.querySelector('[data-static-door="riya-notin"]'), PEOPLE.riya);
+p3page.set("notin");
+
+// ---------------- phone 1: the street ----------------
+const P1 = document.getElementById("p1");
+const streetEl = P1.querySelector("[data-street]");
+const dview = P1.querySelector('[data-view="door"]');
+const order = ["riya", "meera", "dev", "kabir", "sam", "ana"];
+for (let i = 0; i < order.length; i += 2) {
+  const block = document.createElement("div"); block.className = "block";
+  for (const key of order.slice(i, i + 2)) {
+    const p = PEOPLE[key]; const b = document.createElement("button");
+    b.className = "house"; b.type = "button"; b.dataset.key = key; b.setAttribute("aria-label", `${p.name}'s door, ${p.label}`);
+    block.append(b); mount(b, p, {}, "street");
+  }
+  streetEl.append(block);
+}
+let page = null;
+function goDoor(key, from) {
+  const p = PEOPLE[key]; if (!p) return;
+  page = doorPage(P1, dview, p, { onBack: goStreet, walkFrom: from });
+  dview.hidden = false;
+  P1.dataset.scene = p.night ? "night" : "day"; P1.classList.remove("t-day", "t-night"); P1.classList.add(p.night ? "t-night" : "t-day");
+  if (!still.matches && from) {
+    const r = from.getBoundingClientRect(), s = P1.getBoundingClientRect();
+    const z = parseFloat(getComputedStyle(P1.parentElement).zoom) || 1;
+    dview.style.transformOrigin = `${((r.left + r.width / 2 - s.left) / z).toFixed(0)}px ${((r.top + r.height / 2 - s.top) / z).toFixed(0)}px`;
+    dview.animate([{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 250, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+  }
+}
+function goStreet() {
+  closeTray(P1);
+  delete P1.dataset.scene; setUI(document.querySelector('[data-ui][aria-checked="true"]')?.dataset.ui ?? "day");
+  if (still.matches) { dview.hidden = true; return; }
+  dview.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }).onfinish = () => (dview.hidden = true);
+}
+streetEl.addEventListener("click", (e) => { const h = e.target.closest(".house"); if (h) goDoor(h.dataset.key, h); });
+P1.addEventListener("click", (e) => { const c = e.target.closest("[data-cat]"); if (!c) return; e.stopPropagation(); });
+
+// ---------------- phone 4: Arjun at Riya's door, seen from inside ----------------
+const P4 = document.getElementById("p4");
+const inc = P4.querySelector('[data-view="incoming"]');
+const doorIn = mount(inc.querySelector("[data-stage]"), PEOPLE.riya, { visitor: ME.spec }, "inside");
+let opened = false;
+function setOpened(on) { opened = on; inc.querySelectorAll("[data-a]").forEach((el) => el.classList.toggle("out", on)); inc.querySelectorAll("[data-b]").forEach((el) => el.classList.toggle("out", !on)); }
+setOpened(false);
+inc.querySelector("[data-open]").addEventListener("click", () => { if (opened) return; setOpened(true); openCue(); swing(doorIn, DK.OPEN); });
+inc.querySelector("[data-notnow]").addEventListener("click", () => openTray(P4, "notnow"));
+inc.querySelector("[data-done]").addEventListener("click", () => { setOpened(false); doorIn.st.theta = 0; doorIn.moving(); });
+
+// ---------------- phone 5: Door's open, outside ----------------
+const op = document.getElementById("p5").querySelector('[data-view="opened"]');
+mount(op.querySelector("[data-stage]"), PEOPLE.riya, { theta: DK.OPEN }, "porch");
+
+// ---------------- phone 6: my door ----------------
+const P6 = document.getElementById("p6");
+const myDoor = mount(P6.querySelector("[data-mydoor]"), ME, { letters: 2 }, "street");
+const sw = P6.querySelector("[data-switch]");
+sw.addEventListener("click", () => {
+  if (sw.getAttribute("aria-checked") === "true") { openTray(P6, "close"); return; }
+  sw.setAttribute("aria-checked", "true"); P6.querySelector("[data-mystate]").textContent = "Open"; P6.querySelector("[data-mysub]").textContent = "Neighbours can knock";
+  myDoor.st.closed = false; myDoor.full(); document.querySelectorAll(".mydoor-glyph").forEach((g) => g.classList.remove("closed"));
+});
+P6.querySelectorAll("[data-close-for]").forEach((b) => b.addEventListener("click", () => {
+  closeTray(P6); sw.setAttribute("aria-checked", "false");
+  const one = b.dataset.closeFor === "1h";
+  P6.querySelector("[data-mystate]").textContent = "Closed"; P6.querySelector("[data-mysub]").textContent = one ? "Opens again at 10:41 pm" : "Opens again tomorrow at 8 am";
+  myDoor.st.closed = true; myDoor.st.backAt = one ? "Back 10:41" : "Back 8 am"; myDoor.full(); document.querySelectorAll(".mydoor-glyph").forEach((g) => g.classList.add("closed"));
+}));
+P6.querySelector("[data-appearance]").addEventListener("click", (e) => {
+  const r = e.target.closest("[data-app]"); if (!r) return;
+  P6.querySelectorAll("[data-app] .ic").forEach((i) => i.remove());
+  r.insertAdjacentHTML("beforeend", '<svg class="ic" style="color:var(--text1)"><use href="#i-check"/></svg>');
+  P6.querySelector("[data-appval]").textContent = r.querySelector(".body").textContent;
+  setUI(r.dataset.app === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day") : r.dataset.app);
+  closeTray(P6);
+});
+
+// ---------------- phone 7: my knock ----------------
+const P7 = document.getElementById("p7");
+let pattern = { times: [...ARJUN_KNOCK.times], power: ARJUN_KNOCK.power };
+const rhythm = P7.querySelector("[data-rhythm]");
+function drawRhythm() {
+  const last = pattern.times.at(-1) ?? 0;
+  const span = Math.min(5000, Math.max(1500, last + 500));
+  rhythm.innerHTML = pattern.times.map((t) => `<i style="left:${(4 + (t / span) * 92).toFixed(1)}%"></i>`).join("") +
+    (pattern.times.length ? `<span class="tick" style="left:4%">0 s</span><span class="tick" style="left:94%">${(span / 1000).toFixed(1)} s</span>` : "");
+}
+drawRhythm();
+const pad = P7.querySelector("[data-pad]");
+let rec = null;
+pad.addEventListener("pointerdown", (e) => {
+  const now = performance.now();
+  if (!rec || now - rec.last > 1600 || rec.times.length >= 8) rec = { start: now, times: [] };
+  if (now - rec.start > 5000) rec = { start: now, times: [] };
+  rec.times.push(Math.round(now - rec.start)); rec.last = now;
+  pattern.times = [...rec.times]; drawRhythm();
+  hit(timbreOf(ME.spec), rec.times.length - 1, pattern.power);
+  const r = pad.getBoundingClientRect(), z = parseFloat(getComputedStyle(P7.parentElement).zoom) || 1;
+  const ring = document.createElement("span"); ring.className = "ripple"; ring.style.left = ((e.clientX - r.left) / z) + "px"; ring.style.top = ((e.clientY - r.top) / z) + "px";
+  pad.append(ring); setTimeout(() => ring.remove(), 500);
+});
+P7.querySelector("[data-intensity]").addEventListener("input", (e) => (pattern.power = e.target.value / 100));
+P7.querySelector("[data-clear]").addEventListener("click", () => { pattern.times = []; rec = null; drawRhythm(); });
+const tryon = P7.querySelector("[data-tryon]");
+for (const [key, p] of [["riya", PEOPLE.riya], ["meera", PEOPLE.meera], ["dev", PEOPLE.dev], ["me", ME]]) {
+  const b = document.createElement("button"); b.type = "button";
+  b.innerHTML = `<span class="thumb"></span><span style="display:flex;flex-direction:column;align-items:flex-start;line-height:18px">${key === "me" ? "My door" : p.name}<small>${TIMBRE_LABEL[timbreOf(p.spec)]}</small></span>`;
+  tryon.append(b); DK.mount(b.querySelector(".thumb"), p.spec, { night: p.night }, "street");
+  b.addEventListener("click", async () => { const t0 = performance.now(); for (let i = 0; i < pattern.times.length; i++) { const d = t0 + pattern.times[i] - performance.now(); if (d > 0) await wait(d); hit(timbreOf(p.spec), i, pattern.power); } });
+}
+
+// ---------------- phone 8: build your door ----------------
+const P8 = document.getElementById("p8");
+let build = clone(ME.spec); build.label = "Custom";
+let bNight = false, bView = "street";
+const prev = P8.querySelector("[data-build-preview]");
+function drawPreview() { prev.classList.remove("t-day", "t-night"); prev.classList.add(bNight ? "t-night" : "t-day"); DK.mount(prev, build, { night: bNight }, bView, "bp"); }
+P8.querySelector("[data-daynight]").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (!b) return; bNight = b.dataset.t === "night"; drawPreview(); drawTemplates(); });
+P8.querySelector("[data-bview]").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; bView = b.dataset.v; drawPreview(); });
+const tplRail = P8.querySelector("[data-templates]");
+function drawTemplates() {
+  tplRail.innerHTML = Object.entries(T).map(([k, t]) => `<button class="tpl" type="button" role="radio" data-tpl="${k}" aria-checked="${build.label === t.label}"><span class="fig"></span>${t.label}</button>`).join("");
+  tplRail.querySelectorAll("[data-tpl]").forEach((b) => DK.mount(b.querySelector(".fig"), { ...T[b.dataset.tpl], name: "" }, { night: bNight }, "street", "tp" + b.dataset.tpl));
+}
+tplRail.addEventListener("click", (e) => { const b = e.target.closest("[data-tpl]"); if (!b) return; const name = build.name; build = clone(T[b.dataset.tpl]); build.name = name; drawTemplates(); drawPreview(); drawPart(); });
+const PARTS = [
+  { id: "sign", label: "Sign", swatch: ["sign", (v) => (build.sign.color = v), () => build.sign.color], styles: [["board", "Board"], ["plate", "Plate"], ["painted", "Painted"]], style: [(v) => (build.sign.style = v), () => build.sign.style], name: true },
+  { id: "door", label: "Door", swatch: ["door", (v) => (build.leaf.color = v), () => build.leaf.color], styles: [["panel4", "Panelled"], ["glazed", "Glass"], ["plank", "Planks"], ["flush", "Flush"]], style: [(v) => (build.leaf.style = v), () => build.leaf.style] },
+  { id: "material", label: "Material", styles: Object.entries(DK.MATERIALS), style: [(v) => (build.material = v), () => build.material], sound: true },
+  { id: "wall", label: "Wall", swatch: ["wall", (v) => (build.wall.color = v), () => build.wall.color], styles: [["siding", "Siding"], ["brick", "Brick"], ["plaster", "Plaster"]], style: [(v) => (build.wall.style = v), () => build.wall.style] },
+  { id: "frame", label: "Frame", swatch: ["frame", (v) => (build.frame.color = v), () => build.frame.color], styles: [["classic", "Classic"], ["plain", "Plain"]], style: [(v) => (build.frame.style = v), () => build.frame.style] },
+  { id: "porch", label: "Porch", swatch: ["stone", (v) => (build.porch.color = v), () => build.porch.color], styles: [["1", "1 step"], ["2", "2 steps"], ["3", "3 steps"]], style: [(v) => (build.porch.steps = +v), () => String(build.porch.steps)] },
+  { id: "metal", label: "Knocker", swatch: ["finish", (v) => (build.finish = v), () => build.finish], styles: [["ring", "Ring knocker"], ["none", "No knocker"]], style: [(v) => (build.knocker = v), () => build.knocker], sound: true },
+  { id: "bell", label: "Bell", styles: [["round", "Bell push"], ["none", "No bell"]], style: [(v) => (build.bell = v), () => build.bell], sound: true },
+  { id: "light", label: "Light", swatch: ["glow", (v) => (build.glow = v), () => build.glow], styles: [["hex", "Lantern"], ["globe", "Globe"], ["none", "None"]], style: [(v) => (build.lantern = v), () => build.lantern] },
+  { id: "step", label: "On the step", styles: [["cat", "A cat at night"], ["plant", "A plant"], ["none", "Nothing"]], style: [(v) => (build.prop = v), () => build.prop] },
+  { id: "mat", label: "Mat", swatch: ["mat", (v) => (build.mat = v), () => build.mat] },
+];
+let part = "sign";
+const tabs = P8.querySelector("[data-parts]");
+tabs.innerHTML = PARTS.map((p) => `<button role="tab" type="button" data-part="${p.id}" aria-selected="${p.id === part}">${p.label}</button>`).join("");
+tabs.addEventListener("click", (e) => { const b = e.target.closest("[data-part]"); if (!b) return; part = b.dataset.part; tabs.querySelectorAll("[data-part]").forEach((x) => x.setAttribute("aria-selected", String(x === b))); drawPart(); });
+const pbody = P8.querySelector("[data-partbody]");
+function changed() { build.label = "Custom"; drawPreview(); drawTemplates(); }
+function soundHint() {
+  const b = (x) => `<b style="color:var(--text1)">${x}</b>`;
+  const mat = TIMBRE_LABEL[build.material ?? "painted"];
+  if (build.knocker === "ring") return `Knockers use your ${b("brass knocker")}. Without it, they'd knock on ${b(mat)}.`;
+  if (build.bell !== "none") return `Knockers ring your ${b("bell")}. Without it, they'd knock on ${b(mat)}.`;
+  return `Knockers hear ${b(mat)}.`;
+}
+function drawPart() {
+  const p = PARTS.find((x) => x.id === part);
+  const [set, setV, getV] = p.swatch ?? [];
+  pbody.innerHTML = (p.name ? `<div style="padding:0 20px"><input class="input" maxlength="10" value="${build.name}" aria-label="Name on your sign" data-name></div>` : "") +
+    (set ? `<div class="rail" role="radiogroup" aria-label="${p.label} colour">${Object.entries(DK.SW[set]).map(([k, c]) => `<button class="swatch" role="radio" type="button" data-sw="${k}" aria-label="${k}" aria-checked="${getV() === k}"><i style="background:${c}"></i></button>`).join("")}</div>` : "") +
+    (p.styles ? `<div class="rail" role="radiogroup" aria-label="${p.label} style">${p.styles.map(([k, l]) => `<button class="chip" role="radio" type="button" data-st="${k}" aria-checked="${p.style[1]() === k}">${l}</button>`).join("")}</div>` : "") +
+    (p.sound ? `<p class="foot t2" style="margin:0;padding:0 20px">${soundHint()}</p>` : "");
+  pbody.querySelector("[data-name]")?.addEventListener("input", (e) => { build.name = e.target.value; drawPreview(); });
+  pbody.querySelectorAll("[data-sw]").forEach((b) => b.addEventListener("click", () => { setV(b.dataset.sw); drawPart(); changed(); }));
+  pbody.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () => { p.style[0](b.dataset.st); drawPart(); changed(); if (p.sound) hit(timbreOf(build), 0, 0.7); }));
+}
+drawPreview(); drawTemplates(); drawPart();
+
+// ---------------- phone 9: neighbours ----------------
+const nlist = document.querySelector("[data-nlist]");
+for (const key of order) {
+  const p = PEOPLE[key];
+  const r = document.createElement("button"); r.type = "button"; r.className = "row";
+  r.innerHTML = `<span class="thumb"></span><span class="rt"><span class="body">${p.name}</span></span><svg class="ic chev"><use href="#i-chev"/></svg>`;
+  nlist.append(r); mount(r.querySelector(".thumb"), p, {}, "street");
+}
+
+// ---------------- page controls ----------------
+document.getElementById("c-knock").addEventListener("click", () => { if (opened) { setOpened(false); doorIn.st.theta = 0; doorIn.moving(); } knock(doorIn, ARJUN_KNOCK); });
+document.getElementById("c-skip").addEventListener("click", () => { if (!page || dview.hidden) goDoor("riya"); page.set("notin"); });
+document.getElementById("c-reset").addEventListener("click", () => { dview.hidden = true; closeTray(P1); setOpened(false); doorIn.st.theta = 0; doorIn.moving(); });
+window.__kk = { goDoor, goStreet, setUI, openTray, closeTray, page: () => page, doorIn, setOpened, swing, knock };
+</script>
+</body>
+</html>
