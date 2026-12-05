@@ -509,6 +509,7 @@ const DK = (() => {
     const stars = st.night ? [[0.12, 0.12], [0.3, 0.06], [0.78, 0.1], [0.9, 0.22], [0.62, 0.05], [0.2, 0.26]].map(([x, y]) => `<circle class="kk-star" cx="${(x * w).toFixed(1)}" cy="${(y * h).toFixed(1)}" r="1.2"/>`).join("") : "";
     const orb = st.night ? `<circle class="kk-moonc" cx="${(w * 0.84).toFixed(1)}" cy="${(h * 0.12).toFixed(1)}" r="9"/><circle class="kk-moonbite" cx="${(w * 0.84 + 4).toFixed(1)}" cy="${(h * 0.12 - 3).toFixed(1)}" r="8"/>`
       : `<circle class="kk-sun" cx="${(w * 0.84).toFixed(1)}" cy="${(h * 0.12).toFixed(1)}" r="10"/>`;
+    if (st.nosky) return `<rect class="kk-pave" x="0" y="${gy.toFixed(1)}" width="${w}" height="${(h - gy).toFixed(1)}"/><path class="kk-kerb" d="M0 ${(gy + (h - gy) * 0.62).toFixed(1)}H${w}"/>`;
     return `<rect class="kk-sky" x="0" y="0" width="${w}" height="${(gy + 2).toFixed(1)}"/>${stars}${orb}` +
       `<rect class="kk-pave" x="0" y="${gy.toFixed(1)}" width="${w}" height="${(h - gy).toFixed(1)}"/><path class="kk-kerb" d="M0 ${(gy + (h - gy) * 0.62).toFixed(1)}H${w}"/>`;
   }
@@ -541,6 +542,23 @@ const DK = (() => {
       (st.terrace && flat ? streetLamp(c, st) : "") + `</svg>`;
   }
 
+  // street furniture for the foreground layer of a walkable street, in the street camera's frame (same scale as a house)
+  function furniture(kind, st = {}) {
+    const c = camera("street");
+    const cls = `iso-svg kk-scene kk-street kk-furniture ${st.night ? "kk-night" : "kk-day"}`;
+    let body = "";
+    if (kind === "lamp") {
+      const x = W / 2, y = 34;
+      body = `<g class="kk-streetlamp${st.night ? " kk-on" : ""}">${tint("#2d3036", c.cyl(x, y, 1.4, 0, 4, { tone: "mid" }, 12) + c.cyl(x, y, 0.7, 4, 128, { tone: "mid", crease: "none" }, 8) + c.cyl(x, y, 3.8, 138, 1.6, { tone: "mid" }, 12))}` +
+        `<g class="kk-glass">${c.cyl(x, y, 2.9, 130, 8, { tone: "hi" }, 12)}</g></g>`;
+    } else {
+      const x = W / 2, y = 36;
+      body = tint("#6b4c36", c.cyl(x, y, 1.6, 0, 46, { tone: "mid", crease: "none" }, 10)) +
+        tint(st.night ? "#3c5a46" : "#5f8a55", c.ball([x - 9, y, 50], 12) + c.ball([x + 9, y + 1, 54], 13) + c.ball([x, y - 1, 66], 13) + c.ball([x - 4, y + 2, 58], 11));
+    }
+    return `<svg class="${cls}" viewBox="0 0 ${c.size[0]} ${c.size[1]}" aria-hidden="true">${body}</svg>`;
+  }
+
   function mount(el, spec, st = {}, view = "porch", id) {
     const h = { spec, view, el, over: null, st: { theta: 0, knock: 0, letters: 0, ...st }, id: id ?? "kk" + Math.random().toString(36).slice(2, 8) };
     const q = (s) => h.el.querySelector(s);
@@ -560,5 +578,5 @@ const DK = (() => {
     return h;
   }
 
-  return { OPEN, SW, TEMPLATES, MATERIALS, CAMS, scene, mount };
+  return { OPEN, SW, TEMPLATES, MATERIALS, CAMS, scene, mount, furniture };
 })();
