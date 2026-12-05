@@ -1,7 +1,8 @@
 // Builds the looks pages from their templates, the anatomy kit and the door figure.
-//   node docs/design/looks/build.mjs [--out extra/path.html ...]   (extra outs get the v3 page)
+//   node docs/design/looks/build.mjs [--out extra/path.html ...]   (extra outs get the v4 page)
 // v2: docs/design/step-2-looks.html (round 2, three directions; built from template.html + door.mjs)
-// v3: docs/design/step-2-looks-v3.html (round 3, built from template-v3.html + door-kit.js)
+// v3: docs/design/step-2-looks-v3.html (round 3, built from template-v3.html + door-kit-v3.js)
+// v4: docs/design/step-2-looks-v4.html (round 4, built from template-v4.html + door-kit.js + door.css)
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,11 +32,18 @@ const v2 = render(
 );
 const v3 = render(
   "template-v3.html",
-  { __ISO_CSS__: k.ISO_CSS, __KIT__: kitScript(), __DOORKIT__: readFileSync(join(HERE, "..", "door", "door-kit.js"), "utf8") },
+  { __ISO_CSS__: k.ISO_CSS, __KIT__: kitScript(), __DOORKIT__: readFileSync(join(HERE, "..", "door", "door-kit-v3.js"), "utf8") },
+  ["__KIT__", "__DOORKIT__"],
+);
+const door = (f) => readFileSync(join(HERE, "..", "door", f), "utf8");
+const v4 = render(
+  "template-v4.html",
+  { __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door("door.css"), __KIT__: kitScript(), __DOORKIT__: door("door-kit.js") },
   ["__KIT__", "__DOORKIT__"],
 );
 writeFileSync(join(HERE, "..", "step-2-looks.html"), v2);
-const outs = [join(HERE, "..", "step-2-looks-v3.html")];
+writeFileSync(join(HERE, "..", "step-2-looks-v3.html"), v3);
+const outs = [join(HERE, "..", "step-2-looks-v4.html")];
 process.argv.forEach((arg, i) => arg === "--out" && outs.push(process.argv[i + 1]));
-for (const out of outs) writeFileSync(out, v3);
-console.log("wrote step-2-looks.html and", outs.join(", "), `(v3 ${Math.round(v3.length / 1024)} KB)`);
+for (const out of outs) writeFileSync(out, v4);
+console.log("wrote v2, v3 and", outs.join(", "), `(v4 ${Math.round(v4.length / 1024)} KB)`);
