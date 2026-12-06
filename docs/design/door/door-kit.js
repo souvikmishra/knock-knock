@@ -542,21 +542,78 @@ const DK = (() => {
       (st.terrace && flat ? streetLamp(c, st) : "") + `</svg>`;
   }
 
-  // street furniture for the foreground layer of a walkable street, in the street camera's frame (same scale as a house)
+  // street furniture for a walkable street, in the street camera's frame (same scale as a house). Each piece is centred
+  // on x = W/2, so the page places it by its centre. Separators (pilaster, garden) sit in the house layer; the rest
+  // stands at the kerb in the foreground layer.
   function furniture(kind, st = {}) {
     const c = camera("street");
     const cls = `iso-svg kk-scene kk-street kk-furniture ${st.night ? "kk-night" : "kk-day"}`;
+    const x = W / 2;
+    const iron = (body) => tint("#2d3036", body);
     let body = "";
     if (kind === "lamp") {
-      const x = W / 2, y = 34;
-      body = `<g class="kk-streetlamp${st.night ? " kk-on" : ""}">${tint("#2d3036", c.cyl(x, y, 1.4, 0, 4, { tone: "mid" }, 12) + c.cyl(x, y, 0.7, 4, 128, { tone: "mid", crease: "none" }, 8) + c.cyl(x, y, 3.8, 138, 1.6, { tone: "mid" }, 12))}` +
+      const y = 34;
+      body = `<g class="kk-streetlamp${st.night ? " kk-on" : ""}">${iron(c.cyl(x, y, 1.4, 0, 4, { tone: "mid" }, 12) + c.cyl(x, y, 0.7, 4, 128, { tone: "mid", crease: "none" }, 8) + c.cyl(x, y, 3.8, 138, 1.6, { tone: "mid" }, 12))}` +
         `<g class="kk-glass">${c.cyl(x, y, 2.9, 130, 8, { tone: "hi" }, 12)}</g></g>`;
-    } else {
-      const x = W / 2, y = 36;
+    } else if (kind === "tree") {
+      const y = 36;
       body = tint("#6b4c36", c.cyl(x, y, 1.6, 0, 46, { tone: "mid", crease: "none" }, 10)) +
-        tint(st.night ? "#3c5a46" : "#5f8a55", c.ball([x - 9, y, 50], 12) + c.ball([x + 9, y + 1, 54], 13) + c.ball([x, y - 1, 66], 13) + c.ball([x - 4, y + 2, 58], 11));
+        `<g class="kk-canopy">${tint(st.night ? "#3c5a46" : "#5f8a55", c.ball([x - 9, y, 50], 12) + c.ball([x + 9, y + 1, 54], 13) + c.ball([x, y - 1, 66], 13) + c.ball([x - 4, y + 2, 58], 11))}</g>`;
+    } else if (kind === "bench") {
+      const y = 30;
+      const legs = [-12, 12].map((dx) => c.slab({ x: x + dx - 1, y, w: 2, d: 5 }, 0, 7, { tone: "mid" }, 1)).join("");
+      body = iron(legs) + tint("#7a5a43", c.slab({ x: x - 15, y, w: 30, d: 5, r: 0.5 }, 7, 1.4, { tone: "mid" }, 1, 0.3) +
+        c.slab({ x: x - 15, y: y + 4.2, w: 30, d: 0.8 }, 9, 7, { tone: "mid" }, 1, 0.3));
+    } else if (kind === "pillarbox") {
+      const y = 34;
+      body = tint("#9c2b24", c.cyl(x, y, 4.2, 0, 24, { tone: "mid" }, 18, 0.4) + c.cyl(x, y, 4.8, 24, 2.4, { tone: "mid" }, 18, 0.4) + c.cyl(x, y, 3.6, 26.4, 2.2, { tone: "mid" }, 18)) +
+        tint("#1d1a17", c.slab({ x: x - 2.4, y: y + 3.6, w: 4.8, d: 0.8 }, 17.5, 1.2, { tone: "lo", crease: "none" }, 1));
+    } else if (kind === "bollards") {
+      body = iron([-10, 0, 10].map((dx) => c.cyl(x + dx, 36, 1.4, 0, 9, { tone: "mid" }, 12) + c.cyl(x + dx, 36, 1.7, 9, 1.2, { tone: "mid" }, 12)).join(""));
+    } else if (kind === "bike") {
+      const y = 33, z = 0;
+      const wheel = (cx) => `<g class="kk-wheel">${c.circle([cx, y, z + 7], 6.6, "kk-tyre")}${c.circle([cx, y, z + 7], 1, "kk-hub")}</g>`;
+      const tube = (a, b) => `<path class="iso-line kk-frame-line" data-tone="hi" d="${pathOf([c.at(a), c.at(b)])}"/>`;
+      body = `<g class="kk-bike">${wheel(x - 10)}${wheel(x + 10)}` +
+        tube([x - 10, y, z + 7], [x - 1, y, z + 7]) + tube([x - 1, y, z + 7], [x + 4, y, z + 17]) + tube([x - 10, y, z + 7], [x - 4, y, z + 17]) +
+        tube([x - 4, y, z + 17], [x + 4, y, z + 17]) + tube([x + 4, y, z + 17], [x + 10, y, z + 7]) + tube([x - 4, y, z + 17], [x - 5, y, z + 20]) +
+        tube([x + 4, y, z + 17], [x + 5.5, y, z + 21]) + tube([x + 3, y, z + 21], [x + 8, y, z + 21]) +
+        `<g class="kk-bell-b">${c.circle([x + 7.4, y, z + 22], 1.1, "kk-bikebell")}</g></g>`;
+    } else if (kind === "pilaster") {
+      // stone pilaster over the party wall, with a black downpipe and its hopper
+      body = tint(st.stone ?? "#d7d2c8", c.slab({ x: x - 3, y: -T, w: 6, d: T + 1.6 }, 0, WALL_TOP + 2.4, { tone: "hi" }, 1, 0.4) +
+        c.slab({ x: x - 3.8, y: -T, w: 7.6, d: T + 2.4 }, WALL_TOP + 2.4, 3, { tone: "hi" }, 1, 0.4) + c.slab({ x: x - 3.8, y: -T, w: 7.6, d: T + 2.4 }, 0, 6, { tone: "hi" }, 1, 0.4)) +
+        iron(c.cyl(x + 4.6, 2.4, 0.9, 0, WALL_TOP - 4, { tone: "mid", crease: "none" }, 10) + c.slab({ x: x + 2.6, y: 0.6, w: 4, d: 3.6 }, WALL_TOP - 6, 4, { tone: "mid" }, 1));
+    } else if (kind === "garden") {
+      // the gap between two houses: a hedge, a gate and a small tree, with the sky showing behind
+      const hedge = (dx, w) => c.slab({ x: x + dx, y: 0, w, d: 8, r: 2 }, 0, 16, { tone: "mid", crease: "none" }, 3, 0.6);
+      body = tint(st.night ? "#2f4a3a" : "#567c4b", hedge(-30, 18) + hedge(12, 18)) +
+        tint("#e9e4d8", [0, 1, 2, 3, 4].map((k) => c.slab({ x: x - 11 + k * 5, y: 4, w: 1.6, d: 1 }, 0, 14, { tone: "hi" }, 1)).join("") +
+          c.slab({ x: x - 12, y: 4, w: 24, d: 1 }, 10, 1.4, { tone: "hi" }, 1) + c.slab({ x: x - 12, y: 4, w: 24, d: 1 }, 3, 1.4, { tone: "hi" }, 1)) +
+        tint("#6b4c36", c.cyl(x, -10, 1.2, 0, 40, { tone: "mid", crease: "none" }, 8)) +
+        `<g class="kk-canopy">${tint(st.night ? "#3c5a46" : "#6e9a5e", c.ball([x - 6, -10, 42], 9) + c.ball([x + 6, -9, 45], 9.5) + c.ball([x, -11, 53], 9))}</g>`;
+    } else if (kind === "scaffold") {
+      // an empty plot being built on: poles, boards, a low new wall and a sign
+      const poles = [-40, -14, 12, 38].map((dx) => c.cyl(x + dx, 6, 0.8, 0, 118, { tone: "mid", crease: "none" }, 8)).join("") + [-40, -14, 12, 38].map((dx) => c.cyl(x + dx, -10, 0.8, 0, 118, { tone: "lo", crease: "none" }, 8)).join("");
+      const boards = [38, 78, 116].map((z) => c.slab({ x: x - 44, y: -12, w: 88, d: 20 }, z, 1.2, { tone: "mid" }, 1, 0.3)).join("");
+      const rails = [46, 86].map((z) => c.slab({ x: x - 44, y: 7.4, w: 88, d: 0.6 }, z, 0.8, { tone: "mid" }, 1)).join("");
+      body = tint("#b4644a", c.slab({ x: x - 44, y: -14, w: 88, d: 12 }, 0, 26, { tone: "hi" }, 1)) +
+        lineSvg([4, 8, 12, 16, 20, 24].map((z) => c.seg([x - 44, -2, z], [x + 44, -2, z])).join(""), { tone: "faint" }) +
+        tint("#8b8f96", poles + rails) + tint("#c9a46a", boards) +
+        `<g class="kk-plotsign" data-invite>${tint("#f2ece1", c.slab({ x: x - 16, y: 10, w: 32, d: 1 }, 30, 14, { tone: "hi" }, 1, 0.4)) + iron(c.cyl(x - 12, 11, 0.6, 0, 30, { tone: "mid" }, 6) + c.cyl(x + 12, 11, 0.6, 0, 30, { tone: "mid" }, 6))}` +
+        c.text([x, 11.05, 38.5], [1, 0, 0], "Being built", 4.2, "kk-on-light") + c.text([x, 11.05, 33], [1, 0, 0], "invite someone", 3.2, "kk-on-light") + `</g>`;
+    } else if (kind === "signpost") {
+      body = iron(c.cyl(x, 30, 0.8, 0, 78, { tone: "mid", crease: "none" }, 8)) +
+        tint("#1f3b2f", c.slab({ x: x - 22, y: 30.8, w: 44, d: 1 }, 64, 11, { tone: "mid" }, 1, 0.4)) + c.text([x, 31.85, 67.6], [1, 0, 0], st.label ?? "Knock Lane", 5, "kk-on-dark");
     }
     return `<svg class="${cls}" viewBox="0 0 ${c.size[0]} ${c.size[1]}" aria-hidden="true">${body}</svg>`;
+  }
+  // where the door is in a street tile (viewBox units), for door-only tap targets
+  function doorRect(view = "street") {
+    const c = camera(view);
+    const pts = [[0, -T, Z0], [W, -T, Z0], [W, -T, DOOR_TOP], [0, -T, DOOR_TOP], [0, 0, Z0], [W, 0, DOOR_TOP]].map(c.at);
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), size: c.size };
   }
 
   function mount(el, spec, st = {}, view = "porch", id) {
@@ -578,5 +635,6 @@ const DK = (() => {
     return h;
   }
 
-  return { OPEN, SW, TEMPLATES, MATERIALS, CAMS, scene, mount, furniture };
+  const groundY = (view = "street") => camera(view).at([0, 0, 0])[1];
+  return { OPEN, SW, TEMPLATES, MATERIALS, CAMS, scene, mount, furniture, doorRect, groundY };
 })();

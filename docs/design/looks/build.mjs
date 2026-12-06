@@ -1,11 +1,11 @@
 // Builds the looks pages from their templates, the anatomy kit and the door figure.
-//   node docs/design/looks/build.mjs [--out extra/path.html ...]   (extra outs get the v7 page)
+//   node docs/design/looks/build.mjs [--out extra/path.html ...]   (extra outs get the v8 page)
 // v2: docs/design/step-2-looks.html (round 2, three directions; built from template.html + door.mjs)
 // v3: docs/design/step-2-looks-v3.html (round 3, built from template-v3.html + door-kit-v3.js)
 // v4: docs/design/step-2-looks-v4.html (round 4, built from template-v4.html + door-kit-v4.js + door-v4.css)
 // v5: docs/design/step-2-looks-v5.html (round 4.1, built from template-v5.html + door-kit-v5.js + door-v5.css)
-// v6: docs/design/step-2-looks-v6.html (round 5, built from template-v6.html + door-kit.js + door.css)
-// v7: docs/design/step-2-looks-v7.html (round 5.1, built from template-v7.html + door-kit.js + door.css)
+// v6, v7: built from door-kit-v7.js + door-v7.css (frozen when round 5.2 changed the kit)
+// v8: docs/design/step-2-looks-v8.html (round 5.2, built from template-v8.html + door-kit.js + door.css)
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,7 +51,7 @@ const v5 = render(
 );
 const v6 = render(
   "template-v6.html",
-  { __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door("door.css"), __KIT__: kitScript(), __DOORKIT__: door("door-kit.js") },
+  { __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door("door-v7.css"), __KIT__: kitScript(), __DOORKIT__: door("door-kit-v7.js") },
   ["__KIT__", "__DOORKIT__"],
 );
 writeFileSync(join(HERE, "..", "step-2-looks.html"), v2);
@@ -60,11 +60,17 @@ writeFileSync(join(HERE, "..", "step-2-looks-v4.html"), v4);
 writeFileSync(join(HERE, "..", "step-2-looks-v5.html"), v5);
 const v7 = render(
   "template-v7.html",
+  { __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door("door-v7.css"), __KIT__: kitScript(), __DOORKIT__: door("door-kit-v7.js") },
+  ["__KIT__", "__DOORKIT__"],
+);
+const v8 = render(
+  "template-v8.html",
   { __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door("door.css"), __KIT__: kitScript(), __DOORKIT__: door("door-kit.js") },
   ["__KIT__", "__DOORKIT__"],
 );
 writeFileSync(join(HERE, "..", "step-2-looks-v6.html"), v6);
-const outs = [join(HERE, "..", "step-2-looks-v7.html")];
+writeFileSync(join(HERE, "..", "step-2-looks-v7.html"), v7);
+const outs = [join(HERE, "..", "step-2-looks-v8.html")];
 process.argv.forEach((arg, i) => arg === "--out" && outs.push(process.argv[i + 1]));
-for (const out of outs) writeFileSync(out, v7);
-console.log("wrote v2–v6 and", outs.join(", "), `(v7 ${Math.round(v7.length / 1024)} KB)`);
+for (const out of outs) writeFileSync(out, v8);
+console.log("wrote v2–v7 and", outs.join(", "), `(v8 ${Math.round(v8.length / 1024)} KB)`);
