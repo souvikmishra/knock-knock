@@ -19,10 +19,11 @@ const DK = (() => {
 
   // ---------- cameras ----------
   const CAMS = {
-    porch: { az: 62, el: 22, size: [300, 360], pad: 8,
-      fit: () => [...boxCorners({ x: -30, y: -18, w: 116, d: 54 }, -7, 0), ...boxCorners({ x: WALL_L - 3, y: -T - 4, w: WALL_R - WALL_L + 6, d: T + 8 }, 0, WALL_TOP + 56)] },
-    street: { az: 90, el: 7, size: [300, 380], pad: 0,
-      fit: () => [...boxCorners({ x: WALL_L - 5, y: -T, w: WALL_R - WALL_L + 10, d: T + 30 }, 0, WALL_TOP + 62)] },
+    porch: { az: 62, el: 22, size: [300, 420], pad: 8,
+      fit: () => [...boxCorners({ x: -30, y: -18, w: 116, d: 54 }, -7, 0), ...boxCorners({ x: WALL_L - 4, y: -T - 5, w: WALL_R - WALL_L + 8, d: T + 10 }, 0, WALL_TOP + 60)] },
+    // width decides the scale (the same house width as before roofs); the frame is tall enough for any roof
+    street: { az: 90, el: 7, size: [300, 540], pad: 0,
+      fit: () => [...boxCorners({ x: WALL_L - 4, y: -T, w: WALL_R - WALL_L + 8, d: T + 30 }, 0, WALL_TOP + 64)] },
     // a wider frame for one-house-per-row layouts: more of the terrace and the sky either side
     streetwide: { az: 90, el: 7, size: [360, 260], pad: 0,
       fit: () => [...boxCorners({ x: -58, y: -T, w: 162, d: T + 30 }, 0, WALL_TOP + 16)] },
@@ -152,23 +153,46 @@ const DK = (() => {
     }
     return tint(pick("wall", spec.wall.color), out.join(""), "kk-wall");
   }
-  // a pitched roof with tiles, a fascia, a chimney and (seen from the porch) its gable end
+  // Roofs, built from solids so they get the same shading as everything else:
+  //   tiles  - clay tile courses: each course is a slab stepped in from both eaves, so the roof is a real stepped mass
+  //            with lit tops, shaded fronts and a stepped gable end; tile joints run edge to edge on each course
+  //   slate  - the same idea in thinner, more numerous grey courses with a lead ridge
+  //   parapet- no pitch: the facade rises into a parapet with a cornice band and coping (a townhouse roof)
   function roof(c, spec, { wide = false } = {}) {
-    const L = wide ? -72 : WALL_L - 3, R = wide ? 128 : WALL_R + 3;
-    const zE = WALL_TOP + 2.4, zR = WALL_TOP + 40, yF = 4, yB = -T - 4, yR = -T / 2;
+    const style = spec.roofStyle ?? "tiles";
+    const L = wide ? -72 : WALL_L - 4, R = wide ? 128 : WALL_R + 4;
+    if (style === "parapet") {
+      const out = [];
+      out.push(tint(pick("wall", spec.wall.color), c.slab({ x: L + 4, y: -T, w: R - L - 8, d: T }, WALL_TOP, 20, { tone: "hi" }, 1)));
+      out.push(tint("#e9e4d8", c.slab({ x: L + 2, y: -T - 1, w: R - L - 4, d: T + 4.6, r: 0.6 }, WALL_TOP - 2, 4.6, { tone: "hi" }, 2, 0.6) +
+        c.slab({ x: L + 3, y: -T - 1, w: R - L - 6, d: T + 2.4, r: 0.6 }, WALL_TOP + 20, 3, { tone: "hi" }, 2, 0.6)));
+      const cx = wide ? W + 26 : WALL_R - 18;
+      out.push(tint("#8a5a46", c.slab({ x: cx, y: -T / 2 - 4, w: 9, d: 8 }, WALL_TOP + 10, 24, { tone: "hi" }, 1, 0.4) + c.slab({ x: cx - 0.8, y: -T / 2 - 4.8, w: 10.6, d: 9.6 }, WALL_TOP + 34, 1.6, { tone: "hi" }, 1, 0.4)));
+      return `<g class="kk-roofg">${out.join("")}</g>`;
+    }
+    const slate = style === "slate";
+    const n = slate ? 11 : 8, zE = WALL_TOP + 2.4, H = slate ? 34 : 38, dz = H / n;
+    const yF = 4.5, yB = -T - 4.5, yR = -T / 2, step = (yF - yR) / n;
     const out = [];
     const cx = wide ? W + 26 : WALL_R - 20;
-    // chimney first: the slope hides its foot, the stack and pots stand above the ridge
-    out.push(tint("#8a5a46", c.slab({ x: cx, y: yR - 4, w: 9, d: 8 }, zR - 16, 30, { tone: "hi" }, 1, 0.4) + c.slab({ x: cx - 0.8, y: yR - 4.8, w: 10.6, d: 9.6 }, zR + 14, 1.6, { tone: "hi" }, 1, 0.4)));
-    out.push(tint("#9c6a4e", c.cyl(cx + 2.6, yR, 1.3, zR + 15.6, 4.2, { tone: "mid" }, 10) + c.cyl(cx + 6.4, yR, 1.3, zR + 15.6, 3.4, { tone: "mid" }, 10)));
-    const slope = [[L, yF, zE], [R, yF, zE], [R, yR, zR], [L, yR, zR]];
-    const lines = [];
-    for (let k = 1; k < 7; k++) { const f = k / 7, y = yF + (yR - yF) * f, z = zE + (zR - zE) * f; lines.push(c.seg([L, y, z], [R, y, z])); }
-    for (let k = 0; k < 7; k++) { const f0 = k / 7, f1 = (k + 1) / 7, y0 = yF + (yR - yF) * f0, z0 = zE + (zR - zE) * f0, y1 = yF + (yR - yF) * f1, z1 = zE + (zR - zE) * f1;
-      for (let x = L + (k % 2 ? 4 : 8); x < R - 1; x += 8) lines.push(c.seg([x, y0, z0], [x, y1, z1])); }
-    const front = `<path class="kk-roof" d="${c.poly(slope)}"/>` + lineSvg(lines.join(""), { tone: "faint" }) + `<path class="iso-line" data-tone="hi" d="${c.poly(slope)}"/>`;
-    const gable = c.facing([1, 0]) ? `<path class="kk-roofside" d="${c.poly([[R, yF, zE], [R, yB, zE], [R, yR, zR]])}"/><path class="iso-line" data-tone="hi" d="${c.poly([[R, yF, zE], [R, yB, zE], [R, yR, zR]])}"/>` : "";
-    out.push(tint(pick("roof", spec.roof ?? "slate"), gable + front + c.slab({ x: L, y: yF - 1.4, w: R - L, d: 1.6 }, zE - 2.2, 2.4, { tone: "mid" }, 1, 0.3)));
+    const courses = [];
+    for (let k = 0; k < n; k++) {
+      const y0 = yB + step * k, y1 = yF - step * k, z = zE + dz * k;
+      courses.push(c.slab({ x: L, y: y0, w: R - L, d: y1 - y0 }, z, dz * 1.02, { tone: "hi", crease: "lo" }, 1, slate ? 0 : 0.35));
+      // tile joints on the course's front face, edge to edge, offset every other course
+      const j = [], gap = slate ? 7 : 9;
+      for (let x = L + (k % 2 ? gap / 2 : gap); x < R - 1; x += gap) j.push(c.seg([x, y1, z + 0.2], [x, y1, z + dz]));
+      courses.push(lineSvg(j.join(""), { tone: "lo" }));
+    }
+    const ridge = slate ? tint("#6f747b", c.slab({ x: L, y: yR - 1.6, w: R - L, d: 3.2, r: 1 }, zE + H, 2.2, { tone: "hi" }, 2, 0.4))
+      : c.slab({ x: L, y: yR - 2, w: R - L, d: 4, r: 1.6 }, zE + H, 2.6, { tone: "hi", crease: "lo" }, 3, 0.5);
+    const body = tint(pick("roof", spec.roof ?? (slate ? "slate" : "terracotta")), courses.join("") + ridge);
+    // fascia and gutter along the front eave
+    const gutter = tint("#2d3036", c.slab({ x: L - 0.6, y: yF - 0.2, w: R - L + 1.2, d: 1.8, r: 0.6 }, zE - 2.6, 2.4, { tone: "mid" }, 2, 0.3));
+    // the chimney stack stands on the ridge, drawn after the courses
+    const stack = tint("#8a5a46", c.slab({ x: cx, y: yR - 4, w: 9, d: 8 }, zE + H - 2, 18, { tone: "hi" }, 1, 0.4) + c.slab({ x: cx - 0.8, y: yR - 4.8, w: 10.6, d: 9.6 }, zE + H + 16, 1.6, { tone: "hi" }, 1, 0.4)) +
+      tint("#9c6a4e", c.cyl(cx + 2.6, yR, 1.3, zE + H + 17.6, 4.2, { tone: "mid" }, 10) + c.cyl(cx + 6.4, yR, 1.3, zE + H + 17.6, 3.4, { tone: "mid" }, 10));
+    out.push(body, gutter, stack);
     return `<g class="kk-roofg">${out.join("")}</g>`;
   }
   function architrave(c, spec, face = 0, dir = 1) {

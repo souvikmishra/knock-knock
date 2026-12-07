@@ -17,7 +17,8 @@ ${safe(readFileSync(join(HERE, "door-kit.js"), "utf8"))}
 const T = DK.TEMPLATES, g = document.getElementById("g");
 const riya = { ...structuredClone(T.porch), name: "Riya", wall: { style: "brick", color: "terracotta" }, leaf: { style: "panel4", color: "oxblood" } };
 const arjun = { ...structuredClone(T.front), name: "Arjun" };
-const cases = [
+const roofs = ["tiles", "slate", "parapet"].flatMap((r) => [["street", { ...structuredClone(T.front), name: "Meera", roofStyle: r }, { night: false }, "street " + r], ["porch", { ...riya, roofStyle: r }, { night: true }, "porch " + r]]);
+const cases = [...roofs,
   ["street", riya, { night: true }, "street night"], ["street", { ...structuredClone(T.front), name: "Meera" }, { night: false, letters: 3 }, "street day + letters"],
   ["street", { ...structuredClone(T.bell), name: "Dev" }, { night: true, live: true }, "street night, my knock"], ["street", { ...structuredClone(T.porch), name: "Kabir" }, { night: true, closed: true, backAt: "Back 7 am" }, "street closed"],
   ["porch", riya, { night: true }, "porch night"], ["porch", riya, { night: true, closed: true, backAt: "Back 7 am" }, "porch closed"],
