@@ -10,7 +10,7 @@
   --anatomy-shade-2: color-mix(in oklab, var(--cc), black 11%); --anatomy-shade-3: color-mix(in oklab, var(--cc), black 5%);
   --anatomy-hi: color-mix(in oklab, var(--cc), var(--ink) 72%); --anatomy-mid: color-mix(in oklab, var(--cc), var(--ink) 44%);
   --anatomy-lo: color-mix(in oklab, var(--cc), var(--ink) 25%); --anatomy-faint: color-mix(in oklab, var(--cc), var(--ink) 14%); }
-.kk-night .kk-tint { --cc: color-mix(in oklab, var(--c), #0b0f1e 60%); }
+.kk-night .kk-tint { --cc: color-mix(in oklab, var(--c), #0d1226 48%); } /* night, without going muddy */
 /* inside at night the hall lamp is on: inner surfaces stay warm instead of going blue */
 .kk-night .kk-insidewall .kk-tint, .kk-night .kk-hallfloor, .kk-night .kk-hallfloor .kk-tint, .kk-night.kk-inside .kk-leafg .kk-tint { --cc: color-mix(in oklab, var(--c), #3a2a1a 38%); }
 .kk-ring-face { fill: var(--anatomy-face); } .kk-ring-back { fill: var(--anatomy-shade-0); } .kk-shine { fill: var(--anatomy-top); }

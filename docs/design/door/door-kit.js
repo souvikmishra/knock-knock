@@ -59,8 +59,11 @@ const DK = (() => {
 
   // ---------- swatches and templates ----------
   const SW = {
-    door: { ink: "#2c3142", teal: "#1f5d63", oxblood: "#74302d", sage: "#5b7356", chalk: "#f2eee5", yellow: "#f6c93b", clay: "#c4703f", dusk: "#5f7299" },
-    wall: { slate: "#4c5266", plaster: "#eceee9", cream: "#f2ece1", terracotta: "#b4644a", sage: "#a3ae9c", charcoal: "#343438" },
+    // cosy and saturated, still tasteful: doors are the jewels, walls are warm pastels and fired brick
+    door: { ink: "#2b3352", teal: "#1d8088", oxblood: "#9a2f36", sage: "#5f8f5a", chalk: "#f5f1e8", yellow: "#f4c430", clay: "#d9744a", dusk: "#4f6fb3",
+      cobalt: "#2f5fc4", emerald: "#1e8a5f", coral: "#ee6b57", plum: "#7a3f7f" },
+    wall: { slate: "#5b6b8c", plaster: "#f3efe6", cream: "#f6e7c8", terracotta: "#d0714f", sage: "#9cc3a0", charcoal: "#3c4150",
+      peach: "#f4c3a1", butter: "#f5dc8a", mint: "#bfe3cf", sky: "#b8d6f0", rose: "#eab3b8" },
     frame: { cream: "#ece6d9", white: "#fbfaf7", black: "#1d1c1b", oak: "#7a6650" },
     finish: { brass: "#c9a24a", black: "#2b2a29", chrome: "#c5cad1", copper: "#b8734d" },
     stone: { pale: "#d9d6cf", warm: "#c9bda9", grey: "#a9acae", dark: "#5d5f63" },
@@ -68,7 +71,7 @@ const DK = (() => {
     rug: { madder: "#8a3b2e", indigo: "#34466e", olive: "#6b6a3a", sand: "#c9b48c" },
     glow: { amber: "#ffb547", warm: "#ffd49a", honey: "#ffc861" },
     sign: { walnut: "#5a3d2b", ink: "#22252f", cream: "#efe7d6", brass: "#c9a24a", sage: "#6d7f63", red: "#8d3a2f" },
-    roof: { slate: "#4d5560", terracotta: "#a5533c", charcoal: "#33363c", moss: "#5f6b52", sand: "#b59a76" },
+    roof: { slate: "#56606f", terracotta: "#c45a3d", charcoal: "#3a3d44", moss: "#5f7a52", sand: "#c9ab82" },
   };
   const MATERIALS = { painted: "Painted wood", oak: "Solid oak", pine: "Pine", teak: "Teak", walnut: "Walnut", steel: "Steel", copper: "Copper-clad", glass: "Glass panel" };
   const TEMPLATES = {
@@ -162,12 +165,28 @@ const DK = (() => {
     const style = spec.roofStyle ?? "tiles";
     const L = wide ? -72 : WALL_L - 4, R = wide ? 128 : WALL_R + 4;
     if (style === "parapet") {
-      const out = [];
-      out.push(tint(pick("wall", spec.wall.color), c.slab({ x: L + 4, y: -T, w: R - L - 8, d: T }, WALL_TOP, 20, { tone: "hi" }, 1)));
-      out.push(tint("#e9e4d8", c.slab({ x: L + 2, y: -T - 1, w: R - L - 4, d: T + 4.6, r: 0.6 }, WALL_TOP - 2, 4.6, { tone: "hi" }, 2, 0.6) +
-        c.slab({ x: L + 3, y: -T - 1, w: R - L - 6, d: T + 2.4, r: 0.6 }, WALL_TOP + 20, 3, { tone: "hi" }, 2, 0.6)));
-      const cx = wide ? W + 26 : WALL_R - 18;
-      out.push(tint("#8a5a46", c.slab({ x: cx, y: -T / 2 - 4, w: 9, d: 8 }, WALL_TOP + 10, 24, { tone: "hi" }, 1, 0.4) + c.slab({ x: cx - 0.8, y: -T / 2 - 4.8, w: 10.6, d: 9.6 }, WALL_TOP + 34, 1.6, { tone: "hi" }, 1, 0.4)));
+      const out = [], D = 46, wallc = pick("wall", spec.wall.color), deep = !wide && c.name !== "street" && c.name !== "streetwide";
+      if (deep) {
+        // the house has depth: its side wall runs back, and a roof deck sits behind the parapet
+        out.push(tint(wallc, c.slab({ x: WALL_R - 4, y: -T - D, w: 4, d: D }, 0, WALL_TOP + 16, { tone: "hi" }, 1)));
+        out.push(tint("#6f6a64", c.slab({ x: WALL_L, y: -T - D, w: WALL_R - WALL_L - 4, d: D }, WALL_TOP - 1, 1, { tone: "mid", crease: "none" }, 1)));
+        out.push(tint(wallc, c.slab({ x: WALL_L, y: -T - D, w: WALL_R - WALL_L, d: 4 }, WALL_TOP, 16, { tone: "hi" }, 1) +
+          c.slab({ x: WALL_L, y: -T - D, w: 4, d: D + T }, WALL_TOP, 16, { tone: "hi" }, 1)));
+        // on the roof: a chimney stack, a skylight, two planters
+        out.push(tint("#a35f46", c.slab({ x: WALL_R - 26, y: -T - 30, w: 12, d: 9 }, WALL_TOP, 30, { tone: "hi" }, 1, 0.4) + c.slab({ x: WALL_R - 26.8, y: -T - 30.8, w: 13.6, d: 10.6 }, WALL_TOP + 30, 1.8, { tone: "hi" }, 1, 0.4)));
+        out.push(tint("#b07357", c.cyl(WALL_R - 22.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 4.2, { tone: "mid" }, 10) + c.cyl(WALL_R - 17.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 3.4, { tone: "mid" }, 10)));
+        out.push(tint("#e9e4d8", c.slab({ x: 6, y: -T - 32, w: 22, d: 14 }, WALL_TOP, 5, { tone: "hi" }, 1, 0.4)) + `<g class="kk-glass">${c.slab({ x: 8, y: -T - 30, w: 18, d: 10 }, WALL_TOP + 5, 1.4, { tone: "mid", crease: "none" }, 1)}</g>`);
+        for (const [px, py] of [[-14, -T - 12], [40, -T - 38]]) out.push(`<g class="kk-plant">${tint("#b06a46", c.slab({ x: px, y: py, w: 12, d: 6 }, WALL_TOP, 6, { tone: "mid" }, 1, 0.3))}${tint("#5aa552", c.ball([px + 3, py + 3, WALL_TOP + 9], 3.4) + c.ball([px + 8, py + 3, WALL_TOP + 10], 3.8))}</g>`);
+      }
+      // the front: a thin parapet over a cornice band, and its coping
+      out.push(tint(wallc, c.slab({ x: L + 4, y: -5, w: R - L - 8, d: 5 }, WALL_TOP, 16, { tone: "hi" }, 1)));
+      out.push(tint("#f1ece1", c.slab({ x: L + 2, y: -T - 1, w: R - L - 4, d: T + 4.6, r: 0.6 }, WALL_TOP - 3, 4.4, { tone: "hi" }, 2, 0.6) +
+        c.slab({ x: L + 2.6, y: -T + 3, w: R - L - 5.2, d: T - 0.6, r: 0.4 }, WALL_TOP - 5.2, 2.2, { tone: "hi" }, 2, 0.4) +
+        c.slab({ x: L + 3, y: -6, w: R - L - 6, d: 7.6, r: 0.6 }, WALL_TOP + 16, 2.6, { tone: "hi" }, 2, 0.6)));
+      if (!deep) {
+        const cx = wide ? W + 26 : WALL_R - 18;
+        out.push(tint("#a35f46", c.slab({ x: cx, y: -T / 2 - 4, w: 9, d: 8 }, WALL_TOP + 10, 24, { tone: "hi" }, 1, 0.4) + c.slab({ x: cx - 0.8, y: -T / 2 - 4.8, w: 10.6, d: 9.6 }, WALL_TOP + 34, 1.6, { tone: "hi" }, 1, 0.4)));
+      }
       return `<g class="kk-roofg">${out.join("")}</g>`;
     }
     const slate = style === "slate";
@@ -224,7 +243,7 @@ const DK = (() => {
   }
   function sign(c, spec) {
     const s = signParts(spec);
-    const x0 = W / 2 - s.w / 2, z0 = DOOR_TOP + 11, h = 11;
+    const x0 = W / 2 - s.w / 2, z0 = DOOR_TOP + 9.5, h = 11; // clear of a parapet roof's cornice above
     const ink = s.style === "painted" ? pick("wall", spec.wall.color) : s.color;
     const textTone = light(ink) ? "kk-on-light" : "kk-on-dark";
     let body = "";
@@ -301,7 +320,7 @@ const DK = (() => {
     }
     if (spec.prop === "plant" || spec.prop === "cat") {
       return `<g class="kk-plant">${tint("#b06a46", c.cyl(x, y, 3, z, 5.2, { tone: "mid" }, 16, 0.3) + c.cyl(x, y, 3.4, z + 5.2, 0.9, { tone: "mid" }, 16))}` +
-        tint("#5f7d4f", c.ball([x - 1.6, y, z + 9], 2.6) + c.ball([x + 1.7, y + 0.4, z + 10.2], 2.9) + c.ball([x, y - 0.6, z + 12.6], 2.5)) + `</g>`;
+        tint("#5aa552", c.ball([x - 1.6, y, z + 9], 2.6) + c.ball([x + 1.7, y + 0.4, z + 10.2], 2.9) + c.ball([x, y - 0.6, z + 12.6], 2.5)) + `</g>`;
     }
     return "";
   }
@@ -329,7 +348,7 @@ const DK = (() => {
     } else {
       // a planter box under the window
       out.push(tint("#7a5a43", c.slab({ x: x0 - 1, y: 0, w: x1 - x0 + 2, d: 4 }, z0 - 9, 6.4, { tone: "mid" }, 1, 0.3)));
-      out.push(tint("#6e8d5a", [0, 1, 2, 3].map((i) => c.ball([x0 + 1.5 + i * 3.4, 2, z0 - 1.8 + (i % 2) * 0.8], 1.9)).join("")));
+      out.push(tint("#5aa552", [0, 1, 2, 3].map((i) => c.ball([x0 + 1.5 + i * 3.4, 2, z0 - 1.8 + (i % 2) * 0.8], 1.9)).join("")));
     }
     return out.join("");
   }
@@ -345,7 +364,7 @@ const DK = (() => {
     if (n < 2) return "";
     const x = W + 22, y = 8, z = 0;
     return `<g class="kk-plant">${tint("#9c6a4e", c.cyl(x, y, 3.6, z, 7, { tone: "mid" }, 16, 0.3) + c.cyl(x, y, 4, z + 7, 1, { tone: "mid" }, 16))}` +
-      tint("#4f6f45", c.cyl(x, y, 0.5, z + 8, 6, { tone: "mid", crease: "none" }, 8) + c.ball([x, y, z + 17.5], 4.6)) + `</g>`;
+      tint("#4e9a47", c.cyl(x, y, 0.5, z + 8, 6, { tone: "mid", crease: "none" }, 8) + c.ball([x, y, z + 17.5], 4.6)) + `</g>`;
   }
   function streetLamp(c, st) {
     const x = 76, y = 26;
@@ -602,7 +621,7 @@ const DK = (() => {
     } else if (kind === "tree") {
       const y = 36;
       body = tint("#6b4c36", c.cyl(x, y, 3, 0, 70, { tone: "mid", crease: "none" }, 12)) +
-        `<g class="kk-canopy">${tint(st.night ? "#3c5a46" : "#5f8a55", c.ball([x - 16, y, 78], 20) + c.ball([x + 16, y + 1, 84], 22) + c.ball([x, y - 1, 104], 22) + c.ball([x - 6, y + 2, 90], 19))}</g>`;
+        `<g class="kk-canopy">${tint(st.night ? "#3f6e4c" : "#5aa552", c.ball([x - 16, y, 78], 20) + c.ball([x + 16, y + 1, 84], 22) + c.ball([x, y - 1, 104], 22) + c.ball([x - 6, y + 2, 90], 19))}</g>`;
     } else if (kind === "bench") {
       // 1.5 m long, seat at 45 cm, back to 85 cm
       const y = 28;
@@ -634,11 +653,11 @@ const DK = (() => {
     } else if (kind === "garden") {
       // the gap between two houses: a hedge, a gate and a small tree, with the sky showing behind
       const hedge = (dx, w) => c.slab({ x: x + dx, y: 0, w, d: 8, r: 2 }, 0, 16, { tone: "mid", crease: "none" }, 3, 0.6);
-      body = tint(st.night ? "#2f4a3a" : "#567c4b", hedge(-30, 18) + hedge(12, 18)) +
+      body = tint(st.night ? "#386447" : "#4e9a47", hedge(-30, 18) + hedge(12, 18)) +
         tint("#e9e4d8", [0, 1, 2, 3, 4].map((k) => c.slab({ x: x - 11 + k * 5, y: 4, w: 1.6, d: 1 }, 0, 14, { tone: "hi" }, 1)).join("") +
           c.slab({ x: x - 12, y: 4, w: 24, d: 1 }, 10, 1.4, { tone: "hi" }, 1) + c.slab({ x: x - 12, y: 4, w: 24, d: 1 }, 3, 1.4, { tone: "hi" }, 1)) +
         tint("#6b4c36", c.cyl(x, -10, 1.2, 0, 40, { tone: "mid", crease: "none" }, 8)) +
-        `<g class="kk-canopy">${tint(st.night ? "#3c5a46" : "#6e9a5e", c.ball([x - 6, -10, 42], 9) + c.ball([x + 6, -9, 45], 9.5) + c.ball([x, -11, 53], 9))}</g>`;
+        `<g class="kk-canopy">${tint(st.night ? "#3f6e4c" : "#66b35b", c.ball([x - 6, -10, 42], 9) + c.ball([x + 6, -9, 45], 9.5) + c.ball([x, -11, 53], 9))}</g>`;
     } else if (kind === "scaffold") {
       // an empty plot being built on: poles, boards, a low new wall and a sign
       const poles = [-40, -14, 12, 38].map((dx) => c.cyl(x + dx, 6, 0.8, 0, 118, { tone: "mid", crease: "none" }, 8)).join("") + [-40, -14, 12, 38].map((dx) => c.cyl(x + dx, -10, 0.8, 0, 118, { tone: "lo", crease: "none" }, 8)).join("");
@@ -683,5 +702,7 @@ const DK = (() => {
   }
 
   const groundY = (view = "street") => camera(view).at([0, 0, 0])[1];
-  return { OPEN, SW, TEMPLATES, MATERIALS, CAMS, scene, mount, furniture, doorRect, groundY };
+  // world points to a camera's viewBox, for lining up drawings from two cameras
+  const project = (view, pts, over) => { const c = camera(view, over); return pts.map(c.at); };
+  return { OPEN, SW, TEMPLATES, MATERIALS, CAMS, scene, mount, furniture, doorRect, groundY, project, DOOR_TOP, Z0, W };
 })();
