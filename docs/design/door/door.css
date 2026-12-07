@@ -56,7 +56,9 @@
 .kk-streetlamp:not(.kk-on) .kk-glass { --anatomy-paper: #e8eef0; filter: none; }
 .kk-night .kk-streetlamp.kk-on .kk-glass { filter: drop-shadow(0 0 8px var(--glow)); }
 /* round 5.2: street furniture */
-.kk-tyre { fill: none; stroke: #2d3036; stroke-width: 1.6; } .kk-hub { fill: #2d3036; }
-.kk-frame-line { stroke: #9c2b24; stroke-width: 1.4; }
+.kk-tyre { fill: none; stroke: #2d3036; stroke-width: 3; } .kk-hub { fill: #2d3036; }
+.kk-frame-line { stroke: #9c2b24; stroke-width: 2.4; }
 .kk-bikebell { fill: #c9a24a; }
 .kk-plotsign { cursor: pointer; }
+/* round 5.3: roofs */
+.kk-roof { fill: var(--anatomy-face); } .kk-roofside { fill: var(--anatomy-shade-1); }

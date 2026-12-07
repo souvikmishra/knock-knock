@@ -20,9 +20,9 @@ const DK = (() => {
   // ---------- cameras ----------
   const CAMS = {
     porch: { az: 62, el: 22, size: [300, 360], pad: 8,
-      fit: () => [...boxCorners({ x: -30, y: -18, w: 116, d: 54 }, -7, 0), ...boxCorners({ x: WALL_L, y: -T, w: WALL_R - WALL_L, d: T }, 0, WALL_TOP + 2)] },
-    street: { az: 90, el: 7, size: [300, 300], pad: 0,
-      fit: () => [...boxCorners({ x: WALL_L - 3, y: -T, w: WALL_R - WALL_L + 6, d: T + 30 }, 0, WALL_TOP + 16)] },
+      fit: () => [...boxCorners({ x: -30, y: -18, w: 116, d: 54 }, -7, 0), ...boxCorners({ x: WALL_L - 3, y: -T - 4, w: WALL_R - WALL_L + 6, d: T + 8 }, 0, WALL_TOP + 56)] },
+    street: { az: 90, el: 7, size: [300, 380], pad: 0,
+      fit: () => [...boxCorners({ x: WALL_L - 5, y: -T, w: WALL_R - WALL_L + 10, d: T + 30 }, 0, WALL_TOP + 62)] },
     // a wider frame for one-house-per-row layouts: more of the terrace and the sky either side
     streetwide: { az: 90, el: 7, size: [360, 260], pad: 0,
       fit: () => [...boxCorners({ x: -58, y: -T, w: 162, d: T + 30 }, 0, WALL_TOP + 16)] },
@@ -67,18 +67,19 @@ const DK = (() => {
     rug: { madder: "#8a3b2e", indigo: "#34466e", olive: "#6b6a3a", sand: "#c9b48c" },
     glow: { amber: "#ffb547", warm: "#ffd49a", honey: "#ffc861" },
     sign: { walnut: "#5a3d2b", ink: "#22252f", cream: "#efe7d6", brass: "#c9a24a", sage: "#6d7f63", red: "#8d3a2f" },
+    roof: { slate: "#4d5560", terracotta: "#a5533c", charcoal: "#33363c", moss: "#5f6b52", sand: "#b59a76" },
   };
   const MATERIALS = { painted: "Painted wood", oak: "Solid oak", pine: "Pine", teak: "Teak", walnut: "Walnut", steel: "Steel", copper: "Copper-clad", glass: "Glass panel" };
   const TEMPLATES = {
     porch: { label: "Porch light", wall: { style: "siding", color: "slate" }, porch: { steps: 2, color: "grey" }, frame: { style: "classic", color: "cream" },
       leaf: { style: "panel4", color: "ink" }, material: "painted", handle: { style: "knob" }, knocker: "ring", bell: "none", lantern: "hex",
-      finish: "brass", mat: "coir", rug: "madder", glow: "amber", sign: { style: "board", color: "walnut" }, prop: "cat", details: { window: true, postbox: true, pots: 1 }, name: "" },
+      finish: "brass", mat: "coir", rug: "madder", glow: "amber", sign: { style: "board", color: "walnut" }, roof: "slate", prop: "cat", details: { window: true, postbox: true, pots: 1 }, name: "" },
     front: { label: "Front door", wall: { style: "siding", color: "plaster" }, porch: { steps: 2, color: "pale" }, frame: { style: "classic", color: "white" },
       leaf: { style: "panel4", color: "teal" }, material: "oak", handle: { style: "knob" }, knocker: "ring", bell: "round", lantern: "hex",
-      finish: "brass", mat: "coir", rug: "indigo", glow: "warm", sign: { style: "plate", color: "brass" }, prop: "plant", details: { window: true, postbox: false, pots: 2 }, name: "" },
+      finish: "brass", mat: "coir", rug: "indigo", glow: "warm", sign: { style: "plate", color: "brass" }, roof: "terracotta", prop: "plant", details: { window: true, postbox: false, pots: 2 }, name: "" },
     bell: { label: "Doorbell", wall: { style: "plaster", color: "cream" }, porch: { steps: 1, color: "warm" }, frame: { style: "plain", color: "black" },
       leaf: { style: "glazed", color: "chalk" }, material: "glass", handle: { style: "lever" }, knocker: "none", bell: "round", lantern: "globe",
-      finish: "black", mat: "charcoal", rug: "sand", glow: "honey", sign: { style: "painted", color: "ink" }, prop: "plant", details: { window: true, postbox: true, pots: 2 }, name: "" },
+      finish: "black", mat: "charcoal", rug: "sand", glow: "honey", sign: { style: "painted", color: "ink" }, roof: "charcoal", prop: "plant", details: { window: true, postbox: true, pots: 2 }, name: "" },
   };
   const pick = (set, key) => SW[set][key] ?? key;
   const tint = (color, body, cls = "") => `<g class="kk-tint ${cls}" style="--c:${color}">${body}</g>`;
@@ -150,6 +151,25 @@ const DK = (() => {
       out.push(c.slab({ x: W + 14, y: 0, w: WALL_R - W - 14, d: 1.2 }, 0, 6, { tone: "mid" }, 1));
     }
     return tint(pick("wall", spec.wall.color), out.join(""), "kk-wall");
+  }
+  // a pitched roof with tiles, a fascia, a chimney and (seen from the porch) its gable end
+  function roof(c, spec, { wide = false } = {}) {
+    const L = wide ? -72 : WALL_L - 3, R = wide ? 128 : WALL_R + 3;
+    const zE = WALL_TOP + 2.4, zR = WALL_TOP + 40, yF = 4, yB = -T - 4, yR = -T / 2;
+    const out = [];
+    const cx = wide ? W + 26 : WALL_R - 20;
+    // chimney first: the slope hides its foot, the stack and pots stand above the ridge
+    out.push(tint("#8a5a46", c.slab({ x: cx, y: yR - 4, w: 9, d: 8 }, zR - 16, 30, { tone: "hi" }, 1, 0.4) + c.slab({ x: cx - 0.8, y: yR - 4.8, w: 10.6, d: 9.6 }, zR + 14, 1.6, { tone: "hi" }, 1, 0.4)));
+    out.push(tint("#9c6a4e", c.cyl(cx + 2.6, yR, 1.3, zR + 15.6, 4.2, { tone: "mid" }, 10) + c.cyl(cx + 6.4, yR, 1.3, zR + 15.6, 3.4, { tone: "mid" }, 10)));
+    const slope = [[L, yF, zE], [R, yF, zE], [R, yR, zR], [L, yR, zR]];
+    const lines = [];
+    for (let k = 1; k < 7; k++) { const f = k / 7, y = yF + (yR - yF) * f, z = zE + (zR - zE) * f; lines.push(c.seg([L, y, z], [R, y, z])); }
+    for (let k = 0; k < 7; k++) { const f0 = k / 7, f1 = (k + 1) / 7, y0 = yF + (yR - yF) * f0, z0 = zE + (zR - zE) * f0, y1 = yF + (yR - yF) * f1, z1 = zE + (zR - zE) * f1;
+      for (let x = L + (k % 2 ? 4 : 8); x < R - 1; x += 8) lines.push(c.seg([x, y0, z0], [x, y1, z1])); }
+    const front = `<path class="kk-roof" d="${c.poly(slope)}"/>` + lineSvg(lines.join(""), { tone: "faint" }) + `<path class="iso-line" data-tone="hi" d="${c.poly(slope)}"/>`;
+    const gable = c.facing([1, 0]) ? `<path class="kk-roofside" d="${c.poly([[R, yF, zE], [R, yB, zE], [R, yR, zR]])}"/><path class="iso-line" data-tone="hi" d="${c.poly([[R, yF, zE], [R, yB, zE], [R, yR, zR]])}"/>` : "";
+    out.push(tint(pick("roof", spec.roof ?? "slate"), gable + front + c.slab({ x: L, y: yF - 1.4, w: R - L, d: 1.6 }, zE - 2.2, 2.4, { tone: "mid" }, 1, 0.3)));
+    return `<g class="kk-roofg">${out.join("")}</g>`;
   }
   function architrave(c, spec, face = 0, dir = 1) {
     // dir 1: on the outer face (y >= 0); dir -1: on the inner face (y <= -T)
@@ -247,14 +267,13 @@ const DK = (() => {
     if (!spec.prop || spec.prop === "none") return "";
     const x = -8, y = 8, z = Z0;
     if (st.night && spec.prop === "cat") {
-      const tail = st.cat ?? 0;
-      const tp = [];
-      for (let i = 0; i <= 10; i++) { const a = (-0.3 + i * 0.17) * Math.PI + tail * Math.sin(i / 10 * Math.PI) * 0.5; tp.push(c.at([x + 4.8 * Math.cos(a), y + 3.6 * Math.sin(a), z + 0.9])); }
-      return `<g class="kk-cat" data-cat>${tint("#3a3330", c.solid(circleRing(x, y, 4, 18).map(([px, py]) => [px, py * 0.78 + y * 0.22]), z, z + 2.6, { tone: "mid", crease: "none" }) +
-        c.cyl(x + 2.6, y + 1.8, 1.9, z + 0.8, 2.4, { tone: "mid", crease: "none" }, 14) +
-        c.solid([[x + 1.4, y + 2.2], [x + 2.2, y + 1.6], [x + 1.9, y + 2.6]], z + 3.2, z + 4.6, { tone: "mid", crease: "none" }) +
-        c.solid([[x + 3.4, y + 2.4], [x + 4, y + 1.6], [x + 4.1, y + 2.6]], z + 3.2, z + 4.6, { tone: "mid", crease: "none" }) +
-        `<path class="iso-line" data-tone="hi" d="${pathOf(tp)}" style="stroke-width:1.6"/>`)}</g>`;
+      const k = 2, tail = st.cat ?? 0, tp = [];
+      for (let i = 0; i <= 10; i++) { const a = (-0.3 + i * 0.17) * Math.PI + tail * Math.sin((i / 10) * Math.PI) * 0.5; tp.push(c.at([x + 4.8 * k * Math.cos(a), y + 3.6 * k * Math.sin(a), z + 0.9 * k])); }
+      return `<g class="kk-cat" data-cat>${tint("#3a3330", c.solid(circleRing(x, y, 4 * k, 22).map(([px, py]) => [px, (py - y) * 0.78 + y]), z, z + 2.6 * k, { tone: "mid", crease: "none" }) +
+        c.cyl(x + 2.6 * k, y + 1.8 * k, 1.9 * k, z + 0.8 * k, 2.4 * k, { tone: "mid", crease: "none" }, 16) +
+        c.solid([[x + 1.4 * k, y + 2.2 * k], [x + 2.2 * k, y + 1.6 * k], [x + 1.9 * k, y + 2.6 * k]], z + 3.2 * k, z + 4.6 * k, { tone: "mid", crease: "none" }) +
+        c.solid([[x + 3.4 * k, y + 2.4 * k], [x + 4 * k, y + 1.6 * k], [x + 4.1 * k, y + 2.6 * k]], z + 3.2 * k, z + 4.6 * k, { tone: "mid", crease: "none" }) +
+        `<path class="iso-line" data-tone="hi" d="${pathOf(tp)}" style="stroke-width:2.4"/>`)}</g>`;
     }
     if (spec.prop === "plant" || spec.prop === "cat") {
       return `<g class="kk-plant">${tint("#b06a46", c.cyl(x, y, 3, z, 5.2, { tone: "mid" }, 16, 0.3) + c.cyl(x, y, 3.4, z + 5.2, 0.9, { tone: "mid" }, 16))}` +
@@ -536,7 +555,7 @@ const DK = (() => {
     return head + defs + (flat ? streetSky(c, st) : ground(c)) +
       `<g clip-path="url(#${id}-ap)">${hallBehind(c, spec)}<path class="kk-glowfill" d="${c.poly([[0, 0, Z0], [W, 0, Z0], [W, 0, DOOR_TOP], [0, 0, DOOR_TOP]])}"/></g>` +
       tint(pick("stone", spec.porch.color), c.slab({ x: 0, y: -T, w: W, d: T }, 0, Z0, { tone: "mid" }, 1)) +
-      moving + hinges(c, spec) + wallBlocks(c, spec, { wide: !!st.terrace }) + windowPart(c, spec) + postbox(c, spec) + steps(c, spec) + mat(c, spec) +
+      moving + hinges(c, spec) + wallBlocks(c, spec, { wide: !!st.terrace }) + roof(c, spec, { wide: !!st.terrace }) + windowPart(c, spec) + postbox(c, spec) + steps(c, spec) + mat(c, spec) +
       `<g class="kk-letters">${letters(c, st.letters ?? 0)}</g><g class="kk-slipg">${slip(c, st)}</g><g class="kk-spillg">${spill(c, st)}</g>` +
       architrave(c, spec) + sign(c, spec) + bell(c, spec) + lantern(c, spec) + pots(c, spec) + `<g class="kk-propg">${prop(c, spec, st)}</g><g class="kk-arcsg">${arcs(c, st)}</g>` +
       (st.terrace && flat ? streetLamp(c, st) : "") + `</svg>`;
@@ -552,33 +571,37 @@ const DK = (() => {
     const iron = (body) => tint("#2d3036", body);
     let body = "";
     if (kind === "lamp") {
+      // about 3.5 m: a residential street lamp
       const y = 34;
-      body = `<g class="kk-streetlamp${st.night ? " kk-on" : ""}">${iron(c.cyl(x, y, 1.4, 0, 4, { tone: "mid" }, 12) + c.cyl(x, y, 0.7, 4, 128, { tone: "mid", crease: "none" }, 8) + c.cyl(x, y, 3.8, 138, 1.6, { tone: "mid" }, 12))}` +
-        `<g class="kk-glass">${c.cyl(x, y, 2.9, 130, 8, { tone: "hi" }, 12)}</g></g>`;
+      body = `<g class="kk-streetlamp${st.night ? " kk-on" : ""}">${iron(c.cyl(x, y, 2.4, 0, 6, { tone: "mid" }, 14) + c.cyl(x, y, 1.1, 6, 160, { tone: "mid", crease: "none" }, 10) + c.cyl(x, y, 5.2, 178, 2, { tone: "mid" }, 14))}` +
+        `<g class="kk-glass">${c.cyl(x, y, 3.8, 166, 12, { tone: "hi" }, 14)}</g></g>`;
     } else if (kind === "tree") {
       const y = 36;
-      body = tint("#6b4c36", c.cyl(x, y, 1.6, 0, 46, { tone: "mid", crease: "none" }, 10)) +
-        `<g class="kk-canopy">${tint(st.night ? "#3c5a46" : "#5f8a55", c.ball([x - 9, y, 50], 12) + c.ball([x + 9, y + 1, 54], 13) + c.ball([x, y - 1, 66], 13) + c.ball([x - 4, y + 2, 58], 11))}</g>`;
+      body = tint("#6b4c36", c.cyl(x, y, 3, 0, 70, { tone: "mid", crease: "none" }, 12)) +
+        `<g class="kk-canopy">${tint(st.night ? "#3c5a46" : "#5f8a55", c.ball([x - 16, y, 78], 20) + c.ball([x + 16, y + 1, 84], 22) + c.ball([x, y - 1, 104], 22) + c.ball([x - 6, y + 2, 90], 19))}</g>`;
     } else if (kind === "bench") {
-      const y = 30;
-      const legs = [-12, 12].map((dx) => c.slab({ x: x + dx - 1, y, w: 2, d: 5 }, 0, 7, { tone: "mid" }, 1)).join("");
-      body = iron(legs) + tint("#7a5a43", c.slab({ x: x - 15, y, w: 30, d: 5, r: 0.5 }, 7, 1.4, { tone: "mid" }, 1, 0.3) +
-        c.slab({ x: x - 15, y: y + 4.2, w: 30, d: 0.8 }, 9, 7, { tone: "mid" }, 1, 0.3));
+      // 1.5 m long, seat at 45 cm, back to 85 cm
+      const y = 28;
+      const legs = [-30, 28].map((dx) => c.slab({ x: x + dx, y, w: 2.4, d: 18 }, 0, 21, { tone: "mid" }, 1) + c.slab({ x: x + dx, y: y + 16, w: 2.4, d: 2.4 }, 21, 20, { tone: "mid" }, 1)).join("");
+      body = iron(legs) + tint("#7a5a43", [0, 6, 12].map((dy) => c.slab({ x: x - 36, y: y + dy, w: 72, d: 4.6, r: 0.6 }, 21, 2, { tone: "mid" }, 1, 0.3)).join("") +
+        [27, 34].map((z) => c.slab({ x: x - 36, y: y + 17, w: 72, d: 1.4, r: 0.4 }, z, 5, { tone: "mid" }, 1, 0.3)).join(""));
     } else if (kind === "pillarbox") {
+      // about 1.4 m tall
       const y = 34;
-      body = tint("#9c2b24", c.cyl(x, y, 4.2, 0, 24, { tone: "mid" }, 18, 0.4) + c.cyl(x, y, 4.8, 24, 2.4, { tone: "mid" }, 18, 0.4) + c.cyl(x, y, 3.6, 26.4, 2.2, { tone: "mid" }, 18)) +
-        tint("#1d1a17", c.slab({ x: x - 2.4, y: y + 3.6, w: 4.8, d: 0.8 }, 17.5, 1.2, { tone: "lo", crease: "none" }, 1));
+      body = tint("#9c2b24", c.cyl(x, y, 10, 0, 6, { tone: "mid" }, 22, 0.4) + c.cyl(x, y, 9, 6, 52, { tone: "mid" }, 22, 0.4) + c.cyl(x, y, 10.6, 58, 4, { tone: "mid" }, 22, 0.4) + c.cyl(x, y, 7.6, 62, 4, { tone: "mid" }, 22) + c.cyl(x, y, 3, 66, 2.4, { tone: "mid" }, 12)) +
+        tint("#1d1a17", c.slab({ x: x - 6, y: y + 8.6, w: 12, d: 0.8 }, 46, 2, { tone: "lo", crease: "none" }, 1)) +
+        `<g class="letterpop">${tint("#f6f1e6", c.slab({ x: x - 4, y: y + 8.4, w: 8, d: 0.4 }, 47.2, 0.1, { tone: "mid", crease: "none" }, 1))}</g>`;
     } else if (kind === "bollards") {
-      body = iron([-10, 0, 10].map((dx) => c.cyl(x + dx, 36, 1.4, 0, 9, { tone: "mid" }, 12) + c.cyl(x + dx, 36, 1.7, 9, 1.2, { tone: "mid" }, 12)).join(""));
+      body = iron([-26, 0, 26].map((dx) => c.cyl(x + dx, 36, 3, 0, 40, { tone: "mid" }, 14) + c.cyl(x + dx, 36, 3.6, 40, 2.4, { tone: "mid" }, 14)).join(""));
     } else if (kind === "bike") {
-      const y = 33, z = 0;
-      const wheel = (cx) => `<g class="kk-wheel">${c.circle([cx, y, z + 7], 6.6, "kk-tyre")}${c.circle([cx, y, z + 7], 1, "kk-hub")}</g>`;
+      // a 1.7 m bicycle: 70 cm wheels, saddle near 95 cm
+      const y = 33, r = 16.5, zc = r, ax = x - 25, bx = x + 25, bb = [x - 3, y, 15], st = [x - 11, y, 44], hd = [x + 18, y, 42];
+      const wheel = (cx) => `<g class="kk-wheel">${c.circle([cx, y, zc], r, "kk-tyre")}${c.circle([cx, y, zc], r * 0.18, "kk-hub")}</g>`;
       const tube = (a, b) => `<path class="iso-line kk-frame-line" data-tone="hi" d="${pathOf([c.at(a), c.at(b)])}"/>`;
-      body = `<g class="kk-bike">${wheel(x - 10)}${wheel(x + 10)}` +
-        tube([x - 10, y, z + 7], [x - 1, y, z + 7]) + tube([x - 1, y, z + 7], [x + 4, y, z + 17]) + tube([x - 10, y, z + 7], [x - 4, y, z + 17]) +
-        tube([x - 4, y, z + 17], [x + 4, y, z + 17]) + tube([x + 4, y, z + 17], [x + 10, y, z + 7]) + tube([x - 4, y, z + 17], [x - 5, y, z + 20]) +
-        tube([x + 4, y, z + 17], [x + 5.5, y, z + 21]) + tube([x + 3, y, z + 21], [x + 8, y, z + 21]) +
-        `<g class="kk-bell-b">${c.circle([x + 7.4, y, z + 22], 1.1, "kk-bikebell")}</g></g>`;
+      body = `<g class="kk-bike">${wheel(ax)}${wheel(bx)}` +
+        tube([ax, y, zc], bb) + tube(bb, st) + tube([ax, y, zc], st) + tube(st, hd) + tube(bb, hd) + tube(hd, [bx, y, zc]) +
+        tube(st, [st[0] - 1.5, y, 49]) + tube([st[0] - 6, y, 49.5], [st[0] + 4, y, 49.5]) + tube(hd, [hd[0] + 2, y, 52]) + tube([hd[0] - 3, y, 52], [hd[0] + 8, y, 52]) +
+        `<g class="kk-bell-b">${c.circle([hd[0] + 6, y, 54], 1.6, "kk-bikebell")}</g></g>`;
     } else if (kind === "pilaster") {
       // stone pilaster over the party wall, with a black downpipe and its hopper
       body = tint(st.stone ?? "#d7d2c8", c.slab({ x: x - 3, y: -T, w: 6, d: T + 1.6 }, 0, WALL_TOP + 2.4, { tone: "hi" }, 1, 0.4) +
@@ -609,8 +632,8 @@ const DK = (() => {
     return `<svg class="${cls}" viewBox="0 0 ${c.size[0]} ${c.size[1]}" aria-hidden="true">${body}</svg>`;
   }
   // where the door is in a street tile (viewBox units), for door-only tap targets
-  function doorRect(view = "street") {
-    const c = camera(view);
+  function doorRect(view = "street", over) {
+    const c = camera(view, over);
     const pts = [[0, -T, Z0], [W, -T, Z0], [W, -T, DOOR_TOP], [0, -T, DOOR_TOP], [0, 0, Z0], [W, 0, DOOR_TOP]].map(c.at);
     const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
     return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), size: c.size };
