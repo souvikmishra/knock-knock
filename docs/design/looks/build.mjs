@@ -1,5 +1,5 @@
 // Builds the looks pages from their templates, the anatomy kit and the door figure.
-//   node docs/design/looks/build.mjs [--out extra/path.html ...]   (extra outs get the v12 page)
+//   node docs/design/looks/build.mjs [--out extra/path.html ...]   (extra outs get the v13 page)
 // v2: docs/design/step-2-looks.html (round 2, three directions; built from template.html + door.mjs)
 // v3: docs/design/step-2-looks-v3.html (round 3, built from template-v3.html + door-kit-v3.js)
 // v4: docs/design/step-2-looks-v4.html (round 4, built from template-v4.html + door-kit-v4.js + door-v4.css)
@@ -9,7 +9,8 @@
 // v9: docs/design/step-2-looks-v9.html (round 5.3, built from template-v9.html + door-kit-v9.js + door-v9.css)
 // v10: docs/design/step-2-looks-v10.html (round 5.4, built from template-v10.html + door-kit-v10.js + door-v10.css)
 // v11: docs/design/step-2-looks-v11.html (round 5.5, built from template-v11.html + door-kit-v11.js + door-v11.css)
-// v12: docs/design/step-2-looks-v12.html (round 5.6, built from template-v12.html + door-kit.js + door.css)
+// v12: docs/design/step-2-looks-v12.html (round 5.6, built from template-v12.html + door-kit-v12.js + door-v12.css)
+// v13: docs/design/step-2-looks-v13.html (round 5.7, built from template-v13.html + door-kit.js + door.css)
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -89,6 +90,11 @@ const v11 = render(
 );
 const v12 = render(
   "template-v12.html",
+  { __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door("door-v12.css"), __KIT__: kitScript(), __DOORKIT__: door("door-kit-v12.js") },
+  ["__KIT__", "__DOORKIT__"],
+);
+const v13 = render(
+  "template-v13.html",
   { __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door("door.css"), __KIT__: kitScript(), __DOORKIT__: door("door-kit.js") },
   ["__KIT__", "__DOORKIT__"],
 );
@@ -98,7 +104,8 @@ writeFileSync(join(HERE, "..", "step-2-looks-v8.html"), v8);
 writeFileSync(join(HERE, "..", "step-2-looks-v9.html"), v9);
 writeFileSync(join(HERE, "..", "step-2-looks-v10.html"), v10);
 writeFileSync(join(HERE, "..", "step-2-looks-v11.html"), v11);
-const outs = [join(HERE, "..", "step-2-looks-v12.html")];
+writeFileSync(join(HERE, "..", "step-2-looks-v12.html"), v12);
+const outs = [join(HERE, "..", "step-2-looks-v13.html")];
 process.argv.forEach((arg, i) => arg === "--out" && outs.push(process.argv[i + 1]));
-for (const out of outs) writeFileSync(out, v12);
-console.log("wrote v2–v11 and", outs.join(", "), `(v12 ${Math.round(v12.length / 1024)} KB)`);
+for (const out of outs) writeFileSync(out, v13);
+console.log("wrote v2–v12 and", outs.join(", "), `(v13 ${Math.round(v13.length / 1024)} KB)`);

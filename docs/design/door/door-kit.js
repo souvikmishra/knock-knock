@@ -22,8 +22,9 @@ const DK = (() => {
     porch: { az: 62, el: 22, size: [300, 420], pad: 8,
       fit: () => [...boxCorners({ x: -30, y: -18, w: 116, d: 54 }, -7, 0), ...boxCorners({ x: WALL_L - 4, y: -T - 5, w: WALL_R - WALL_L + 8, d: T + 10 }, 0, WALL_TOP + 60)] },
     // width decides the scale (the same house width as before roofs); the frame is tall enough for any roof
+    // the frame includes the plinth, so the street shows the whole house the door view shows
     street: { az: 90, el: 7, size: [300, 540], pad: 0,
-      fit: () => [...boxCorners({ x: WALL_L - 4, y: -T, w: WALL_R - WALL_L + 8, d: T + 30 }, 0, WALL_TOP + 64)] },
+      fit: () => [...boxCorners({ x: WALL_L - 4, y: -T, w: WALL_R - WALL_L + 8, d: T + 30 }, 0, WALL_TOP + 64), ...boxCorners({ x: -30, y: -18, w: 116, d: 60 }, -11, 0)] }, // room for the plinth's shadow
     // a wider frame for one-house-per-row layouts: more of the terrace and the sky either side
     streetwide: { az: 90, el: 7, size: [360, 260], pad: 0,
       fit: () => [...boxCorners({ x: -58, y: -T, w: 162, d: T + 30 }, 0, WALL_TOP + 16)] },
@@ -165,7 +166,7 @@ const DK = (() => {
     const style = spec.roofStyle ?? "tiles";
     const L = wide ? -72 : WALL_L - 4, R = wide ? 128 : WALL_R + 4;
     if (style === "parapet") {
-      const out = [], D = 46, wallc = pick("wall", spec.wall.color), deep = !wide && c.name !== "street" && c.name !== "streetwide";
+      const out = [], D = 46, wallc = pick("wall", spec.wall.color), deep = !wide; // one house for every camera: the street sees the same deck and chimney, just from straight on
       if (deep) {
         // the house has depth: its side wall runs back, and a roof deck sits behind the parapet
         out.push(tint(wallc, c.slab({ x: WALL_R - 4, y: -T - D, w: 4, d: D }, 0, WALL_TOP + 16, { tone: "hi" }, 1)));
@@ -594,8 +595,10 @@ const DK = (() => {
         `<g class="kk-spillg">${spill(c, st)}</g>` + moving + hinges(c, spec) +
         `<g class="kk-slipg"></g><g class="kk-arcsg"></g></svg>`;
     }
+    // One model for every camera outside: the plinth, walls, roof and everything on them are drawn the same whatever the
+    // angle, so turning the camera never adds or swaps a part. The street's sky and pavement are a backdrop, not the house.
     const flat = view === "street" || view === "streetwide";
-    return head + defs + (flat ? streetSky(c, st) : ground(c)) +
+    return head + defs + (flat && !st.bare ? streetSky(c, st) : "") + ground(c) +
       `<g clip-path="url(#${id}-ap)">${hallBehind(c, spec)}<path class="kk-glowfill" d="${c.poly([[0, 0, Z0], [W, 0, Z0], [W, 0, DOOR_TOP], [0, 0, DOOR_TOP]])}"/></g>` +
       tint(pick("stone", spec.porch.color), c.slab({ x: 0, y: -T, w: W, d: T }, 0, Z0, { tone: "mid" }, 1)) +
       moving + hinges(c, spec) + wallBlocks(c, spec, { wide: !!st.terrace }) + roof(c, spec, { wide: !!st.terrace }) + windowPart(c, spec) + postbox(c, spec) + steps(c, spec) + mat(c, spec) +
@@ -653,7 +656,8 @@ const DK = (() => {
     } else if (kind === "garden") {
       // the gap between two houses: a hedge, a gate and a small tree, with the sky showing behind
       const hedge = (dx, w) => c.slab({ x: x + dx, y: 0, w, d: 8, r: 2 }, 0, 16, { tone: "mid", crease: "none" }, 3, 0.6);
-      body = tint(st.night ? "#386447" : "#4e9a47", hedge(-30, 18) + hedge(12, 18)) +
+      // the hedges stay inside the gap, clear of the plinths either side (they sit beside them, never in front)
+      body = tint(st.night ? "#386447" : "#4e9a47", hedge(-24, 11.5) + hedge(12.5, 11.5)) +
         tint("#e9e4d8", [0, 1, 2, 3, 4].map((k) => c.slab({ x: x - 11 + k * 5, y: 4, w: 1.6, d: 1 }, 0, 14, { tone: "hi" }, 1)).join("") +
           c.slab({ x: x - 12, y: 4, w: 24, d: 1 }, 10, 1.4, { tone: "hi" }, 1) + c.slab({ x: x - 12, y: 4, w: 24, d: 1 }, 3, 1.4, { tone: "hi" }, 1)) +
         tint("#6b4c36", c.cyl(x, -10, 1.2, 0, 40, { tone: "mid", crease: "none" }, 8)) +
@@ -682,6 +686,14 @@ const DK = (() => {
     return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), size: c.size };
   }
 
+  // the house's bounds (plinth to chimney, with room for glows) in a camera's viewBox: for cropping pictures of it
+  function houseBox(view = "porch", over) {
+    const c = camera(view, over);
+    const pts = boxCorners({ x: -36, y: -T - 54, w: 128, d: T + 54 + 42 }, -9, WALL_TOP + 46).map(c.at);
+    const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+  }
+
   function mount(el, spec, st = {}, view = "porch", id) {
     const h = { spec, view, el, over: null, st: { theta: 0, knock: 0, letters: 0, ...st }, id: id ?? "kk" + Math.random().toString(36).slice(2, 8) };
     const q = (s) => h.el.querySelector(s);
@@ -704,5 +716,5 @@ const DK = (() => {
   const groundY = (view = "street") => camera(view).at([0, 0, 0])[1];
   // world points to a camera's viewBox, for lining up drawings from two cameras
   const project = (view, pts, over) => { const c = camera(view, over); return pts.map(c.at); };
-  return { OPEN, SW, TEMPLATES, MATERIALS, CAMS, scene, mount, furniture, doorRect, groundY, project, DOOR_TOP, Z0, W };
+  return { OPEN, SW, TEMPLATES, MATERIALS, CAMS, scene, mount, furniture, doorRect, houseBox, groundY, project, DOOR_TOP, Z0, W };
 })();
