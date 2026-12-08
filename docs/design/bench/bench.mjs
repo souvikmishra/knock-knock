@@ -189,8 +189,12 @@ const PART = {
     ["leaf.color", "Colour", sw("door")], ["knocker", "Knocker", opts(["ring", "Ring"], ["none", "None"])], ["handle.style", "Handle", opts("knob", "lever")], ["finish", "Metal", sw("finish")]]],
   hinges: ["Hinges", "On the inner right of the leaf.", [["finish", "Metal", sw("finish")]]],
   walls: ["Front wall", "The facade around the door, with its texture.", WALL],
-  "side wall": ["Side wall", "Runs back from the facade, under the roof deck. (The left side and the back aren't built yet.)", WALL],
-  "back parapets": ["Back parapets", "The low walls round the back and left of the roof deck.", WALL],
+  "side wall": ["Right wall", "The right side of the house, from the facade back to the back wall.", WALL],
+  "left wall": ["Left wall", "The left side of the house.", WALL],
+  "back wall": ["Back wall", "The back of the house.", WALL],
+  "back parapet": ["Back parapet", "The low wall along the back of the roof deck.", WALL],
+  "left parapet": ["Left parapet", "The low wall along the left of the roof deck.", WALL],
+  "right parapet": ["Right parapet", "The low wall along the right of the roof deck.", WALL],
   parapet: ["Parapet", "The front of the flat roof, above the cornice.", [ROOF, WALL[1]]],
   cornice: ["Cornice", "The stone band and coping along the roofline.", [ROOF]],
   "roof deck": ["Roof deck", "The flat roof behind the parapet.", [ROOF]],
@@ -222,16 +226,17 @@ const label = (p) => PART[p]?.[0] ?? p;
 const APART = {
   house: { plinth: [0, 0, -40], threshold: [0, 12, -18], steps: [0, 44, -26], mat: [0, 30, -8], letters: [0, 40, 2], prop: [-20, 52, -6], pots: [0, 50, -4],
     door: [0, 54, 0], hinges: [16, 40, 0], architrave: [0, 28, 0], sign: [0, 36, 18], bell: [16, 36, 0], lantern: [26, 40, 6], postbox: [16, 32, -6], window: [-14, 30, 0],
-    "side wall": [44, 0, 0], "back parapets": [-10, -40, 56], "roof deck": [0, 0, 40], chimney: [0, -10, 104], skylight: [0, 0, 76], "roof planters": [0, 0, 62],
+    "side wall": [46, 0, 0], "left wall": [-46, 0, 0], "back wall": [0, -52, 0], "back parapet": [0, -44, 60], "left parapet": [-36, 0, 58], "right parapet": [36, 0, 58], "roof deck": [0, 0, 40], chimney: [0, -10, 104], skylight: [0, 0, 76], "roof planters": [0, 0, 62],
     parapet: [0, 10, 30], cornice: [0, 18, 16], roof: [0, 0, 50] },
   inside: { door: [0, -56, 0], hinges: [-14, -44, 0], "hall floor": [0, 0, -34], "hall furniture": [0, -38, 0], threshold: [0, 0, -18], "hall side": [-40, 0, 0] },
 };
 const VIEWS = {
-  house: [["Street", 90, 7], ["Door view", 62, 22], ["Three-quarter", 45, 30], ["Side", 12, 10], ["Top", 70, 68]],
-  inside: [["From the hall", 242, 16], ["Low", 250, 4], ["High", 230, 42]],
-  furniture: [["Street", 90, 7], ["Three-quarter", 45, 30], ["Top", 70, 68]],
+  house: [["Street", 90, 7], ["Door view", 62, 22], ["Three-quarter", 45, 30], ["Right", 0, 12], ["Left", 180, 12], ["Back", 270, 22], ["Top", 90, 88]],
+  inside: [["From the hall", 242, 16], ["Low", 250, 4], ["High", 230, 42], ["Street side", 62, 22]],
+  furniture: [["Street", 90, 7], ["Three-quarter", 45, 30], ["Back", 270, 22], ["Top", 90, 88]],
 };
-const RANGE = { house: [0, 100], inside: [195, 290], furniture: [0, 180] };
+// turn all the way round; look from level with the ground up to straight down
+const wrap360 = (a) => ((a % 360) + 360) % 360;
 const FOCUS = { house: [28, -16, 74], inside: [28, -30, 58], furniture: [22, 22, 48] };
 
 // ---- saved tweaks and notes (only in this browser; Copy changes takes them back) ----
@@ -278,7 +283,7 @@ function draw() {
   svg.classList.toggle("has-sel", !!sel); svg.classList.toggle("isolate", isolate && !!sel);
   svg.querySelectorAll("[data-part]").forEach((g) => { g.classList.toggle("sel", g.dataset.part === sel); g.classList.toggle("hover", g.dataset.part === hover); });
   if (isolate && sel) fitTo(sel);
-  $("readout").textContent = \`\${Math.round(az)}° round · \${Math.round(el)}° up · \${zoom.toFixed(1)}×\` + (apart > 0 ? \` · apart \${Math.round(apart * 100)}%\` : "");
+  $("readout").textContent = \`\${Math.round(wrap360(az)) % 360}° round · \${Math.round(el)}° up · \${zoom.toFixed(1)}×\` + (apart > 0 ? \` · apart \${Math.round(apart * 100)}%\` : "");
   drawLabels();
 }
 // isolate: frame the selected part
@@ -339,7 +344,7 @@ function partsHere() {
   if (asset.kind === "furniture") return [];
   if (asset.kind === "inside") return DK.INSIDE_PARTS.filter((p) => PART[p]);
   const flat = (aspec.roofStyle ?? "tiles") === "parapet";
-  return DK.OUTSIDE_PARTS.filter((p) => PART[p] && (flat ? p !== "roof" : !["side wall", "roof deck", "back parapets", "skylight", "roof planters", "parapet", "cornice"].includes(p)));
+  return DK.OUTSIDE_PARTS.filter((p) => PART[p] && (flat ? p !== "roof" : !["side wall", "left wall", "back wall", "roof deck", "back parapet", "left parapet", "right parapet", "skylight", "roof planters", "parapet", "cornice"].includes(p)));
 }
 function drawParts() {
   const list = partsHere(), shown = new Set([...(svg?.querySelectorAll("[data-part]") ?? [])].filter((g) => g.firstElementChild).map((g) => g.dataset.part));
@@ -350,7 +355,7 @@ function drawViews() {
   $("views").innerHTML = VIEWS[asset.kind].map(([n, a, e]) => \`<button type="button" data-az="\${a}" data-el="\${e}">\${n}</button>\`).join("");
   syncViews();
 }
-const syncViews = () => $("views").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.az === Math.round(az) && +b.dataset.el === Math.round(el))));
+const syncViews = () => $("views").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.az === Math.round(wrap360(az)) % 360 && +b.dataset.el === Math.round(el))));
 function syncTop() {
   document.querySelectorAll("[data-time]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.time === "night") === !!ast.night)));
   document.querySelectorAll("[data-closed]").forEach((b) => { b.setAttribute("aria-pressed", String((b.dataset.closed === "1") === !!ast.closed)); b.disabled = asset.kind !== "house"; });
@@ -437,8 +442,7 @@ stage.addEventListener("pointermove", (e) => {
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
   if (drag.moved < 4) return;
   stage.classList.add("dragging");
-  const [lo, hi] = RANGE[asset.kind];
-  az = Math.max(lo, Math.min(hi, drag.az - dx * 0.35)); el = Math.max(0, Math.min(75, drag.el + dy * 0.3)); syncViews(); request();
+  az = wrap360(drag.az - dx * 0.35); el = Math.max(0, Math.min(89, drag.el + dy * 0.3)); syncViews(); request();
 });
 const up = () => { if (!drag) return; const d = drag; drag = null; stage.classList.remove("dragging"); if (d.moved < 4 && asset.kind !== "furniture") select(d.part ?? null); };
 stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
@@ -446,9 +450,9 @@ stage.addEventListener("wheel", (e) => { e.preventDefault(); zoom = Math.max(0.5
 stage.addEventListener("dblclick", () => { const v = VIEWS[asset.kind][0]; az = v[1]; el = v[2]; zoom = 1; syncViews(); draw(); });
 const keys = (e) => {
   if (e.target.closest("input, textarea")) return;
-  const [lo, hi] = RANGE[asset.kind], step = e.shiftKey ? 15 : 5;
-  if (e.key === "ArrowLeft") az = Math.min(hi, az + step); else if (e.key === "ArrowRight") az = Math.max(lo, az - step);
-  else if (e.key === "ArrowUp") el = Math.min(75, el + step); else if (e.key === "ArrowDown") el = Math.max(0, el - step);
+  const step = e.shiftKey ? 15 : 5;
+  if (e.key === "ArrowLeft") az = wrap360(az + step); else if (e.key === "ArrowRight") az = wrap360(az - step);
+  else if (e.key === "ArrowUp") el = Math.min(89, el + step); else if (e.key === "ArrowDown") el = Math.max(0, el - step);
   else if (e.key === "+" || e.key === "=") zoom = Math.min(3.5, zoom * 1.15); else if (e.key === "-") zoom = Math.max(0.5, zoom / 1.15);
   else if (e.key === "e" || e.key === "E") { if (asset.kind !== "furniture") setApart(apart > 0.5 ? 0 : 1); return; }
   else if (e.key === "i" || e.key === "I") { $("isolate").click(); return; }
