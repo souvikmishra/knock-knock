@@ -1,6 +1,6 @@
 // Compose the bench teaser and encode it (Task 9):
 //   node docs/design/film/compose.mjs [--in DIR] [--out FILE] [--size 1920x1080|960x540] [--crf 16] [--from N] [--to N]
-//                                     [--endline "..."] [--web]
+//                                     [--endline "..."] [--web] [--strict-fonts]
 // Reads <in>/frames/%05d.png, <in>/track.json and <in>/cam.json (capture.mjs) and writes <out> (default
 // <in>/teaser.mp4); with --web also <out>-web.mp4 at CRF 22. Needs ffmpeg with libx264 on PATH (or $FFMPEG).
 //
@@ -14,7 +14,7 @@
 import { chromium } from "../../../node_modules/@playwright/test/index.mjs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -46,13 +46,21 @@ export function pressScales(track) {
   return out;
 }
 
-/** An ffmpeg libx264 encoder reading PNGs on stdin. Resolves `done` when the file is written. */
+/**
+ * An ffmpeg libx264 encoder reading PNGs on stdin. `end()` resolves when the file is written; `abort()` kills ffmpeg
+ * and deletes the partial file, so a failed run never leaves a truncated mp4 that looks valid.
+ * The RGB frames are converted with the bt709 matrix to limited range and tagged bt709: swscale's default is bt601 and
+ * untagged, while players assume bt709 for HD, which would shift every colour slightly.
+ */
 function encoder(out, crf) {
   mkdirSync(dirname(out), { recursive: true });
   const ff = spawn(FFMPEG, [
     "-loglevel", "error", "-y",
     "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "png", "-i", "-",
+    // setparams too: the PNGs carry sRGB tags that ffmpeg would otherwise pass through over the flags below
+    "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
     "-c:v", "libx264", "-preset", "slow", "-crf", String(crf), "-pix_fmt", "yuv420p",
+    "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
     "-movflags", "+faststart", "-r", String(FPS), "-an", out,
   ], { stdio: ["pipe", "ignore", "pipe"] });
   let err = "";
@@ -65,15 +73,24 @@ function encoder(out, crf) {
   ff.stdin.on("error", () => {}); // EPIPE if ffmpeg dies: `done` carries its message
   // events.once rejects on "error" and removes its listeners either way
   const write = async (buf) => { if (!ff.stdin.write(buf)) await Promise.race([once(ff.stdin, "drain"), done]); };
-  return { write, end: () => (ff.stdin.end(), done), done };
+  const abort = async () => {
+    if (ff.exitCode === null && ff.signalCode === null) {
+      const closed = once(ff, "close");
+      ff.kill("SIGKILL");
+      await closed;
+    }
+    rmSync(out, { force: true });
+  };
+  return { write, end: () => (ff.stdin.end(), done), abort, done };
 }
 
 /**
  * Compose frames [from, to] of the capture in `inDir` into `out`. Returns { out, web?, from, to, frames, geist }.
  * `size` is the output size; the frame is the same at any size, only smaller. `endLine` overrides ENDCARD.line.
+ * `strictFonts` throws if Geist didn't load (the master render); otherwise the end card falls back with a warning.
  */
 export async function compose({
-  inDir = DEFAULT_IN, out, size = FRAME, crf = 16, from, to, endLine, web = false, log = console,
+  inDir = DEFAULT_IN, out, size = FRAME, crf = 16, from, to, endLine, web = false, strictFonts = false, log = console,
 } = {}) {
   out ??= join(inDir, "teaser.mp4");
   const track = readJson(join(inDir, "track.json"), []);
@@ -98,12 +115,14 @@ export async function compose({
   const encoders = [encoder(out, crf)];
   const webOut = web ? out.replace(/(\.mp4)?$/, "-web.mp4") : null;
   if (webOut) encoders.push(encoder(webOut, 22));
+  let finished = false;
   try {
     const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(HTML, { waitUntil: "load" });
     const { geist } = await page.evaluate((o) => window.setup(o), { size, format: "image/png", layout: { FRAME, WINDOW, CONTENT } });
+    if (!geist && strictFonts) throw new Error("compose: Geist didn't load from Google Fonts (strictFonts); is the network up?");
     if (!geist) log.warn("compose: Geist didn't load from Google Fonts; the end card falls back to the system font");
 
     let next = from < ENDCARD.from ? readFile(join(inDir, "frames", `${pad(from)}.png`)) : null;
@@ -129,10 +148,11 @@ export async function compose({
       await Promise.all(encoders.map((e) => e.write(buf)));
     }
     await Promise.all(encoders.map((e) => e.end()));
+    finished = true;
     return { out, ...(webOut ? { web: webOut } : {}), from, to, frames: to - from + 1, geist };
   } finally {
     await browser.close();
-    await Promise.allSettled(encoders.map((e) => e.end()));
+    if (!finished) await Promise.allSettled(encoders.map((e) => e.abort()));
   }
 }
 
@@ -151,6 +171,7 @@ async function main() {
   const r = await compose({
     inDir, out: opt("--out") && resolve(opt("--out")), size: parseSize(opt("--size", "1920x1080")), crf: num("--crf") ?? 16,
     from: num("--from"), to: num("--to"), endLine: opt("--endline"), web: args.includes("--web"),
+    strictFonts: args.includes("--strict-fonts"),
   });
   console.log(`compose: ${r.frames} frames (${r.from}-${r.to}) in ${((Date.now() - t0) / 1000).toFixed(1)} s -> ${r.out}${r.web ? ` and ${r.web}` : ""}`);
 }

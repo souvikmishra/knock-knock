@@ -45,7 +45,8 @@ export async function film({ size = FRAME, from = 0, to = TOTAL - 1, endLine, ou
   }
 
   let t0 = Date.now();
-  const c = await compose({ inDir: outDir, out, size, from, to, endLine, web: full });
+  // the master must carry Geist on its end card; a preview may fall back to the system font
+  const c = await compose({ inDir: outDir, out, size, from, to, endLine, web: full, strictFonts: full });
   console.log(`film: composed ${c.frames} frames in ${secs(t0)} -> ${c.out}${c.web ? ` and ${c.web}` : ""}`);
   t0 = Date.now();
   const m = measure(c.out, { from, log: {} });

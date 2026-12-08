@@ -15,11 +15,13 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const probe = (file) => JSON.parse(execFileSync("ffprobe", [
   "-v", "error", "-select_streams", "v:0", "-count_frames",
-  "-show_entries", "stream=codec_name,pix_fmt,r_frame_rate,nb_read_frames,width,height", "-of", "json", file,
+  "-show_entries", "stream=codec_name,pix_fmt,r_frame_rate,nb_read_frames,width,height,color_space,color_primaries,color_transfer,color_range",
+  "-of", "json", file,
 ], { encoding: "utf8" })).streams[0];
-/** Frame `n` of a video as raw RGB bytes (optionally cropped to w x h at x, y). */
+/** Frame `n` of a video as raw RGB bytes, decoded with the bt709 matrix (optionally cropped to w x h at x, y). */
 const rgb = (file, n, crop) => execFileSync("ffmpeg", [
-  "-loglevel", "error", "-i", file, "-vf", `select=eq(n\\,${n}),format=rgb24${crop ? `,crop=${crop}` : ""}`,
+  "-loglevel", "error", "-i", file,
+  "-vf", `select=eq(n\\,${n}),scale=in_color_matrix=bt709:in_range=tv,format=rgb24${crop ? `,crop=${crop}` : ""}`,
   "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
 ], { maxBuffer: 64 << 20 });
 
@@ -37,7 +39,10 @@ describe("compose (stub capture)", () => {
 
     const out = join(dir, "stub.mp4");
     expect(await compose({ inDir: dir, out, size: [960, 540] })).toMatchObject({ frames: 31, from: 0, to: 30 });
-    expect(probe(out)).toMatchObject({ codec_name: "h264", pix_fmt: "yuv420p", r_frame_rate: "30/1", nb_read_frames: "31", width: 960, height: 540 });
+    expect(probe(out)).toMatchObject({
+      codec_name: "h264", pix_fmt: "yuv420p", r_frame_rate: "30/1", nb_read_frames: "31", width: 960, height: 540,
+      color_space: "bt709", color_primaries: "bt709", color_transfer: "bt709", color_range: "tv",
+    });
 
     // the backdrop at (5, 5) of frame 0 is #FAFAFA (250) within 2
     for (const v of rgb(out, 0, "1:1:5:5")) expect(Math.abs(v - 0xfa)).toBeLessThanOrEqual(2);

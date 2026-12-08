@@ -5,8 +5,8 @@
 // docs/design/film/out/teaser.mp4. --from is the film frame the video starts on (default 0), so its frames line up
 // with the beats. --expect N exits non-zero unless the video has N frames. Needs ffmpeg and ffprobe on PATH.
 //
-// Planned cuts are the beat boundaries and ENDCARD.from. Only ENDCARD.from is a hard visual cut; the beat boundaries
-// carry the motion on, but a step there is still where one is meant to be, so it is reported, not flagged.
+// The only planned cut is ENDCARD.from, the hard cut to the end card: a step there is reported, not flagged. The beat
+// boundaries carry the motion on, so a jump at a beat start is flagged like any other.
 import { execFileSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,8 +30,8 @@ const median = (a) => {
   return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0;
 };
 
-/** The planned cuts: frames a step into is expected (each beat's first frame, and the end card's). */
-export const CUTS = [...new Set([...BEATS.map((b) => b.from).filter((f) => f > 0), ENDCARD.from])].sort((a, b) => a - b);
+/** The planned cuts: frames a step into is expected. Only the end card is a hard cut; the motion carries across beats. */
+export const CUTS = [ENDCARD.from];
 
 /**
  * Measure `file`, whose first frame is film frame `from`. Returns { duration, frames, fps, codec, pixFmt, flagged, cuts,
