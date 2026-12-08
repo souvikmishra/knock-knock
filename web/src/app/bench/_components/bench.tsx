@@ -15,7 +15,7 @@ import { Inspector } from "./inspector";
 import { Stage, type StageHandle } from "./stage";
 import { Toast, useToast } from "./toast";
 import { TopBar } from "./top-bar";
-import { useFilm, type FilmActions, type FilmState } from "./use-film";
+import { useFilm, useFilmClock, type FilmActions, type FilmState } from "./use-film";
 
 const clone = <T,>(o: T): T => JSON.parse(JSON.stringify(o));
 const wrap360 = (a: number) => ((a % 360) + 360) % 360;
@@ -363,6 +363,7 @@ export function Bench() {
   });
   const film = useSyncExternalStore(noSubscribe, filmFromUrl, () => false);
   useFilm(getState, ready, filmActions, stage);
+  useFilmClock(film);
 
   return (
     <div

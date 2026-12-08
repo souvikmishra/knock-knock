@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionGlobalConfig, processFrame } from "motion/react";
 import { useEffect, type RefObject } from "react";
 import type { BenchFilm } from "../_lib/film-api";
 import type { StageHandle } from "./stage";
@@ -7,6 +8,29 @@ import type { StageHandle } from "./stage";
 export type FilmState = BenchFilm["state"];
 /** What the bench lets the film do: the same functions the UI calls. */
 export type FilmActions = Pick<BenchFilm, "open" | "setMode" | "setView" | "setApart" | "select" | "change">;
+
+/**
+ * Film mode: every Motion animation runs in JS on the page's clock, stepped once per animation frame. Motion hands
+ * opacity and transform to the browser (WAAPI) otherwise, and those run on the browser's own clock, which the film's
+ * fake clock can't reach: the labels and the inspector's cross-fade stayed at their first frame. Set before the film
+ * starts anything (running WAAPI animations stay on the browser's clock).
+ */
+export function useFilmClock(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    MotionGlobalConfig.useManualTiming = true;
+    let raf = 0;
+    const tick = () => {
+      processFrame(performance.now());
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      MotionGlobalConfig.useManualTiming = false;
+    };
+  }, [on]);
+}
 
 /**
  * Install `window.__bench.film`, the handle the film capture and the e2e tests drive the bench with.
