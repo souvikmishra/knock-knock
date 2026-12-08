@@ -180,3 +180,18 @@ test("setView without animation lands immediately", async ({ page }) => {
   });
   expect(az).toBe(0);
 });
+
+test("the film's targets: inspector chips and swatches by path and value, and the Apart thumb", async ({ page }) => {
+  await openBench(page);
+  await page.locator('[data-field="wall.style"][data-value="plaster"]').click();
+  await page.locator('[data-field="leaf.color"][data-value="oxblood"]').click();
+  const spec = (await state(page)).spec as { wall: { style: string }; leaf: { color: string } };
+  expect([spec.wall.style, spec.leaf.color]).toEqual(["plaster", "oxblood"]);
+  // a real drag on the thumb, end to end
+  const t = await box(page, '[data-apart] [data-slot="slider-thumb"]'), x = t.x + t.width / 2, y = t.y + t.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(x + 9 * i, y);
+  await page.mouse.up();
+  expect((await state(page)).apart).toBe(1);
+});

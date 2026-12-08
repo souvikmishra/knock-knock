@@ -117,6 +117,8 @@ const LABEL = "mb-2 block text-[13px] font-medium text-muted-foreground";
 
 interface FieldProps { control: Control; spec: Spec | null; st: Record<string, unknown>; SW: DoorKit["SW"]; onChange(path: string, val: unknown): void }
 
+// Each chip and swatch carries data-field (its spec path) and data-value (the swatch key, the option's string value or
+// its JSON), so the film and the tests can aim at one without leaning on its label.
 function Field({ control: [path, name, c], spec, st, SW, onChange }: FieldProps) {
   const id = useId();
   const v = path.startsWith("@") ? (st[path.slice(1)] ?? 0) : getp(spec, path);
@@ -154,6 +156,8 @@ function Field({ control: [path, name, c], spec, st, SW, onChange }: FieldProps)
               value={key}
               aria-label={key}
               title={key}
+              data-field={path}
+              data-value={key}
               style={{ background: hex }}
               className="size-7 min-w-0 rounded-full p-0 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition-shadow duration-150 aria-pressed:ring-2 aria-pressed:ring-foreground aria-pressed:ring-offset-2 aria-pressed:ring-offset-background focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none"
             />
@@ -178,6 +182,8 @@ function Field({ control: [path, name, c], spec, st, SW, onChange }: FieldProps)
           <ToggleGroupItem
             key={key(o)}
             value={key(o)}
+            data-field={path}
+            data-value={typeof o[0] === "string" ? o[0] : key(o)}
             className="h-7 min-w-0 rounded-[6px] border border-border bg-background px-3 text-[13px] font-medium transition-colors duration-150 hover:bg-muted aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background motion-reduce:transition-none"
           >
             {o[1]}
