@@ -11,6 +11,8 @@ npm run check   # tsc --noEmit + ESLint for root tests/configs (tests/, e2e/, *.
 npm run smoke   # builds functions, then Playwright (WebKit iPhone 15 + Chromium) under the emulators:
                 #   loads the home page, which signs in anonymously and shows "connected".
                 #   Step 2 extends it to the real knock -> open -> tel: flow.
+npm run bench:export  # writes web/public/bench/{kit.js,kit.css,house.glb} from docs/design (the /bench route's house kit); rerun after
+                #   changing door-kit.js, kk3d.js, door.css or house.glb. Needs the anatomy kit (~/.claude/skills/anatomy).
 ```
 - Stop `npm run dev` before `npm run smoke` or `npm test`; emulator ports can't be shared.
 - The functions emulator warns that Node 22 doesn't match the host's Node 24. Expected locally; Cloud Functions

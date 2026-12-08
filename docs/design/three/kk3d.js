@@ -1,10 +1,11 @@
 // Knock Knock houses in 3D (decision 0017): the Blender house (docs/design/models/house.glb) drawn with three.js in the
-// kit's illustrated look. Plain browser script; call KK3D.init(THREE, GLTFLoader, glbBase64, DK.SW) once, then make
+// kit's illustrated look. Plain browser script; call KK3D.init(THREE, GLTFLoader, glbBase64 or an ArrayBuffer, DK.SW) once, then make
 // views (one per canvas) and houses (one per person).
 //
 //   const view = KK3D.makeView(canvas);            view.place({ az, el, k, w, h, focus, at }); view.render();
 //   const house = KK3D.makeHouse(spec, state);      view.add(house); house.update(spec, state);
 //   house.set({ explode, fade, sel, hover, isolate, x });  house.door(theta, knock)
+//   house.update(spec2, state2, { blend: true }); house.mix(t)   // t 0..1 eases the colours from what was shown to the new ones
 //
 // Coordinates: the kit's (x right, y toward the street, z up). A kit point (x, y, z) is at (x, z, y) in three.js.
 // The camera is orthographic: k pixels per unit, looking from azimuth az and elevation el (the kit's angles), with
@@ -34,11 +35,11 @@ const KK3D = (() => {
       gl_FragColor = vec4(c, uOpacity);
     }`;
 
-  async function init(THREE, GLTFLoader, b64, swatches) {
+  async function init(THREE, GLTFLoader, glb, swatches) {
     if (template) return;
     T = THREE; SW = swatches;
     T.ColorManagement.enabled = false; // colours are the kit's sRGB values, drawn as they are
-    const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)).buffer;
+    const bin = typeof glb === "string" ? Uint8Array.from(atob(glb), (ch) => ch.charCodeAt(0)).buffer : glb;
     template = (await new GLTFLoader().parseAsync(bin, "")).scene;
     template.traverse((o) => {
       const u = o.userData;
@@ -91,6 +92,7 @@ const KK3D = (() => {
       const g = new T.Group(); g.position.set(...K(p.o.userData.pivot)).sub(hinge.position); hinge.add(g); g.attach(p.o); p.base = p.o.position.clone(); p.knock = g;
     }
     const materials = pieces.filter((p) => p.mesh && !p.text).map((p) => p.mesh.material);
+    let blend = null; // { t } while a colour blend is pending (see update/mix)
     let spec = null, st = {}, look = { explode: 0, fade: 1, sel: null, hover: null, isolate: false, accent: "#2f5fc4" };
     const shows = (v) => !v || v.split(";").every((cond) => {
       const get = (k) => (k.startsWith("@") ? st[k.slice(1)] : getp(spec, k));
@@ -141,12 +143,30 @@ const KK3D = (() => {
           p.mesh.material.depthWrite = dim > 0.98;
         }
         for (const ln of [p.edges, p.lines]) if (ln) { ln.material.color.copy(hl ? accent : col.clone().lerp(ink, TONE[ln === p.lines ? p.tone : "edge"] ?? 0.44)); ln.material.opacity = dim; ln.visible = dim > 0.01; }
+        p.tgt = { c: p.mesh ? col.clone() : null, e: p.edges ? p.edges.material.color.clone() : null, l: p.lines ? p.lines.material.color.clone() : null };
       }
+      if (blend) mixNow();
       hinge.position.set(...K([HX, HY, 0])).addScaledVector(pieces.find((p) => p.part === "door")?.explode ?? new T.Vector3(), look.explode);
+    }
+    // colour blend: from = what each piece shows now, to = what the new spec/state gives
+    function mixNow() {
+      const t = blend.t;
+      for (const p of pieces) {
+        if (!p.from || !p.tgt || !p.o.visible || p.text) continue;
+        if (p.mesh && p.from.c && p.tgt.c) { p.mesh.material.uniforms.uColor.value.copy(p.from.c).lerp(p.tgt.c, t); }
+        if (p.edges && p.from.e && p.tgt.e) p.edges.material.color.copy(p.from.e).lerp(p.tgt.e, t);
+        if (p.lines && p.from.l && p.tgt.l) p.lines.material.color.copy(p.from.l).lerp(p.tgt.l, t);
+      }
     }
     const house = {
       root, pieces,
-      update(s, state) { spec = s; st = { ...state }; apply(); house.door(st.theta ?? 0, st.knock ?? 0); return house; },
+      update(s, state, opts) {
+        const from = opts?.blend ? pieces.map((p) => (p.tgt ? { c: p.mesh?.material.uniforms?.uColor.value.clone(), e: p.edges?.material.color.clone(), l: p.lines?.material.color.clone() } : null)) : null;
+        spec = s; st = { ...state }; blend = null;
+        if (from) { pieces.forEach((p, i) => { p.from = from[i]; }); blend = { t: 0 }; } else for (const p of pieces) p.from = null;
+        apply(); house.door(st.theta ?? 0, st.knock ?? 0); return house; },
+      // 0..1: every blended piece shows lerp(from, target, t); 1 is what a plain update shows
+      mix(t) { if (!blend) return house; blend.t = Math.min(1, Math.max(0, t)); mixNow(); return house; },
       set(l) { look = { ...look, ...l }; if ("x" in l) root.position.x = l.x; apply(); return house; },
       // only the fade, for every frame of a camera move (colours and options stay as they are)
       fade(a) {
