@@ -31,6 +31,9 @@ don't, they're not around. See `README.md` for the pitch.
   ([0007](docs/decisions/0007-platform.md)). Hand-written service worker at `public/firebase-messaging-sw.js`.
 - **UI:** shadcn/ui + Tailwind CSS; components copied in from Arc UI, Pin UI and sensory-ui through the shadcn
   CLI; Motion when a component needs it ([0016](docs/decisions/0016-look-motion-and-sound.md)).
+- **Houses:** real 3D with **three.js** (orthographic camera, a flat-colour shader with ink edges that keeps the
+  illustrated look), from one glTF model built in **Blender from code** ([0017](docs/decisions/0017-3d-houses.md)).
+  Lazy-loaded after the street shell; rendered on demand. The SVG door kit is the fallback without WebGL.
 - **Firebase:** Anonymous Auth, Firestore (live via `onSnapshot`), callable Cloud Functions for **all** writes,
   task-queue functions for knock expiry, FCM web push, App Hosting.
 - **Tests:** Vitest, `@firebase/rules-unit-testing`, Playwright. Emulators for everything local.
@@ -49,6 +52,9 @@ e2e/                 Playwright smoke test
 vitest.config.ts  playwright.config.ts  firebase.json  .firebaserc  firestore.rules
 tsconfig.json  eslint.config.mjs   root type-check/lint for tests/, e2e/ and the root configs (web/ and functions/ have their own)
 package.json         root scripts: dev, test, check, smoke
+docs/design/         step 2 design: mockups (step-2-looks-v*.html, built by looks/build.mjs), the SVG door kit (door/),
+                     the asset bench (asset-bench.html, built by bench/bench.mjs), the 3D house (blender/house.py ->
+                     models/house.glb + house.blend), research and handoff notes
 ```
 `apphosting.yaml` (step 5) and `firestore.indexes.json` do not exist yet.
 `web/src/lib/utils.ts` is `export { cn } from "cn"`: the shadcn 4.x generator's output (the `cn` package is a
@@ -56,6 +62,8 @@ clsx + tailwind-merge drop-in) and registry components import it. Intended; don'
 
 ## Getting started (feedback loop first, then features)
 Prereqs: Node 24.12+ (the Firebase client and test packages require it; the deployed Functions runtime stays on Node 22), Java 21 (emulators; `brew install openjdk@21`), `firebase-tools` (a root devDependency).
+Changing a 3D model also needs Blender 5.3+ (`brew install --cask blender`):
+`blender -b -P docs/design/blender/house.py -- docs/design/models/house.glb docs/design/models/house.blend`.
 Steps 1–4 need no real Firebase project. Java 21 is keg-only: it's on PATH via `~/.zshrc` for interactive shells;
 non-interactive shells (agents, scripts) need `export PATH="/opt/homebrew/opt/openjdk@21/bin:$PATH"`.
 
@@ -96,6 +104,9 @@ non-interactive shells (agents, scripts) need `export PATH="/opt/homebrew/opt/op
 - **Components:** [Arc UI](https://uiarc.dev/), [Pin UI](https://www.pinui.xyz/#components),
   [Bencho](https://bencho.dev/), installed through the shadcn CLI and restyled to one theme.
 - **Illustrations:** [Linejig](https://linejig.com/) (engine MIT, 12 free figures) or the `anatomy` skill.
+- **Houses** are the 3D model ([0017](docs/decisions/0017-3d-houses.md)): one model in every view (no part may depend
+  on the camera), checked in the asset bench (`docs/design/asset-bench.html`: turn, take apart, tweak). Check camera
+  moves frame by frame (`node docs/design/door/check-move.mjs`), not by feel.
 - **Sounds:** [sensory-ui](https://www.sensory-ui.com/) for UI cues; [Bencho](https://bencho.dev/) sounds (Knock,
   Rap) for the knock, once its licence is checked.
 - **Motion review:** use the `web-animation-design` skill (Emil Kowalski's animations.dev) for every piece of
