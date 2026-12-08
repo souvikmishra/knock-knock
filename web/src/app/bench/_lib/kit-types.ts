@@ -15,3 +15,28 @@ export interface DoorKit {
   scene(spec: Spec, st?: Record<string, unknown>, view?: string, id?: string, over?: unknown): string;
   furniture(kind: string, st?: Record<string, unknown>, over?: unknown): string;
 }
+
+// The three.js houses (KK3D in kit.js; the full API is in the header of docs/design/three/kk3d.js).
+export interface Box { x: number; y: number; w: number; h: number }
+export interface KView {
+  place(o: { az: number; el: number; k: number; w: number; h: number; focus: [number, number, number]; at?: [number, number] }): void;
+  render(): void;
+  pick(x: number, y: number): { part: string } | null;
+  add(house: KHouse): KHouse;
+  dispose(): void;
+}
+export interface Look { explode?: number; sel?: string | null; hover?: string | null; isolate?: boolean; accent?: string }
+export interface KHouse {
+  update(spec: Spec, st: Record<string, unknown>, opts?: { blend?: boolean }): KHouse;
+  mix(t: number): KHouse;
+  set(look: Look): KHouse;
+  parts(): Set<string>;
+  box(view: KView, part?: string): Box | null;
+  centres(view: KView): { part: string; x: number; y: number }[];
+  bounds(part?: string): import("three").Box3;
+}
+export interface KK3DModule {
+  init(three: unknown, gltfLoader: unknown, glb: string | ArrayBuffer, swatches: DoorKit["SW"]): Promise<void>;
+  makeView(canvas: HTMLCanvasElement, opts?: { pixelRatio?: number }): KView;
+  makeHouse(): KHouse;
+}

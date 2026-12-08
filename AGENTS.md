@@ -32,10 +32,11 @@ don't, they're not around. See `README.md` for the pitch.
 - **Next.js** (App Router, TypeScript) as an installable web app, tested **iPhone-first**
   ([0007](docs/decisions/0007-platform.md)). Hand-written service worker at `public/firebase-messaging-sw.js`.
 - **UI:** shadcn/ui + Tailwind CSS; components copied in from Arc UI, Pin UI and sensory-ui through the shadcn
-  CLI; Motion when a component needs it ([0016](docs/decisions/0016-look-motion-and-sound.md)).
+  CLI; Motion (`motion`) when a component needs it ([0016](docs/decisions/0016-look-motion-and-sound.md)).
 - **Houses:** real 3D with **three.js** (orthographic camera, a flat-colour shader with ink edges that keeps the
   illustrated look), from one glTF model built in **Blender from code** ([0017](docs/decisions/0017-3d-houses.md)).
   Lazy-loaded after the street shell; rendered on demand. The SVG door kit is the fallback without WebGL.
+  `three` is a web dependency (so far only `/bench` uses it).
 - **Firebase:** Anonymous Auth, Firestore (live via `onSnapshot`), callable Cloud Functions for **all** writes,
   task-queue functions for knock expiry, FCM web push, App Hosting.
 - **Tests:** Vitest, `@firebase/rules-unit-testing`, Playwright. Emulators for everything local.
@@ -46,16 +47,17 @@ don't, they're not around. See `README.md` for the pitch.
 ```
 web/                 Next.js app (src/app, src/lib/firebase/, src/components/); web/AGENTS.md has Next 16 agent
                      notes: read it before writing Next-specific code
+web/src/app/bench/   dev-only route /bench: the asset bench (shadcn + Motion + three; 404 in production)
 functions/           Cloud Functions (TypeScript, builds to functions/lib/): callables, expiry task, push sender
 functions/src/rules/ pure knock rules (cooldown, one live knock, door, transitions), unit-tested (only the window helpers so far)
 scripts/             helper scripts (require-java.mjs)
 tests/rules/         Firestore security rules tests
-e2e/                 Playwright smoke test
+e2e/                 Playwright smoke test; bench.spec.ts (the /bench route, Chromium only)
 vitest.config.ts  playwright.config.ts  firebase.json  .firebaserc  firestore.rules
 tsconfig.json  eslint.config.mjs   root type-check/lint for tests/, e2e/ and the root configs (web/ and functions/ have their own)
 package.json         root scripts: dev, test, check, smoke
 docs/design/         step 2 design: mockups (step-2-looks-v*.html, built by looks/build.mjs), the SVG door kit (door/),
-                     the asset bench (asset-bench.html, built by bench/bench.mjs), the 3D house (blender/house.py ->
+                     the old asset bench (asset-bench.html + bench/bench.mjs, frozen), the 3D house (blender/house.py ->
                      models/house.glb + house.blend), research and handoff notes
 ```
 `apphosting.yaml` (step 5) and `firestore.indexes.json` do not exist yet.
@@ -107,7 +109,8 @@ non-interactive shells (agents, scripts) need `export PATH="/opt/homebrew/opt/op
   [Bencho](https://bencho.dev/), installed through the shadcn CLI and restyled to one theme.
 - **Illustrations:** [Linejig](https://linejig.com/) (engine MIT, 12 free figures) or the `anatomy` skill.
 - **Houses** are the 3D model ([0017](docs/decisions/0017-3d-houses.md)): one model in every view (no part may depend
-  on the camera), checked in the asset bench (`docs/design/asset-bench.html`: turn, take apart, tweak). Check camera
+  on the camera), checked in the asset bench: `npm run dev -w web`, then `/bench` (turn, take apart, tweak).
+  `docs/design/asset-bench.html` and `bench/bench.mjs` are frozen; `/bench` is the live bench. Check camera
   moves frame by frame (`node docs/design/door/check-move.mjs`), not by feel.
 - **Sounds:** [sensory-ui](https://www.sensory-ui.com/) for UI cues; [Bencho](https://bencho.dev/) sounds (Knock,
   Rap) for the knock, once its licence is checked.

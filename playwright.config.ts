@@ -9,7 +9,8 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: `http://localhost:${PORT}` },
   projects: [
-    { name: "webkit-iphone", use: { ...devices["iPhone 15"] } },
+    // the asset bench is a desktop dev tool: Chromium only
+    { name: "webkit-iphone", use: { ...devices["iPhone 15"] }, testIgnore: /bench\.spec\.ts$/ },
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
