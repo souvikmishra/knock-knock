@@ -14,3 +14,6 @@ functions/.secret.local
 
 # design build output (screenshots, previews)
 docs/design/door/out/
+
+# film render output
+docs/design/film/out/
