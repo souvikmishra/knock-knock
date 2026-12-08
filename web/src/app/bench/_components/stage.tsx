@@ -92,7 +92,7 @@ export function Stage({ ref, ...props }: StageProps) {
     >
       <div id="v-svg" ref={vSvg} className="absolute inset-y-0 left-0 overflow-hidden">
         <OutlineFilters />
-        <div ref={pic} className="bench-pic absolute inset-0" />
+        <div ref={pic} className="bench-pic absolute inset-y-0 left-0" />
         <span data-cap className="pointer-events-none absolute top-10 left-4 z-10 text-xs font-medium text-muted-foreground">
           Drawing (SVG kit)
         </span>
@@ -227,9 +227,19 @@ function mountStage(els: Els, get: () => Drawn, placer: LabelPlacer, onLabels: (
     vGl.style.visibility = panes.gl > 0 ? "" : "hidden";
     for (const c of caps) c.style.opacity = String(s);
 
-    if (svgW > 0) drawSvg(P, svgW, H);
+    // A pane narrower than its half of Both is sliding in or out: it draws at its Both size, held against the seam and
+    // clipped by the pane, so the view slides rather than shrinking to nothing. A wider pane draws at its own size.
+    const bothSvg = Math.round(W / 2), bothGl = W - bothSvg - 1; // the GL pane's 1px seam border
+    const svgDrawW = svgW > 0 && svgW < bothSvg ? bothSvg : svgW;
+    pic.style.left = svgW - svgDrawW + "px";
+    pic.style.width = svgDrawW + "px";
+    if (svgW > 0) drawSvg(P, svgDrawW, H);
     else svg = null;
-    if (panes.gl > 0) drawGl(P, vGl.clientWidth, H);
+    if (panes.gl > 0) {
+      const glDrawW = Math.max(vGl.clientWidth, bothGl);
+      if (gl) gl.canvas.style.width = glDrawW + "px";
+      drawGl(P, glDrawW, H);
+    }
     const shown = svg ? svgParts : gl && panes.gl > 0 ? gl.house.parts() : null;
     const key = shown ? [...shown].sort().join("|") : "";
     if (key !== partsKey) {
