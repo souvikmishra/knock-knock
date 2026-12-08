@@ -161,7 +161,10 @@ interface Engine {
 
 const wrap360 = (a: number) => ((a % 360) + 360) % 360;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const UI_EASE = [0.23, 1, 0.32, 1] as const;
+// a colour change: quick, but spread over several frames
+const STATE_EASE = { duration: 0.25, ease: "easeOut" } as const;
+// the rest of the house dimming round a picked part, or brightening again: most of the house changes, so gentler
+const DIM_EASE = { duration: 0.3, ease: "easeInOut" } as const;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // The selection colour in 3D: the page's foreground ink. three.js can't read oklch, so a canvas turns it into hex.
@@ -183,6 +186,9 @@ function mountStage(els: Els, get: () => Drawn, placer: LabelPlacer, onLabels: (
   let raf = 0, size = { w: 0, h: 0 }, single: Mode = get().mode === "both" ? "gl" : get().mode, panes = { svg: 0, gl: 0 };
   let svg: SVGSVGElement | null = null, svgParts = new Set<string>(), partsKey: string | null = null, labelsKey = "";
   let accent = inkColour(), blendNext = false, mixing: AnimationPlaybackControls | null = null;
+  // the part the 3D house is dimmed round and how far (0..1): it eases in on a pick and out on a clear, keeping the
+  // part it was dimmed round until it has faded back
+  let dimTo: string | null = null, dimSel: string | null = null, dimT = 0, dimming: AnimationPlaybackControls | null = null;
 
   // the 3D view, if this browser can make one
   let gl: { view: KView; house: KHouse; canvas: HTMLCanvasElement; spec: Spec | null; st: unknown; look: string } | null = null;
@@ -318,11 +324,28 @@ function mountStage(els: Els, get: () => Drawn, placer: LabelPlacer, onLabels: (
       mixing?.stop();
       mixing = null;
       house.update(spec!, st, blend ? { blend: true } : undefined);
-      if (blend) mixing = animate(0, 1, { duration: 0.2, ease: UI_EASE, onUpdate: (t) => { house.mix(t); request(); } });
+      if (blend) mixing = animate(0, 1, { ...STATE_EASE, onUpdate: (t) => { house.mix(t); request(); } });
       gl.spec = spec;
       gl.st = st;
     }
-    const look: Look = { explode: apart, sel, hover, isolate, accent }, key = JSON.stringify(look);
+    if (sel !== dimTo) {
+      dimTo = sel;
+      dimming?.stop();
+      dimming = null;
+      if (sel) dimSel = sel; // from one part to another: the dim stays, round the new part
+      const to = sel ? 1 : 0;
+      if (still()) {
+        dimT = to;
+        if (!sel) dimSel = null;
+      } else {
+        dimming = animate(dimT, to, {
+          ...DIM_EASE,
+          onUpdate: (v) => { dimT = v; request(); },
+          onComplete: () => { if (!dimTo) dimSel = null; request(); },
+        });
+      }
+    }
+    const look: Look = { explode: apart, sel: dimSel, dim: dimT, hover, isolate, accent }, key = JSON.stringify(look);
     if (key !== gl.look) {
       gl.house.set(look);
       gl.look = key;
@@ -461,6 +484,7 @@ function mountStage(els: Els, get: () => Drawn, placer: LabelPlacer, onLabels: (
     dispose() {
       cancelAnimationFrame(raf);
       mixing?.stop();
+      dimming?.stop();
       placer.dispose();
       offs.forEach((off) => off());
       ro.disconnect();

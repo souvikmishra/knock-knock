@@ -25,7 +25,7 @@ export interface KView {
   add(house: KHouse): KHouse;
   dispose(): void;
 }
-export interface Look { explode?: number; sel?: string | null; hover?: string | null; isolate?: boolean; accent?: string }
+export interface Look { explode?: number; sel?: string | null; /** 0..1: how far the parts other than sel are dimmed (1 by default) */ dim?: number; hover?: string | null; isolate?: boolean; accent?: string }
 export interface KHouse {
   update(spec: Spec, st: Record<string, unknown>, opts?: { blend?: boolean }): KHouse;
   mix(t: number): KHouse;

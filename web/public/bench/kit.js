@@ -1499,7 +1499,8 @@ const DK = (() => {
 //
 //   const view = KK3D.makeView(canvas);            view.place({ az, el, k, w, h, focus, at }); view.render();
 //   const house = KK3D.makeHouse(spec, state);      view.add(house); house.update(spec, state);
-//   house.set({ explode, fade, sel, hover, isolate, x });  house.door(theta, knock)
+//   house.set({ explode, fade, sel, dim, hover, isolate, x });  house.door(theta, knock)
+//     (with sel, the other parts fade to 0.18 opacity; dim 0..1 eases that, 1 by default)
 //   house.update(spec2, state2, { blend: true }); house.mix(t)   // t 0..1 eases the colours from what was shown to the new ones
 //
 // Coordinates: the kit's (x right, y toward the street, z up). A kit point (x, y, z) is at (x, z, y) in three.js.
@@ -1588,7 +1589,7 @@ const KK3D = (() => {
     }
     const materials = pieces.filter((p) => p.mesh && !p.text).map((p) => p.mesh.material);
     let blend = null; // { t } while a colour blend is pending (see update/mix)
-    let spec = null, st = {}, look = { explode: 0, fade: 1, sel: null, hover: null, isolate: false, accent: "#2f5fc4" };
+    let spec = null, st = {}, look = { explode: 0, fade: 1, sel: null, dim: 1, hover: null, isolate: false, accent: "#2f5fc4" };
     const shows = (v) => !v || v.split(";").every((cond) => {
       const get = (k) => (k.startsWith("@") ? st[k.slice(1)] : getp(spec, k));
       if (cond.includes(">=")) { const [k, n] = cond.split(">="); return (+get(k) || 0) >= +n; }
@@ -1629,7 +1630,7 @@ const KK3D = (() => {
         if (p.part !== "door") pos.addScaledVector(p.explode, look.explode);
         if (p.sign === "board") { p.o.scale.x = sw2 / 24; pos.x += 22 * (1 - sw2 / 24); } else if (p.sign === "left") pos.x -= dx; else if (p.sign === "right") pos.x += dx;
         p.o.position.copy(pos);
-        const dim = (look.sel && !look.isolate && p.part !== look.sel ? 0.18 : 1) * look.fade;
+        const dim = (look.sel && !look.isolate && p.part !== look.sel ? 1 - 0.82 * look.dim : 1) * look.fade;
         const hl = p.part === look.sel || (p.part === look.hover && look.hover !== look.sel);
         if (p.text) { paint(p); p.o.material.opacity = dim; continue; }
         const [c, emit] = colourOf(p.role), col = night && !emit ? c.clone().lerp(dark, 0.48) : c; // the kit's night: toward the night sky
@@ -1668,7 +1669,7 @@ const KK3D = (() => {
         look.fade = a;
         for (const p of pieces) {
           if (!p.o.visible) continue;
-          const dim = (look.sel && !look.isolate && p.part !== look.sel ? 0.18 : 1) * a;
+          const dim = (look.sel && !look.isolate && p.part !== look.sel ? 1 - 0.82 * look.dim : 1) * a;
           if (p.text) { p.o.material.opacity = dim; continue; }
           if (p.mesh) { p.mesh.material.uniforms.uOpacity.value = dim; p.mesh.material.depthWrite = dim > 0.98; }
           for (const ln of [p.edges, p.lines]) if (ln) { ln.material.opacity = dim; ln.visible = dim > 0.01; }

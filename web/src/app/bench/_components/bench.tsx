@@ -303,7 +303,8 @@ export function Bench() {
     copyButton.current?.focus();
   };
 
-  // Both <-> one view: the panes slide rather than swap
+  // Both <-> one view: the panes slide rather than swap. Ease-in-out: the slide rescales both views, the whole stage,
+  // and an ease-out did most of that in its first two frames.
   const splitReady = useRef(false), onAsset = on?.asset ?? null;
   useEffect(() => {
     if (!onAsset) return;
@@ -313,7 +314,7 @@ export function Bench() {
       split.jump(target);
       return;
     }
-    const a = animate(split, target, { duration: 0.45, ease: UI_EASE });
+    const a = animate(split, target, { duration: 0.5, ease: "easeInOut" });
     return () => a.stop();
   }, [onAsset, shown, reduceMotion, split]);
 
