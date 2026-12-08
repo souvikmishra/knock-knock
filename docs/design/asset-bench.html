@@ -1977,7 +1977,7 @@ const KK3D = (() => {
     const house = {
       root, pieces,
       update(s, state, opts) {
-        const from = opts?.blend ? pieces.map((p) => (p.tgt ? { c: p.mesh?.material.uniforms?.uColor.value.clone(), e: p.edges?.material.color.clone(), l: p.lines?.material.color.clone() } : null)) : null;
+        const from = opts?.blend ? pieces.map((p) => (p.tgt && p.o.visible ? { c: p.mesh?.material.uniforms?.uColor.value.clone(), e: p.edges?.material.color.clone(), l: p.lines?.material.color.clone() } : null)) : null;
         spec = s; st = { ...state }; blend = null;
         if (from) { pieces.forEach((p, i) => { p.from = from[i]; }); blend = { t: 0 }; } else for (const p of pieces) p.from = null;
         apply(); house.door(st.theta ?? 0, st.knock ?? 0); return house; },

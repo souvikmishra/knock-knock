@@ -15,11 +15,10 @@ export default defineConfig([
     "playwright-report/**",
     ".firebase/**",
     // legacy design scripts; only the bench export (and the film scripts) are linted, below
-    "docs/design/**",
-    "!docs/design/bench/",
-    "!docs/design/bench/export-web*.mjs",
-    "!docs/design/film/",
-    "!docs/design/film/**",
+    // (flat config can't re-include files under an ignored directory, so list the legacy subpaths instead)
+    "docs/design/{blender,door,looks,models,research,three}/**",
+    "docs/design/*.{js,mjs,cjs,html}",
+    "docs/design/bench/bench.mjs",
   ]),
   js.configs.recommended,
   ...tseslint.configs.recommended,
