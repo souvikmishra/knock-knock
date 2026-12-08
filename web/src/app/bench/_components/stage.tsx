@@ -37,6 +37,8 @@ export interface StageProps {
   onDrawn?(): void;
   /** The 3D view couldn't be made (no WebGL context): fall back to the drawing. */
   onGlFail?(): void;
+  /** The parts drawn on screen (the drawing's when it shows, else the model's), each time that set changes. */
+  onParts?(parts: Set<string> | null): void;
   ref?: Ref<StageHandle>;
 }
 type Drawn = Omit<StageProps, "ref">;
@@ -115,7 +117,7 @@ function mountStage(els: Els, get: () => Drawn): Engine {
   const { root, vSvg, vGl, pic, readout } = els;
   const caps = [...root.querySelectorAll<HTMLElement>("[data-cap]")];
   let raf = 0, size = { w: 0, h: 0 }, single: Mode = get().mode === "both" ? "gl" : get().mode, panes = { svg: 0, gl: 0 };
-  let svg: SVGSVGElement | null = null;
+  let svg: SVGSVGElement | null = null, svgParts = new Set<string>(), partsKey: string | null = null;
 
   // the 3D view, if this browser can make one
   let gl: { view: KView; house: KHouse; canvas: HTMLCanvasElement; spec: Spec | null; st: unknown; look: string } | null = null;
@@ -157,6 +159,12 @@ function mountStage(els: Els, get: () => Drawn): Engine {
     if (svgW > 0) drawSvg(P, svgW, H);
     else svg = null;
     if (panes.gl > 0) drawGl(P, vGl.clientWidth, H);
+    const shown = svg ? svgParts : gl && panes.gl > 0 ? gl.house.parts() : null;
+    const key = shown ? [...shown].sort().join("|") : "";
+    if (key !== partsKey) {
+      partsKey = key;
+      P.onParts?.(shown && new Set(shown));
+    }
 
     const az = P.az.get(), el = P.el.get(), zoom = P.zoom.get(), apart = P.apart.get();
     readout.textContent = `${Math.round(wrap360(az)) % 360}° round · ${Math.round(el)}° up · ${zoom.toFixed(1)}×` + (apart > 0 ? ` · apart ${Math.round(apart * 100)}%` : "");
@@ -177,9 +185,11 @@ function mountStage(els: Els, get: () => Drawn): Engine {
     if (!svg) return;
     svg.classList.toggle("has-sel", !!sel);
     svg.classList.toggle("isolate", isolate && !!sel);
+    svgParts = new Set();
     svg.querySelectorAll<SVGGElement>("[data-part]").forEach((g) => {
       g.classList.toggle("sel", g.dataset.part === sel);
       g.classList.toggle("hover", g.dataset.part === hover);
+      if (g.firstElementChild) svgParts.add(g.dataset.part!);
     });
     if (isolate && sel) fitTo(svg, sel, w, h);
   }

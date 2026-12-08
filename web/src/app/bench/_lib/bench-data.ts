@@ -46,9 +46,9 @@ export function makeAssets(DK: DoorKit): { HOUSES: HouseRow[]; ASSETS: Asset[]; 
 
 // what each part is and which parts of the spec change it
 const opts = (...p: (string | Opt)[]): Widget => ({ type: "opts", options: p.map((x) => (Array.isArray(x) ? x : ([x, x[0].toUpperCase() + x.slice(1)] as Opt))) });
-const sw = (set: string): Widget => ({ type: "swatch", set });
-const ROOF: Control = ["roofStyle", "Roof", opts(["parapet", "Flat (parapet)"], ["tiles", "Clay tiles"], ["slate", "Slate"])];
-const WALL: Control[] = [["wall.style", "Finish", opts("brick", "siding", "plaster")], ["wall.color", "Colour", sw("wall")]];
+export const sw = (set: string): Widget => ({ type: "swatch", set });
+export const ROOF: Control = ["roofStyle", "Roof", opts(["parapet", "Flat (parapet)"], ["tiles", "Clay tiles"], ["slate", "Slate"])];
+export const WALL: Control[] = [["wall.style", "Finish", opts("brick", "siding", "plaster")], ["wall.color", "Colour", sw("wall")]];
 export const PART: Record<string, [label: string, about: string, controls: Control[]]> = {
   plinth: ["Plinth", "The stone apron the house stands on. On the street it sits flush with the pavement.", []],
   hall: ["Hallway", "Seen through the doorway: the hall behind the door and its light.", [["glow", "Light", sw("glow")], ["rug", "Runner", sw("rug")]]],

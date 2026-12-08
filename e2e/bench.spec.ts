@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type {} from "../web/src/app/bench/_lib/film-api.js"; // window.__bench
+import type {} from "../web/src/app/bench/_lib/kit.js"; // window.__benchKitGlobals
 
 // The asset bench (/bench): a dev tool, checked on desktop Chromium only.
 test.skip(({ browserName }) => browserName !== "chromium", "the bench is checked on desktop Chromium");
@@ -56,4 +57,41 @@ test("falls back to the drawing without WebGL", async ({ page }) => {
   await expect(page.locator('[data-mode-toggle="gl"]')).toBeDisabled();
   await expect(page.locator('[data-mode-toggle="both"]')).toBeDisabled();
   await expect(page.getByText("3D needs WebGL")).toBeVisible();
+});
+
+const lists = (page: Page) => page.getByRole("navigation", { name: "Assets and parts" });
+const inspector = (page: Page) => page.getByRole("complementary", { name: "Inspector" });
+
+test("changing the wall colour updates the model and Copy changes", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openBench(page);
+  await lists(page).getByRole("button", { name: "Front wall", exact: true }).click();
+  const sage = inspector(page).getByRole("button", { name: "sage", exact: true });
+  await expect(sage).toHaveCount(1); // the whole-house fields have faded out
+  await sage.click();
+  expect(await page.evaluate(() => (window.__bench!.film.state.spec as { wall: { color: string } }).wall.color)).toBe("sage");
+  await page.getByRole("button", { name: "Copy changes" }).click();
+  await expect(page.getByRole("status")).toHaveText(/Copied/);
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain('wall.color: "terracotta" -> "sage"');
+});
+
+test("loads old saved tweaks", async ({ page }) => {
+  // the old bench saved the whole spec: build Riya's from the kit's porch template, as bench-data.ts does
+  await openBench(page);
+  const saved = await page.evaluate(() => {
+    const DK = window.__benchKitGlobals!.DK;
+    const riya = Object.assign(JSON.parse(JSON.stringify(DK.TEMPLATES.porch)), { roofStyle: "parapet" }, {
+      name: "Riya", wall: { style: "brick", color: "terracotta" }, leaf: { style: "panel4", color: "emerald" }, material: "oak", knocker: "none",
+      sign: { style: "board", color: "walnut" },
+    });
+    return JSON.stringify({ specs: { riya: { ...riya, leaf: { style: "glazed", color: "cobalt" }, zzz: 1 } }, st: {}, notes: {} });
+  });
+  await page.addInitScript((s) => {
+    localStorage.setItem("kk-bench-v1", s);
+    localStorage.removeItem("kk-bench-v1-open");
+  }, saved);
+  await openBench(page);
+  expect(await page.evaluate(() => (window.__bench!.film.state.spec as { leaf: { style: string } }).leaf.style)).toBe("glazed");
+  await expect(lists(page).getByRole("button", { name: /^Riya/ })).toContainText("edited");
 });
