@@ -246,7 +246,7 @@ const answers = async (url) => {
 };
 
 /** Start `next dev` for web on the url's port if nothing answers there. Returns a stop function. */
-async function ensureServer(url) {
+export async function ensureServer(url) {
   const u = new URL(url);
   if (!u.protocol.startsWith("http") || (await answers(url))) return () => {};
   const port = u.port || "80";

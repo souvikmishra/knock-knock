@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "bench:export": "node docs/design/bench/export-web.mjs",
+    "film": "node docs/design/film/film.mjs",
     "predev": "node scripts/require-java.mjs && npm run build -w functions",
     "dev": "concurrently -k -n emu,web \"firebase emulators:start --project demo-knock-knock\" \"NEXT_PUBLIC_FIREBASE_EMULATORS=1 npm run dev -w web\"",
     "check": "tsc --noEmit && eslint . && npm run check --workspaces --if-present",

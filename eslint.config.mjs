@@ -20,6 +20,7 @@ export default defineConfig([
     "docs/design/{blender,door,looks,models,research,three}/**",
     "docs/design/*.{js,mjs,cjs,html}",
     "docs/design/bench/bench.mjs",
+    "docs/design/film/out/**", // render output and scratch
   ]),
   js.configs.recommended,
   ...tseslint.configs.recommended,
