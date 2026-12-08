@@ -42,7 +42,7 @@ export function glide(t) {
  * "part:<name>" or "stage:center", resolved through rect() at capture time.
  *   { at, setup: [method, ...args] }   calls __bench.film[method](...args)
  *   { at, click: target }
- *   { at, drag: { from: target, by: [dx, dy] } | { from: target, to: target }, frames }
+ *   { at, drag: { from: target, by: [dx, dy], frames } | { from: target, to: target, frames } }
  *   { at, key: "e" }
  *   { at, move: target, frames }
  *

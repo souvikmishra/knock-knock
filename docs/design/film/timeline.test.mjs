@@ -123,6 +123,13 @@ describe("cameraAt", () => {
       expect(v.y1).toBeLessThanOrEqual(1080 + 1e-9);
     }
   });
+  it("interpolates zoom in log space", () => {
+    const k = [
+      { frame: 0, zoom: 1, cx: 960, cy: 540 },
+      { frame: 10, zoom: 4, cx: 960, cy: 540 },
+    ];
+    expect(cameraAt(k, 5).zoom).toBeCloseTo(2, 9); // sqrt(1 * 4), not the linear 2.5
+  });
   it("centres below zoom 1", () => {
     const c = cameraAt([{ frame: 0, zoom: 0.8, cx: 100, cy: 100 }], 0);
     expect(c.cx).toBe(960);
@@ -151,6 +158,17 @@ describe("cursorAt", () => {
     const d = ((c.x - 300) * dy + (c.y - 200) * -dx) / len;
     // the curve's midpoint sits at half the control offset: 0.5 * 0.12 * len
     expect(d).toBeCloseTo(0.06 * len, 6);
+  });
+  it("bends upward on screen for rightward travel", () => {
+    const line = [{ frame: 0, x: 0, y: 0 }, { frame: 10, x: 100, y: 0 }];
+    expect(cursorAt(line, 5).y).toBeLessThan(0);
+    expect(cursorAt(line, 5).y).toBeCloseTo(-6, 9);
+  });
+  it("flips down exactly at the press and release frames", () => {
+    expect(cursorAt(path, 39).down).toBe(false);
+    expect(cursorAt(path, 40).down).toBe(true);
+    expect(cursorAt(path, 69).down).toBe(true);
+    expect(cursorAt(path, 70).down).toBe(false);
   });
   it("down follows the segment's start point", () => {
     expect(cursorAt(path, 10).down).toBe(false);
