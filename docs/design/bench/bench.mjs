@@ -12,6 +12,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const DOOR = join(HERE, "..", "door");
 const safe = (v) => v.replace(/<\/(script|body|html)/gi, "<\\/$1");
 const read = (f) => readFileSync(join(DOOR, f), "utf8");
+// the Blender house (docs/design/blender/house.py -> docs/design/models/house.glb), embedded so the page opens as a file
+const HOUSE_GLB = readFileSync(join(HERE, "..", "models", "house.glb")).toString("base64");
 
 const html = `<!doctype html>
 <html lang="en">
@@ -23,6 +25,7 @@ const html = `<!doctype html>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <style>/* anatomy kit */${k.ISO_CSS}</style>
 <style>/* door kit */${read("door.css")}</style>
 <style>
@@ -69,6 +72,15 @@ button { cursor: pointer; }
 .stagewrap { position: relative; min-width: 0; min-height: 0; background: var(--stage); overflow: hidden; }
 .stage { position: absolute; inset: 0; touch-action: none; cursor: grab; }
 .stage.dragging { cursor: grabbing; }
+.stage .pic { position: absolute; inset: 0; }
+.stage .view { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; }
+.stage[data-mode="svg"] #v-gl, .stage[data-mode="gl"] #v-svg { display: none; }
+.stage[data-mode="both"] .view { width: 50%; }
+.stage[data-mode="both"] #v-gl { left: 50%; border-left: 1px solid var(--line); }
+.stage .cap { position: absolute; top: 40px; left: 16px; font-size: 12px; font-weight: 600; color: var(--text2); pointer-events: none; display: none; }
+.stage[data-mode="both"] .cap { display: block; }
+#v-gl canvas { display: block; width: 100%; height: 100%; }
+.glnote { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text2); pointer-events: none; text-align: center; padding: 24px; }
 .stage svg.kk-scene, .stage svg.kk-furniture { width: 100%; height: 100%; display: block; overflow: visible; }
 .stage [data-part] { cursor: pointer; transition: opacity 150ms ease; }
 .stage svg.has-sel [data-part]:not(.sel) { opacity: .18; }
@@ -125,6 +137,7 @@ textarea.text { min-height: 84px; resize: vertical; }
   <header class="top">
     <h1>Asset bench</h1><span class="sub">Knock Knock · drag to turn, take it apart, pick a part to tweak it</span>
     <span class="grow"></span>
+    <div class="seg" role="group" aria-label="How it's drawn"><button type="button" data-mode="svg">Drawing</button><button type="button" data-mode="gl">3D</button><button type="button" data-mode="both">Both</button></div>
     <div class="seg" role="group" aria-label="Time of day"><button type="button" data-time="day">Day</button><button type="button" data-time="night">Night</button></div>
     <div class="seg" role="group" aria-label="Door state"><button type="button" data-closed="0">Open</button><button type="button" data-closed="1">Closed</button></div>
     <button class="btn" type="button" id="reset-asset">Reset asset</button>
@@ -136,7 +149,10 @@ textarea.text { min-height: 84px; resize: vertical; }
     <div class="list" id="parts" aria-labelledby="parts-h"></div>
   </nav>
   <main class="stagewrap" aria-label="Model">
-    <div class="stage" id="stage" tabindex="0" aria-label="Model. Drag or use the arrow keys to turn it, plus and minus to zoom, E to take it apart, I to isolate the selected part."></div>
+    <div class="stage" id="stage" tabindex="0" data-mode="svg" aria-label="Model. Drag or use the arrow keys to turn it, plus and minus to zoom, E to take it apart, I to isolate the selected part.">
+      <div class="view" id="v-svg"><span class="cap">Drawing (SVG kit)</span><div class="pic"></div></div>
+      <div class="view" id="v-gl"><span class="cap">3D (Blender model)</span></div>
+    </div>
     <svg class="leaders" id="leaders" aria-hidden="true"></svg>
     <div class="labels" id="labels"></div>
     <div class="readout" id="readout"></div>
@@ -264,47 +280,63 @@ function open(id) {
   drawAssets(); drawViews(); syncTop(); draw(); drawParts(); drawInspector();
 }
 
-// ---- drawing ----
-let svg = null, raf = 0;
+// ---- drawing: the SVG kit, the Blender model in WebGL, or both side by side at the same camera ----
+let svg = null, raf = 0, mode = "gl";
+try { mode = localStorage.getItem(KEY + "-mode") || mode; } catch {}
+const has3d = () => asset.kind === "house"; // only the house is built in Blender so far
+const shownMode = () => (has3d() ? mode : "svg");
 const request = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
-function draw() {
-  const r = stage.getBoundingClientRect(), w = Math.max(200, Math.round(r.width)), h = Math.max(200, Math.round(r.height));
-  const q = (v) => Math.round(v * 2) / 2; // half-degree steps keep the kit's camera cache small
-  // taking it apart needs more room: pull back and look a little higher up
+const vSvg = $("v-svg"), vGl = $("v-gl"), pic = vSvg.querySelector(".pic");
+function camFor(w, h) {
   const f = FOCUS[asset.kind], focus = asset.kind === "house" ? [f[0], f[1], f[2] + 18 * apart] : f;
-  const over = { az: q(az), el: q(el), scale: (Math.min(w, h) / 330) * zoom * (1 - 0.36 * apart), size: [w, h], focus };
-  if (asset.kind === "furniture") stage.innerHTML = DK.furniture(asset.id, { night: ast.night, label: "Knock Lane" }, { ...over, labelled: true });
+  // taking it apart needs more room: pull back and look a little higher up
+  return { az: Math.round(az * 2) / 2, el: Math.round(el * 2) / 2, scale: (Math.min(w, h) / 330) * zoom * (1 - 0.36 * apart), size: [w, h], focus };
+}
+function draw() {
+  const m = shownMode(); stage.dataset.mode = m;
+  document.querySelectorAll("[data-mode]").forEach((b) => b.tagName === "BUTTON" && (b.setAttribute("aria-pressed", String(b.dataset.mode === mode)), (b.disabled = !has3d())));
+  if (m !== "gl") drawSvg(); else svg = null;
+  if (m !== "svg") GL.draw(); else GL.hide();
+  $("readout").textContent = \`\${Math.round(wrap360(az)) % 360}° round · \${Math.round(el)}° up · \${zoom.toFixed(1)}×\` + (apart > 0 ? \` · apart \${Math.round(apart * 100)}%\` : "") + (has3d() ? "" : " · 3D: houses only so far");
+  drawLabels(m === "svg" ? svgItems() : m === "gl" ? GL.items() : []);
+}
+function drawSvg() {
+  const r = vSvg.getBoundingClientRect(), w = Math.max(200, Math.round(r.width)), h = Math.max(200, Math.round(r.height)), over = camFor(w, h);
+  if (asset.kind === "furniture") pic.innerHTML = DK.furniture(asset.id, { night: ast.night, label: "Knock Lane" }, { ...over, labelled: true });
   else {
-    const offs = APART[asset.kind], e = apart, explode = {};
-    if (e > 0) for (const [p, o] of Object.entries(offs)) explode[p] = o.map((v) => v * e);
-    stage.innerHTML = DK.scene(aspec, { ...ast, explode: e > 0 ? explode : undefined }, asset.kind === "inside" ? "inside" : "porch", "bench", over);
+    const offs = APART[asset.kind], explode = {};
+    if (apart > 0) for (const [p, o] of Object.entries(offs)) explode[p] = o.map((v) => v * apart);
+    pic.innerHTML = DK.scene(aspec, { ...ast, explode: apart > 0 ? explode : undefined }, asset.kind === "inside" ? "inside" : "porch", "bench", over);
   }
-  svg = stage.firstElementChild;
+  svg = pic.firstElementChild;
   svg.classList.toggle("has-sel", !!sel); svg.classList.toggle("isolate", isolate && !!sel);
   svg.querySelectorAll("[data-part]").forEach((g) => { g.classList.toggle("sel", g.dataset.part === sel); g.classList.toggle("hover", g.dataset.part === hover); });
   if (isolate && sel) fitTo(sel);
-  $("readout").textContent = \`\${Math.round(wrap360(az)) % 360}° round · \${Math.round(el)}° up · \${zoom.toFixed(1)}×\` + (apart > 0 ? \` · apart \${Math.round(apart * 100)}%\` : "");
-  drawLabels();
 }
 // isolate: frame the selected part
 function fitTo(name) {
   const g = svg.querySelector(\`[data-part="\${CSS.escape(name)}"]\`); if (!g) return;
   const b = g.getBBox(); if (!b.width) return;
-  const r = stage.getBoundingClientRect(), pad = Math.max(b.width, b.height) * 0.35 + 12;
+  const r = vSvg.getBoundingClientRect(), pad = Math.max(b.width, b.height) * 0.35 + 12;
   const s = Math.max((b.width + pad * 2) / r.width, (b.height + pad * 2) / r.height), vw = r.width * s, vh = r.height * s;
   svg.setAttribute("viewBox", \`\${b.x + b.width / 2 - vw / 2} \${b.y + b.height / 2 - vh / 2} \${vw} \${vh}\`);
 }
-// labels with leader lines when the house is apart
-function drawLabels() {
-  labels.textContent = ""; leaders.innerHTML = "";
-  if (!svg || apart < 0.55 || isolate || asset.kind === "furniture") return;
-  const sr = stage.getBoundingClientRect(), cx = sr.width / 2;
-  const items = [];
+function svgItems() {
+  if (!svg) return [];
+  const sr = stage.getBoundingClientRect(), out = [];
   for (const g of svg.querySelectorAll("[data-part]")) {
     const name = g.dataset.part; if (!PART[name] || !g.firstElementChild) continue;
     const b = g.getBoundingClientRect(); if (b.width < 1 || b.height < 1) continue;
-    items.push({ name, x: b.left - sr.left + b.width / 2, y: b.top - sr.top + b.height / 2, side: b.left - sr.left + b.width / 2 < cx ? "l" : "r" });
+    out.push({ name, x: b.left - sr.left + b.width / 2, y: b.top - sr.top + b.height / 2 });
   }
+  return out;
+}
+// labels with leader lines when the house is apart
+function drawLabels(items) {
+  labels.textContent = ""; leaders.innerHTML = "";
+  if (apart < 0.55 || isolate || asset.kind === "furniture" || !items.length) return;
+  const sr = stage.getBoundingClientRect(), cx = sr.width / 2;
+  items.forEach((i) => (i.side = i.x < cx ? "l" : "r"));
   const placed = [];
   for (const side of ["l", "r"]) {
     const col = items.filter((i) => i.side === side).sort((a, b) => a.y - b.y);
@@ -331,6 +363,170 @@ function drawLabels() {
   leaders.innerHTML = paths;
 }
 
+// ---- the Blender house in WebGL (three.js) ----
+// The model is the same house in the kit's measurements; a kit point (x, y, z) is at (x, z, y) in the model. Colours
+// come from the spec at runtime; the shading copies the kit's: lighter tops, and sides in four tones lit from the
+// camera's left; edges and line art in a mix of the colour and ink.
+const GL = (() => {
+  let THREE, renderer, scene, camera, model, pieces = [], partBoxes = null, ready = null, failed = false, note = null;
+  const K = (v) => [v[0], v[2], v[1]];
+  const SRC = "${HOUSE_GLB}";
+  // colours that don't come from the spec (the same as docs/design/blender/house.py)
+  const FIXED = { hall: "#d8cfc0", deck: "#6f6a64", cornice: "#f1ece1", chimney: "#a35f46", chimneypot: "#b07357", skylight: "#e9e4d8", planter: "#b06a46",
+    leaf: "#5aa552", windowbox: "#7a5a43", postbox: "#8d2f27", slot: "#1d1a17", cat: "#3a3330", pot: "#9c6a4e", plant: "#4e9a47", paper: "#f6f1e6", tag: "#f4efe4" };
+  const hex = (h) => new THREE.Color().setStyle(h);
+  const mix = (a, b, k) => a.clone().lerp(b, k);
+  const NIGHT = "#0d1226", INK_D = "#1d1a17", INK_N = "#efe5d3", GLASS_DAY = "#e8eef0", GLASS_CLOSED = "#2a2e3a";
+  const TONE = { faint: 0.14, lo: 0.25, mid: 0.44, edge: 0.58 };
+  const VERT = \`varying vec3 vN; void main(){ vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }\`;
+  const FRAG = \`uniform vec3 uColor; uniform vec3 uL; uniform float uFlat; uniform float uEmit; uniform float uOpacity; varying vec3 vN;
+    void main(){
+      vec3 n = normalize(vN); vec3 c;
+      if (uEmit > 0.5) c = n.y > 0.5 ? mix(uColor, vec3(1.0), 0.4) : uColor;
+      else if (uFlat < 0.5) { float lit = clamp((dot(n, normalize(uL + vec3(0.0, 0.9, 0.0))) + 1.0) / 2.0, 0.0, 1.0); c = mix(mix(uColor, vec3(0.0), 0.26), mix(uColor, vec3(1.0), 0.12), lit); }
+      else if (n.y > 0.5) c = mix(uColor, vec3(1.0), 0.17);
+      else if (n.y < -0.5) c = mix(uColor, vec3(0.0), 0.26);
+      else { vec2 h = normalize(n.xz + 1e-5); float lit = (dot(h, uL.xz) + 1.0) / 2.0; float b = clamp(floor(lit * 4.0), 0.0, 3.0);
+        float k = b < 0.5 ? 0.26 : b < 1.5 ? 0.18 : b < 2.5 ? 0.11 : 0.05; c = mix(uColor, vec3(0.0), k); }
+      gl_FragColor = vec4(c, uOpacity);
+    }\`;
+  async function init() {
+    const T3 = await import("three"), { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+    THREE = T3; THREE.ColorManagement.enabled = false; // colours are the kit's sRGB values, drawn as they are
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio)); vGl.append(renderer.domElement);
+    scene = new THREE.Scene(); camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 4000);
+    const bin = Uint8Array.from(atob(SRC), (ch) => ch.charCodeAt(0)).buffer;
+    const gltf = await new GLTFLoader().parseAsync(bin, "");
+    model = gltf.scene; scene.add(model);
+    const lineMat = () => new THREE.LineBasicMaterial({ transparent: true });
+    model.traverse((o) => {
+      const u = o.userData; if (!u.part) return;
+      const p = { o, part: u.part, role: u.role, variant: u.variant ?? "", explode: K(u.explode ?? [0, 0, 0]), sign: u.sign, tone: u.tone ?? "edge", base: o.position.clone() };
+      if (o.isMesh) {
+        if (u.text) {
+          const cv = document.createElement("canvas"); cv.width = 512; cv.height = 128;
+          p.text = { kind: u.text, canvas: cv, tex: new THREE.CanvasTexture(cv), last: "" };
+          p.text.tex.flipY = false; // glTF texture coordinates run top to bottom
+          o.material = new THREE.MeshBasicMaterial({ map: p.text.tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+          o.renderOrder = 2;
+        } else {
+          o.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uColor: { value: new THREE.Color() }, uL: { value: new THREE.Vector3() },
+            uFlat: { value: u.smooth ? 0 : 1 }, uEmit: { value: 0 }, uOpacity: { value: 1 } }, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+          p.edges = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 40), lineMat()); o.add(p.edges);
+          if (u.smooth) p.edges.visible = false; // round things get an outline from their silhouette, not facets
+        }
+        p.mesh = o;
+      }
+      if (u.lines) {
+        const a = u.lines, pos = new Float32Array(a.length);
+        for (let i = 0; i < a.length; i += 3) { pos[i] = a[i]; pos[i + 1] = a[i + 2]; pos[i + 2] = a[i + 1]; }
+        const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        p.lines = new THREE.LineSegments(g, lineMat()); o.add(p.lines);
+      }
+      pieces.push(p);
+    });
+  }
+  const getp2 = (path) => (path.startsWith("@") ? ast[path.slice(1)] : getp(aspec, path));
+  function shows(v) {
+    if (!v) return true;
+    return v.split(";").every((cond) => {
+      if (cond.includes(">=")) { const [k2, n] = cond.split(">="); return (+getp2(k2) || 0) >= +n; }
+      const [k2, vals] = cond.split("="); let cur = k2 === "@catnight" ? aspec.prop === "cat" && !!ast.night : getp2(k2);
+      if (k2 === "details.pots") cur = (cur ?? 0) >= 2 ? 2 : cur ?? 0; // the kit draws pots from two
+      return vals.split("|").includes(String(cur ?? false));
+    });
+  }
+  function colourOf(role) {
+    const s = aspec, n = !!ast.night, sw = (set, key) => SW[set][key] ?? key;
+    const spec = { wall: sw("wall", s.wall.color), door: sw("door", s.leaf.color), frame: sw("frame", s.frame.color), stone: sw("stone", s.porch.color),
+      plinth: SW.stone.grey, sign: sw("sign", s.sign.color), finish: sw("finish", s.finish), mat: sw("mat", s.mat), rug: sw("rug", s.rug) }[role];
+    if (role === "glow") return { c: hex(n ? sw("glow", s.glow) : GLASS_DAY), emit: n };
+    if (role === "glass") return { c: hex(n ? (ast.closed ? GLASS_CLOSED : sw("glow", s.glow)) : GLASS_DAY), emit: n && !ast.closed };
+    return { c: hex(spec ?? FIXED[role] ?? "#cccccc"), emit: false };
+  }
+  function signWidth() { return Math.max(24, (aspec.name || "Home").slice(0, 10).length * 4.3 + 12); }
+  function paintText(p) {
+    const style = aspec.sign.style, words = p.text.kind === "tag" ? ast.backAt ?? "Back soon" : (aspec.name || "Home").slice(0, 10);
+    const ink = style === "painted" ? SW.sign[aspec.sign.color] ?? aspec.sign.color : SW.sign[aspec.sign.color] ?? "#333";
+    const lum = (h) => { const c = hex(h); return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b; };
+    const colour = p.text.kind === "tag" ? "#2b2a29" : style === "painted" ? ink : lum(ink) > 0.59 ? "#1d1a17" : "#f4efe4";
+    const key = words + colour + style; if (key === p.text.last) return; p.text.last = key;
+    const cv = p.text.canvas, x = cv.getContext("2d"); x.clearRect(0, 0, cv.width, cv.height);
+    x.fillStyle = colour; x.textAlign = "center"; x.textBaseline = "middle";
+    x.font = \`600 \${p.text.kind === "tag" ? 64 : style === "painted" ? 84 : 76}px Inter, system-ui, sans-serif\`;
+    x.fillText(words, cv.width / 2, cv.height / 2 + 4); p.text.tex.needsUpdate = true;
+  }
+  function draw() {
+    if (failed) return;
+    if (!ready) { ready = init().then(() => request()).catch((e) => { failed = true; showNote("The 3D view needs the internet the first time (it loads three.js). " + e.message); }); return; }
+    if (!model) return;
+    vGl.style.visibility = "";
+    const r = vGl.getBoundingClientRect(), w = Math.max(200, Math.round(r.width)), h = Math.max(200, Math.round(r.height));
+    renderer.setSize(w, h, false);
+    const cam = camFor(w, h), A = (cam.az * Math.PI) / 180, E = (cam.el * Math.PI) / 180, night = !!ast.night;
+    const ink = hex(night ? INK_N : INK_D), dark = hex(NIGHT), accent = hex(getComputedStyle(document.documentElement).getPropertyValue("--sel").trim() || "#2f5fc4");
+    const L = new THREE.Vector3(-Math.sin(A), 0, Math.cos(A)); // the kit's light, kit (-sin a, cos a, 0)
+    const sw2 = signWidth(), dx = (sw2 - 24) / 2;
+    for (const p of pieces) {
+      const on = shows(p.variant) && (!isolate || !sel || p.part === sel);
+      p.o.visible = on; if (!on) continue;
+      // taken apart, and the sign stretched to the name
+      const pos = p.base.clone().addScaledVector(new THREE.Vector3(...p.explode), apart);
+      if (p.sign === "board") { p.o.scale.x = sw2 / 24; pos.x += 22 * (1 - sw2 / 24); } else if (p.sign === "left") pos.x -= dx; else if (p.sign === "right") pos.x += dx;
+      p.o.position.copy(pos);
+      const dim = sel && !isolate && p.part !== sel ? 0.18 : 1, hl = p.part === sel || (p.part === hover && hover !== sel);
+      if (p.text) { paintText(p); p.o.material.opacity = dim; continue; }
+      const { c, emit } = colourOf(p.role);
+      const col = night && !emit ? mix(c, dark, 0.48) : c; // the kit's night: every colour mixed toward the night sky
+      if (p.mesh) {
+        const u = p.mesh.material.uniforms; u.uColor.value.copy(col); u.uL.value.copy(L); u.uEmit.value = emit ? 1 : 0; u.uOpacity.value = dim;
+        p.mesh.material.transparent = dim < 1; p.mesh.material.depthWrite = dim === 1;
+      }
+      for (const ln of [p.edges, p.lines]) if (ln) { ln.material.color.copy(hl ? accent : mix(col, ink, TONE[p.lines === ln ? p.tone : "edge"] ?? 0.44)); ln.material.opacity = dim; }
+    }
+    // the camera: orthographic, at the kit's angle and scale
+    let focus = new THREE.Vector3(...K(cam.focus)), k = cam.scale * Math.sqrt(1.6);
+    if (isolate && sel) {
+      const b = new THREE.Box3(); for (const p of pieces) if (p.part === sel && p.o.visible && p.mesh) b.expandByObject(p.o);
+      if (!b.isEmpty()) { b.getCenter(focus); const s = b.getSize(new THREE.Vector3()).length(); k = (Math.min(w, h) * 0.6) / Math.max(1, s); }
+    }
+    const V = new THREE.Vector3(Math.cos(A) * Math.cos(E), Math.sin(E), Math.sin(A) * Math.cos(E));
+    camera.left = -w / 2 / k; camera.right = w / 2 / k; camera.top = h / 2 / k; camera.bottom = -h / 2 / k; camera.updateProjectionMatrix();
+    camera.position.copy(focus).addScaledVector(V, 1500); camera.up.set(0, 1, 0); camera.lookAt(focus);
+    partBoxes = null;
+    renderer.render(scene, camera);
+  }
+  function showNote(msg) { if (!note) { note = document.createElement("div"); note.className = "glnote"; vGl.append(note); } note.textContent = msg; }
+  function hide() { vGl.style.visibility = "hidden"; }
+  // where each part is on screen, for labels
+  function items() {
+    if (!model) return [];
+    const sr = stage.getBoundingClientRect(), vr = vGl.getBoundingClientRect(), boxes = new Map();
+    for (const p of pieces) if (p.o.visible && p.mesh) { const b = boxes.get(p.part) ?? new THREE.Box3(); b.expandByObject(p.o); boxes.set(p.part, b); }
+    const out = [];
+    for (const [name, b] of boxes) {
+      if (!PART[name]) continue;
+      const c = b.getCenter(new THREE.Vector3()).project(camera);
+      out.push({ name, x: vr.left - sr.left + (c.x + 1) / 2 * vr.width, y: vr.top - sr.top + (1 - c.y) / 2 * vr.height });
+    }
+    return out;
+  }
+  // the part under the pointer
+  const ray = () => new THREE.Raycaster();
+  function pick(clientX, clientY) {
+    if (!model) return null;
+    const r = vGl.getBoundingClientRect(), v = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+    const rc = ray(); rc.setFromCamera(v, camera);
+    const hit = rc.intersectObjects(pieces.filter((p) => p.mesh && p.o.visible && !p.text).map((p) => p.o), false)[0];
+    return hit?.object.userData.part ?? null;
+  }
+  const visibleParts = () => (model ? new Set(pieces.filter((p) => p.o.visible && (p.mesh || p.lines)).map((p) => p.part)) : null);
+  const debug = () => pieces.filter((p) => p.text).map((p) => ({ kind: p.text.kind, v: p.variant, visible: p.o.visible, last: p.text.last, pos: p.o.position.toArray(), scale: p.o.scale.toArray(),
+    side: p.o.material.side, uv: !!p.o.geometry.attributes.uv, nrm: Array.from(p.o.geometry.attributes.normal.array.slice(0, 3)) }));
+  return { draw, hide, items, pick, visibleParts, debug };
+})();
+
 // ---- lists ----
 function drawAssets() {
   const groups = [...new Set(ASSETS.map((a) => a.group))];
@@ -347,7 +543,7 @@ function partsHere() {
   return DK.OUTSIDE_PARTS.filter((p) => PART[p] && (flat ? p !== "roof" : !["side wall", "left wall", "back wall", "roof deck", "back parapet", "left parapet", "right parapet", "skylight", "roof planters", "parapet", "cornice"].includes(p)));
 }
 function drawParts() {
-  const list = partsHere(), shown = new Set([...(svg?.querySelectorAll("[data-part]") ?? [])].filter((g) => g.firstElementChild).map((g) => g.dataset.part));
+  const list = partsHere(), shown = svg ? new Set([...svg.querySelectorAll("[data-part]")].filter((g) => g.firstElementChild).map((g) => g.dataset.part)) : GL.visibleParts() ?? new Set(list);
   $("parts-h").hidden = !list.length;
   $("parts").innerHTML = list.map((p) => \`<button class="item\${shown.has(p) ? "" : " off"}" type="button" data-part="\${p}" aria-current="\${p === sel}">\${label(p)}\${saved.notes[asset.id]?.[p] ? '<span class="noted" aria-hidden="true"></span><span class="vh"> (has a note)</span>' : ""}\${shown.has(p) ? "" : '<span class="meta">off</span>'}</button>\`).join("");
 }
@@ -436,9 +632,11 @@ function setApart(target) {
 
 // ---- input ----
 let drag = null;
-stage.addEventListener("pointerdown", (e) => { stage.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, az, el, moved: 0, part: e.target.closest("[data-part]")?.dataset.part }; });
+const partAt = (e) => e.target.closest?.("[data-part]")?.dataset.part ?? (vGl.contains(e.target) ? GL.pick(e.clientX, e.clientY) : null);
+const setHover = (p) => { if (p === hover) return; hover = p; svg?.querySelectorAll("[data-part]").forEach((g) => g.classList.toggle("hover", g.dataset.part === hover)); if (shownMode() !== "svg") request(); };
+stage.addEventListener("pointerdown", (e) => { stage.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, az, el, moved: 0, part: partAt(e) }; });
 stage.addEventListener("pointermove", (e) => {
-  if (!drag) { const p = e.target.closest?.("[data-part]")?.dataset.part ?? null; if (p !== hover) { hover = p; svg?.querySelectorAll("[data-part]").forEach((g) => g.classList.toggle("hover", g.dataset.part === hover)); } return; }
+  if (!drag) { if (asset.kind !== "furniture") setHover(partAt(e)); return; }
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
   if (drag.moved < 4) return;
   stage.classList.add("dragging");
@@ -463,7 +661,8 @@ const keys = (e) => {
 document.addEventListener("keydown", keys);
 labels.addEventListener("click", (e) => { const b = e.target.closest("[data-part]"); if (b) select(b.dataset.part); });
 $("parts").addEventListener("click", (e) => { const b = e.target.closest("[data-part]"); if (b) select(b.dataset.part); });
-$("parts").addEventListener("pointerover", (e) => { const p = e.target.closest("[data-part]")?.dataset.part ?? null; if (p !== hover) { hover = p; svg?.querySelectorAll("[data-part]").forEach((g) => g.classList.toggle("hover", g.dataset.part === hover)); } });
+$("parts").addEventListener("pointerover", (e) => setHover(e.target.closest("[data-part]")?.dataset.part ?? null));
+document.querySelectorAll("button[data-mode]").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; try { localStorage.setItem(KEY + "-mode", mode); } catch {} draw(); drawParts(); }));
 $("assets").addEventListener("click", (e) => { const b = e.target.closest("[data-asset]"); if (b) open(b.dataset.asset); });
 $("views").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; az = +b.dataset.az; el = +b.dataset.el; syncViews(); draw(); });
 $("explode").addEventListener("input", (e) => { cancelAnimationFrame(apartAnim); apart = e.target.value / 100; request(); });
@@ -513,7 +712,7 @@ function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add
 
 let first = "riya"; try { first = localStorage.getItem(KEY + "-open") || first; } catch {}
 open(byId[first] ? first : "riya");
-window.__bench = { open, select, setApart, changesText, get state() { return { asset: asset.id, az, el, zoom, apart, sel, isolate }; }, set view(v) { ({ az, el } = v); syncViews(); draw(); } };
+window.__bench = { gl: () => GL.debug(), open, select, setApart, changesText, get state() { return { asset: asset.id, az, el, zoom, apart, sel, isolate }; }, set view(v) { ({ az, el } = v); syncViews(); draw(); } };
 })();
 </script>
 </body>
