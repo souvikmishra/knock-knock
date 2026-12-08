@@ -10,7 +10,7 @@
 // v10: docs/design/step-2-looks-v10.html (round 5.4, built from template-v10.html + door-kit-v10.js + door-v10.css)
 // v11: docs/design/step-2-looks-v11.html (round 5.5, built from template-v11.html + door-kit-v11.js + door-v11.css)
 // v12: docs/design/step-2-looks-v12.html (round 5.6, built from template-v12.html + door-kit-v12.js + door-v12.css)
-// v13: docs/design/step-2-looks-v13.html (round 5.7, built from template-v13.html + door-kit.js + door.css)
+// v13: docs/design/step-2-looks-v13.html (round 5.7, built from template-v13.html + door-kit-v13.js + door-v13.css)
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -95,7 +95,7 @@ const v12 = render(
 );
 const v13 = render(
   "template-v13.html",
-  { __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door("door.css"), __KIT__: kitScript(), __DOORKIT__: door("door-kit.js") },
+  { __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door("door-v13.css"), __KIT__: kitScript(), __DOORKIT__: door("door-kit-v13.js") },
   ["__KIT__", "__DOORKIT__"],
 );
 writeFileSync(join(HERE, "..", "step-2-looks-v6.html"), v6);

@@ -31,14 +31,28 @@ const DK = (() => {
     inside: { az: 242, el: 16, size: [300, 380], pad: 6,
       fit: () => [...boxCorners({ x: WALL_L, y: -66, w: WALL_R - WALL_L, d: 52 }, Z0 - 2, Z0), ...boxCorners({ x: WALL_L, y: -T - 2, w: WALL_R - WALL_L, d: T + 2 }, 0, WALL_TOP + 2)] },
   };
-  const camCache = {};
+  let camCache = {}, camCount = 0;
+  // over: { az, el } turns a named camera (refitted to its frame). With { scale, size, focus } as well it's a fixed
+  // camera: the same scale at every angle, with the world point `focus` at the centre of `size` (for orbiting a model).
   function camera(name, over) {
     const def = CAMS[name];
     const az = over?.az ?? def.az, el = over?.el ?? def.el;
-    const key = `${name}:${az.toFixed(2)}:${el.toFixed(2)}`;
+    const key = `${name}:${az.toFixed(2)}:${el.toFixed(2)}` + (over?.scale ? `:${over.scale}:${over.size}:${over.focus}` : "");
     if (camCache[key]) return camCache[key];
-    const P = fitProjection(def.fit(), def.size[0], def.size[1], { pad: def.pad, azimuth: az, elevation: el });
-    const c = { name, P, size: def.size, KR: cameraOf(P).k, vd: [Math.cos(az * R), Math.sin(az * R)] };
+    if (++camCount > 600) { camCache = {}; camCount = 1; } // dragging a camera round makes many angles: don't keep them all
+    let P, size = def.size;
+    if (over?.scale) {
+      size = over.size; const f = iso(over.focus, { origin: [0, 0], scale: over.scale, azimuth: az, elevation: el });
+      P = { origin: [size[0] / 2 - f[0], size[1] / 2 - f[1]], scale: over.scale, azimuth: az, elevation: el };
+    } else P = fitProjection(def.fit(), def.size[0], def.size[1], { pad: def.pad, azimuth: az, elevation: el });
+    const c = build(name, P, size, az);
+    camCache[key] = c;
+    return c;
+  }
+  // a camera made from a projection; shifted() makes the same camera with the world moved by an offset (an exploded part
+  // keeps its exact drawing and moves through the world)
+  function build(name, P, size, az) {
+    const c = { name, P, size, KR: cameraOf(P).k, vd: [Math.cos(az * R), Math.sin(az * R)], az };
     c.at = (p) => iso(p, P);
     c.seg = (a, b) => segment(a, b, P);
     c.poly = (pts) => pathOf(pts.map(c.at), true);
@@ -54,8 +68,11 @@ const DK = (() => {
       return `<text class="iso-face-text kk-text ${cls}" data-tone="${tone}" transform="${m}" font-size="${size}" text-anchor="middle">${String(str).replace(/[<&>"]/g, "")}</text>`;
     };
     c.facing = (n) => n[0] * c.vd[0] + n[1] * c.vd[1] > 0;
-    camCache[key] = c;
     return c;
+  }
+  function shifted(c, off) {
+    const a = iso([0, 0, 0], c.P), b = iso(off, c.P);
+    return build(c.name, { ...c.P, origin: [c.P.origin[0] + b[0] - a[0], c.P.origin[1] + b[1] - a[1]] }, c.size, c.az);
   }
 
   // ---------- swatches and templates ----------
@@ -162,31 +179,32 @@ const DK = (() => {
   //            with lit tops, shaded fronts and a stepped gable end; tile joints run edge to edge on each course
   //   slate  - the same idea in thinner, more numerous grey courses with a lead ridge
   //   parapet- no pitch: the facade rises into a parapet with a cornice band and coping (a townhouse roof)
-  function roof(c, spec, { wide = false } = {}) {
+  function roof(c0, spec, { wide = false } = {}, part = (name, fn) => fn(c0)) {
     const style = spec.roofStyle ?? "tiles";
+    const c = c0;
     const L = wide ? -72 : WALL_L - 4, R = wide ? 128 : WALL_R + 4;
     if (style === "parapet") {
       const out = [], D = 46, wallc = pick("wall", spec.wall.color), deep = !wide; // one house for every camera: the street sees the same deck and chimney, just from straight on
       if (deep) {
         // the house has depth: its side wall runs back, and a roof deck sits behind the parapet
-        out.push(tint(wallc, c.slab({ x: WALL_R - 4, y: -T - D, w: 4, d: D }, 0, WALL_TOP + 16, { tone: "hi" }, 1)));
-        out.push(tint("#6f6a64", c.slab({ x: WALL_L, y: -T - D, w: WALL_R - WALL_L - 4, d: D }, WALL_TOP - 1, 1, { tone: "mid", crease: "none" }, 1)));
-        out.push(tint(wallc, c.slab({ x: WALL_L, y: -T - D, w: WALL_R - WALL_L, d: 4 }, WALL_TOP, 16, { tone: "hi" }, 1) +
-          c.slab({ x: WALL_L, y: -T - D, w: 4, d: D + T }, WALL_TOP, 16, { tone: "hi" }, 1)));
+        out.push(part("side wall", (c) => tint(wallc, c.slab({ x: WALL_R - 4, y: -T - D, w: 4, d: D }, 0, WALL_TOP + 16, { tone: "hi" }, 1))));
+        out.push(part("roof deck", (c) => tint("#6f6a64", c.slab({ x: WALL_L, y: -T - D, w: WALL_R - WALL_L - 4, d: D }, WALL_TOP - 1, 1, { tone: "mid", crease: "none" }, 1))));
+        out.push(part("back parapets", (c) => tint(wallc, c.slab({ x: WALL_L, y: -T - D, w: WALL_R - WALL_L, d: 4 }, WALL_TOP, 16, { tone: "hi" }, 1) +
+          c.slab({ x: WALL_L, y: -T - D, w: 4, d: D + T }, WALL_TOP, 16, { tone: "hi" }, 1))));
         // on the roof: a chimney stack, a skylight, two planters
-        out.push(tint("#a35f46", c.slab({ x: WALL_R - 26, y: -T - 30, w: 12, d: 9 }, WALL_TOP, 30, { tone: "hi" }, 1, 0.4) + c.slab({ x: WALL_R - 26.8, y: -T - 30.8, w: 13.6, d: 10.6 }, WALL_TOP + 30, 1.8, { tone: "hi" }, 1, 0.4)));
-        out.push(tint("#b07357", c.cyl(WALL_R - 22.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 4.2, { tone: "mid" }, 10) + c.cyl(WALL_R - 17.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 3.4, { tone: "mid" }, 10)));
-        out.push(tint("#e9e4d8", c.slab({ x: 6, y: -T - 32, w: 22, d: 14 }, WALL_TOP, 5, { tone: "hi" }, 1, 0.4)) + `<g class="kk-glass">${c.slab({ x: 8, y: -T - 30, w: 18, d: 10 }, WALL_TOP + 5, 1.4, { tone: "mid", crease: "none" }, 1)}</g>`);
-        for (const [px, py] of [[-14, -T - 12], [40, -T - 38]]) out.push(`<g class="kk-plant">${tint("#b06a46", c.slab({ x: px, y: py, w: 12, d: 6 }, WALL_TOP, 6, { tone: "mid" }, 1, 0.3))}${tint("#5aa552", c.ball([px + 3, py + 3, WALL_TOP + 9], 3.4) + c.ball([px + 8, py + 3, WALL_TOP + 10], 3.8))}</g>`);
+        out.push(part("chimney", (c) => tint("#a35f46", c.slab({ x: WALL_R - 26, y: -T - 30, w: 12, d: 9 }, WALL_TOP, 30, { tone: "hi" }, 1, 0.4) + c.slab({ x: WALL_R - 26.8, y: -T - 30.8, w: 13.6, d: 10.6 }, WALL_TOP + 30, 1.8, { tone: "hi" }, 1, 0.4)) +
+          tint("#b07357", c.cyl(WALL_R - 22.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 4.2, { tone: "mid" }, 10) + c.cyl(WALL_R - 17.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 3.4, { tone: "mid" }, 10))));
+        out.push(part("skylight", (c) => tint("#e9e4d8", c.slab({ x: 6, y: -T - 32, w: 22, d: 14 }, WALL_TOP, 5, { tone: "hi" }, 1, 0.4)) + `<g class="kk-glass">${c.slab({ x: 8, y: -T - 30, w: 18, d: 10 }, WALL_TOP + 5, 1.4, { tone: "mid", crease: "none" }, 1)}</g>`));
+        out.push(part("roof planters", (c) => [[-14, -T - 12], [40, -T - 38]].map(([px, py]) => `<g class="kk-plant">${tint("#b06a46", c.slab({ x: px, y: py, w: 12, d: 6 }, WALL_TOP, 6, { tone: "mid" }, 1, 0.3))}${tint("#5aa552", c.ball([px + 3, py + 3, WALL_TOP + 9], 3.4) + c.ball([px + 8, py + 3, WALL_TOP + 10], 3.8))}</g>`).join("")));
       }
       // the front: a thin parapet over a cornice band, and its coping
-      out.push(tint(wallc, c.slab({ x: L + 4, y: -5, w: R - L - 8, d: 5 }, WALL_TOP, 16, { tone: "hi" }, 1)));
-      out.push(tint("#f1ece1", c.slab({ x: L + 2, y: -T - 1, w: R - L - 4, d: T + 4.6, r: 0.6 }, WALL_TOP - 3, 4.4, { tone: "hi" }, 2, 0.6) +
+      out.push(part("parapet", (c) => tint(wallc, c.slab({ x: L + 4, y: -5, w: R - L - 8, d: 5 }, WALL_TOP, 16, { tone: "hi" }, 1))));
+      out.push(part("cornice", (c) => tint("#f1ece1", c.slab({ x: L + 2, y: -T - 1, w: R - L - 4, d: T + 4.6, r: 0.6 }, WALL_TOP - 3, 4.4, { tone: "hi" }, 2, 0.6) +
         c.slab({ x: L + 2.6, y: -T + 3, w: R - L - 5.2, d: T - 0.6, r: 0.4 }, WALL_TOP - 5.2, 2.2, { tone: "hi" }, 2, 0.4) +
-        c.slab({ x: L + 3, y: -6, w: R - L - 6, d: 7.6, r: 0.6 }, WALL_TOP + 16, 2.6, { tone: "hi" }, 2, 0.6)));
+        c.slab({ x: L + 3, y: -6, w: R - L - 6, d: 7.6, r: 0.6 }, WALL_TOP + 16, 2.6, { tone: "hi" }, 2, 0.6))));
       if (!deep) {
         const cx = wide ? W + 26 : WALL_R - 18;
-        out.push(tint("#a35f46", c.slab({ x: cx, y: -T / 2 - 4, w: 9, d: 8 }, WALL_TOP + 10, 24, { tone: "hi" }, 1, 0.4) + c.slab({ x: cx - 0.8, y: -T / 2 - 4.8, w: 10.6, d: 9.6 }, WALL_TOP + 34, 1.6, { tone: "hi" }, 1, 0.4)));
+        out.push(part("chimney", (c) => tint("#a35f46", c.slab({ x: cx, y: -T / 2 - 4, w: 9, d: 8 }, WALL_TOP + 10, 24, { tone: "hi" }, 1, 0.4) + c.slab({ x: cx - 0.8, y: -T / 2 - 4.8, w: 10.6, d: 9.6 }, WALL_TOP + 34, 1.6, { tone: "hi" }, 1, 0.4))));
       }
       return `<g class="kk-roofg">${out.join("")}</g>`;
     }
@@ -213,7 +231,7 @@ const DK = (() => {
     const stack = tint("#8a5a46", c.slab({ x: cx, y: yR - 4, w: 9, d: 8 }, zE + H - 2, 18, { tone: "hi" }, 1, 0.4) + c.slab({ x: cx - 0.8, y: yR - 4.8, w: 10.6, d: 9.6 }, zE + H + 16, 1.6, { tone: "hi" }, 1, 0.4)) +
       tint("#9c6a4e", c.cyl(cx + 2.6, yR, 1.3, zE + H + 17.6, 4.2, { tone: "mid" }, 10) + c.cyl(cx + 6.4, yR, 1.3, zE + H + 17.6, 3.4, { tone: "mid" }, 10));
     out.push(body, gutter, stack);
-    return `<g class="kk-roofg">${out.join("")}</g>`;
+    return `<g class="kk-roofg">${part("roof", () => out.join(""))}</g>`;
   }
   function architrave(c, spec, face = 0, dir = 1) {
     // dir 1: on the outer face (y >= 0); dir -1: on the inner face (y <= -T)
@@ -578,6 +596,22 @@ const DK = (() => {
   }
 
   // ---------- scene ----------
+  // Every piece is a named part (<g data-part>). st.explode = { part: [dx, dy, dz] } moves parts through the world: each
+  // is drawn by the same camera shifted by its offset, and parts that came toward you are drawn later.
+  const INSIDE_PARTS = ["outside", "threshold", "inside wall", "hall side", "hall floor", "hall furniture", "light", "door", "hinges"];
+  const OUTSIDE_PARTS = ["plinth", "hall", "threshold", "door", "hinges", "walls", "side wall", "roof deck", "back parapets", "chimney", "skylight",
+    "roof planters", "parapet", "cornice", "roof", "window", "postbox", "steps", "mat", "letters", "light", "architrave", "sign", "bell", "lantern", "pots", "prop"];
+  function parts(c, st) {
+    const list = [];
+    const part = (name, fn) => {
+      const off = st.explode?.[name];
+      const html = `<g data-part="${name}">${fn(off ? shifted(c, off) : c)}</g>`;
+      list.push({ html, key: list.length + (off ? depthOf(off, c.P) * 0.6 : 0) });
+      return "";
+    };
+    part.done = () => (st.explode ? [...list].sort((a, b) => a.key - b.key) : list).map((p) => p.html).join("");
+    return part;
+  }
   function scene(spec, st = {}, view = "porch", id = "kk", over) {
     const c = camera(view, over);
     const cls = `iso-svg kk-scene kk-${view} ${st.night ? "kk-night" : "kk-day"}${st.closed ? " kk-closed" : ""}`;
@@ -586,32 +620,51 @@ const DK = (() => {
       ? c.poly([[0, -T, Z0], [W, -T, Z0], [W, -T, DOOR_TOP], [0, -T, DOOR_TOP]])
       : c.poly([[0, 0, Z0], [W, 0, Z0], [W, 0, DOOR_TOP], [0, 0, DOOR_TOP]]);
     const defs = `<defs><clipPath id="${id}-ap"><path d="${ap}"/></clipPath></defs>`;
-    const moving = `<g class="kk-leafg">${leaf(c, spec, st)}</g>`;
+    const part = parts(c, st);
     if (view === "inside") {
-      return head + defs +
-        `<g clip-path="url(#${id}-ap)">${outsideSeen(c, spec, st)}</g>` +
-        tint(pick("stone", spec.porch.color), c.slab({ x: 0, y: -T, w: W, d: T }, 0, Z0, { tone: "mid" }, 1)) +
-        `<g class="kk-insidewall">${insideWall(c, spec)}${windowPart(c, spec, true)}</g>` + `<g class="kk-insidewall">${hallSide(c, spec)}</g>` + hallFloor(c, spec) + `<g class="kk-hallfloor">${hallFurniture(c, spec)}</g>` +
-        `<g class="kk-spillg">${spill(c, st)}</g>` + moving + hinges(c, spec) +
-        `<g class="kk-slipg"></g><g class="kk-arcsg"></g></svg>`;
+      part("outside", () => `<g clip-path="url(#${id}-ap)">${outsideSeen(c, spec, st)}</g>`);
+      part("threshold", (c) => tint(pick("stone", spec.porch.color), c.slab({ x: 0, y: -T, w: W, d: T }, 0, Z0, { tone: "mid" }, 1)));
+      part("inside wall", (c) => `<g class="kk-insidewall">${insideWall(c, spec)}${windowPart(c, spec, true)}</g>`);
+      part("hall side", (c) => `<g class="kk-insidewall">${hallSide(c, spec)}</g>`);
+      part("hall floor", (c) => hallFloor(c, spec));
+      part("hall furniture", (c) => `<g class="kk-hallfloor">${hallFurniture(c, spec)}</g>`);
+      part("light", (c) => `<g class="kk-spillg">${spill(c, st)}</g>`);
+      part("door", (c) => `<g class="kk-leafg">${leaf(c, spec, st)}</g>`);
+      part("hinges", (c) => hinges(c, spec));
+      return head + defs + part.done() + `<g class="kk-slipg"></g><g class="kk-arcsg"></g></svg>`;
     }
     // One model for every camera outside: the plinth, walls, roof and everything on them are drawn the same whatever the
     // angle, so turning the camera never adds or swaps a part. The street's sky and pavement are a backdrop, not the house.
     const flat = view === "street" || view === "streetwide";
-    return head + defs + (flat && !st.bare ? streetSky(c, st) : "") + ground(c) +
-      `<g clip-path="url(#${id}-ap)">${hallBehind(c, spec)}<path class="kk-glowfill" d="${c.poly([[0, 0, Z0], [W, 0, Z0], [W, 0, DOOR_TOP], [0, 0, DOOR_TOP]])}"/></g>` +
-      tint(pick("stone", spec.porch.color), c.slab({ x: 0, y: -T, w: W, d: T }, 0, Z0, { tone: "mid" }, 1)) +
-      moving + hinges(c, spec) + wallBlocks(c, spec, { wide: !!st.terrace }) + roof(c, spec, { wide: !!st.terrace }) + windowPart(c, spec) + postbox(c, spec) + steps(c, spec) + mat(c, spec) +
-      `<g class="kk-letters">${letters(c, st.letters ?? 0)}</g><g class="kk-slipg">${slip(c, st)}</g><g class="kk-spillg">${spill(c, st)}</g>` +
-      architrave(c, spec) + sign(c, spec) + bell(c, spec) + lantern(c, spec) + pots(c, spec) + `<g class="kk-propg">${prop(c, spec, st)}</g><g class="kk-arcsg">${arcs(c, st)}</g>` +
+    part("plinth", (c) => ground(c));
+    // the hall is only seen through the doorway, so it stays clipped to it and doesn't move
+    part("hall", () => `<g clip-path="url(#${id}-ap)">${hallBehind(c, spec)}<path class="kk-glowfill" d="${c.poly([[0, 0, Z0], [W, 0, Z0], [W, 0, DOOR_TOP], [0, 0, DOOR_TOP]])}"/></g>`);
+    part("threshold", (c) => tint(pick("stone", spec.porch.color), c.slab({ x: 0, y: -T, w: W, d: T }, 0, Z0, { tone: "mid" }, 1)));
+    part("door", (c) => `<g class="kk-leafg">${leaf(c, spec, st)}</g>`);
+    part("hinges", (c) => hinges(c, spec));
+    part("walls", (c) => wallBlocks(c, spec, { wide: !!st.terrace }));
+    roof(c, spec, { wide: !!st.terrace }, part); // the roof adds its own parts (parapet, cornice, chimney, ...)
+    part("window", (c) => windowPart(c, spec));
+    part("postbox", (c) => postbox(c, spec));
+    part("steps", (c) => steps(c, spec));
+    part("mat", (c) => mat(c, spec));
+    part("letters", (c) => `<g class="kk-letters">${letters(c, st.letters ?? 0)}</g><g class="kk-slipg">${slip(c, st)}</g>`);
+    part("light", (c) => `<g class="kk-spillg">${spill(c, st)}</g>`);
+    part("architrave", (c) => architrave(c, spec));
+    part("sign", (c) => sign(c, spec));
+    part("bell", (c) => bell(c, spec));
+    part("lantern", (c) => lantern(c, spec));
+    part("pots", (c) => pots(c, spec));
+    part("prop", (c) => `<g class="kk-propg">${prop(c, spec, st)}</g>`);
+    return head + defs + (flat && !st.bare ? streetSky(c, st) : "") + part.done() + `<g class="kk-arcsg">${arcs(c, st)}</g>` +
       (st.terrace && flat ? streetLamp(c, st) : "") + `</svg>`;
   }
 
   // street furniture for a walkable street, in the street camera's frame (same scale as a house). Each piece is centred
   // on x = W/2, so the page places it by its centre. Separators (pilaster, garden) sit in the house layer; the rest
   // stands at the kerb in the foreground layer.
-  function furniture(kind, st = {}) {
-    const c = camera("street");
+  function furniture(kind, st = {}, over) {
+    const c = camera("street", over);
     const cls = `iso-svg kk-scene kk-street kk-furniture ${st.night ? "kk-night" : "kk-day"}`;
     const x = W / 2;
     const iron = (body) => tint("#2d3036", body);
@@ -676,7 +729,7 @@ const DK = (() => {
       body = iron(c.cyl(x, 30, 0.8, 0, 78, { tone: "mid", crease: "none" }, 8)) +
         tint("#1f3b2f", c.slab({ x: x - 22, y: 30.8, w: 44, d: 1 }, 64, 11, { tone: "mid" }, 1, 0.4)) + c.text([x, 31.85, 67.6], [1, 0, 0], st.label ?? "Knock Lane", 5, "kk-on-dark");
     }
-    return `<svg class="${cls}" viewBox="0 0 ${c.size[0]} ${c.size[1]}" aria-hidden="true">${body}</svg>`;
+    return `<svg class="${cls}" viewBox="0 0 ${c.size[0]} ${c.size[1]}"${over?.labelled ? ` role="img" aria-label="${kind}"` : ` aria-hidden="true"`}>${body}</svg>`;
   }
   // where the door is in a street tile (viewBox units), for door-only tap targets
   function doorRect(view = "street", over) {
@@ -716,5 +769,5 @@ const DK = (() => {
   const groundY = (view = "street") => camera(view).at([0, 0, 0])[1];
   // world points to a camera's viewBox, for lining up drawings from two cameras
   const project = (view, pts, over) => { const c = camera(view, over); return pts.map(c.at); };
-  return { OPEN, SW, TEMPLATES, MATERIALS, CAMS, scene, mount, furniture, doorRect, houseBox, groundY, project, DOOR_TOP, Z0, W };
+  return { OPEN, SW, TEMPLATES, MATERIALS, CAMS, OUTSIDE_PARTS, INSIDE_PARTS, scene, mount, furniture, doorRect, houseBox, groundY, project, DOOR_TOP, Z0, W };
 })();
