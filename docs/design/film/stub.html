@@ -49,6 +49,7 @@
       const r = el.getBoundingClientRect();
       return r.width || r.height ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
     },
+    go: () => document.getElementById("go").click(), // a setup action, for the pre-roll test
     get state() { return { x, moving }; },
   };
   window.__bench = { film };

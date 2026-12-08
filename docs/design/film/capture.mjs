@@ -23,6 +23,11 @@
 // Every timestamp the page can read is a function of the frame number, so the same input gives the same pixels. The
 // stub test (capture.test.mjs) proves it with SHA-256 over every frame of two runs. No CDP virtual-time fallback needed.
 //
+// Pre-roll. Setup and key actions may sit on negative frames: the loop starts on the earliest of them (the clock is paused
+// there instead of at BASE), plays those frames exactly like any other and shoots none of them. So the opening setup
+// (open, mode, view, day) runs at, say, frame -45 and has 1.5 s of page time to settle before frame 0 is shot. Mouse
+// actions can't start before frame 0, where the cursor path begins.
+//
 // Actions (timeline.mjs documents the schema) are resolved when they start, not before frame 0, so a target that moved
 // is aimed at where it is then. Targets go through __bench.film.rect(); "stage:center" is the centre of [data-stage].
 //   move   the cursor travels from where it is at `at` to the target's centre over `frames` (default 15)
@@ -95,9 +100,12 @@ export async function capture({
     }
     await page.evaluate(() => window.__bench.film.ready());
     const loadedAt = await page.evaluate(() => performance.now());
-    if (loadedAt >= BASE) throw new Error(`the page took ${loadedAt} fake ms to load, past BASE (${BASE})`);
-    await page.clock.pauseAt(BASE);
-    let ticks = BASE;
+    const sorted = [...actions].sort((a, b) => a.at - b.at);
+    for (const a of sorted) if (a.at < 0 && !a.setup && !a.key) throw new Error(`a mouse action can't start before frame 0 (at ${a.at})`);
+    const first = Math.min(0, ...sorted.map((a) => a.at)); // the pre-roll's first frame
+    if (loadedAt >= frameTime(first)) throw new Error(`the page took ${loadedAt} fake ms to load, past the first frame (${frameTime(first)})`);
+    await page.clock.pauseAt(frameTime(first));
+    let ticks = frameTime(first);
 
     // real compositor frames, awaited where the fake clock can't reach
     const cdp = await context.newCDPSession(page);
@@ -131,7 +139,6 @@ export async function capture({
     const path = [{ frame: 0, x: cursorStart[0], y: cursorStart[1], down: false }];
     const add = (frame, { x, y }, down = false) => path.push({ frame: Math.max(frame, path.at(-1).frame), x, y, down });
     const startOf = (a) => (a.click ? a.at - PRESS - TRAVEL : a.drag ? a.at - TRAVEL : a.at);
-    const sorted = [...actions].sort((a, b) => a.at - b.at);
     const mouse = sorted.filter((a) => a.move || a.click || a.drag);
     let next = 0;
     // a point where the cursor sets off for `to` (unless it is there already); returns the frame it arrives on
@@ -188,7 +195,7 @@ export async function capture({
     let mx = NaN;
     let my = NaN;
     let mdown = false;
-    for (let f = 0; f <= to; f++) {
+    for (let f = first; f <= to; f++) {
       while (next < mouse.length && startOf(mouse[next]) <= f) await startMouse(mouse[next++], f);
       for (const a of sorted) {
         if (a.at !== f || !a.setup) continue;

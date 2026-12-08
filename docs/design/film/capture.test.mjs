@@ -62,4 +62,15 @@ describe("capture (stub page)", () => {
     const [mx, my] = pageToComp([720, 405]);
     expect(cam[1]).toEqual({ frame: 30, zoom: 1, cx: mx, cy: my, ease: "glide" });
   });
+
+  it("plays a pre-roll: setup on a negative frame has settled by frame 0, which is the first frame shot", { timeout: 60_000 }, async () => {
+    const outDir = mkdtempSync(join(tmpdir(), "film-pre-"));
+    dirs.push(outDir);
+    // the box's 500 ms move fits in the 20-frame (640 ms) pre-roll
+    const r = await capture({ url: STUB, from: 0, to: 2, outDir, track: ["#box"], actions: [{ at: -20, setup: ["go"] }], cams: [{ frame: 0, zoom: 1, focus: [720, 405] }] });
+    expect(r).toMatchObject({ frames: 3, warnings: [] });
+    expect(readdirSync(join(outDir, "frames")).sort()).toEqual(["00000.png", "00001.png", "00002.png"]);
+    const track = read(outDir, "track.json");
+    expect(track.map((t) => t.rects["#box"].x)).toEqual([500, 500, 500]); // left 200, moved 300
+  });
 });
