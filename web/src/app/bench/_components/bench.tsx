@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, useMotionValue, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isSwatchPath, makeAssets, partsHere, VIEWS, type Asset } from "../_lib/bench-data";
 import { shortestTurn } from "../_lib/camera";
 import { changesText, KEY, loadSaved, save, type Saved } from "../_lib/changes";
@@ -15,7 +15,7 @@ import { Inspector } from "./inspector";
 import { Stage, type StageHandle } from "./stage";
 import { Toast, useToast } from "./toast";
 import { TopBar } from "./top-bar";
-import { useFilm, type FilmState } from "./use-film";
+import { useFilm, type FilmActions, type FilmState } from "./use-film";
 
 const clone = <T,>(o: T): T => JSON.parse(JSON.stringify(o));
 const wrap360 = (a: number) => ((a % 360) + 360) % 360;
@@ -59,6 +59,13 @@ function store(key: string, v: string) {
   } catch {}
 }
 const isMode = (m: unknown): m is Mode => m === "svg" || m === "gl" || m === "both";
+
+// film mode: nothing moves on its own, and nothing but the bench is on screen (Next's dev badge is a custom element)
+const FILM_CSS = `*, *::before, *::after { transition: none !important; animation: none !important; }
+[data-film-hide], nextjs-portal { display: none !important; }`;
+
+const noSubscribe = () => () => {};
+const filmFromUrl = () => new URLSearchParams(window.location.search).get("film") === "1";
 
 function deferred() {
   let resolve!: () => void;
@@ -323,10 +330,44 @@ export function Bench() {
     () => firstFrame.promise.then(() => document.fonts.ready).then(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))),
     [firstFrame],
   );
-  useFilm(getState, ready);
+  const loadedRef = useRef<Loaded | null>(null);
+  useLayoutEffect(() => {
+    loadedRef.current = loaded;
+  });
+  // the film's hands: the same functions the UI calls, plus camera and apart moves with or without the spring
+  const filmActions = useRef<FilmActions | null>(null);
+  useLayoutEffect(() => {
+    filmActions.current = {
+      open: (id) => loadedRef.current && open(loadedRef.current, id),
+      setMode: chooseMode,
+      setView: (v, o) => {
+        const moves: [typeof az, number | undefined][] = [[az, v.az === undefined ? undefined : shortestTurn(az.get(), v.az)], [el, v.el], [zoom, v.zoom]];
+        for (const [mv, to] of moves) {
+          if (to === undefined) continue;
+          mv.stop();
+          if (o?.animate) animate(mv, to, PRESET);
+          else mv.jump(to);
+        }
+      },
+      setApart: (v, o) => {
+        if (o?.animate) return setApart(v);
+        apartTurn.current.forEach((a) => a.stop());
+        apartTurn.current = [];
+        apart.stop();
+        apartTo.current = v;
+        apart.jump(v);
+      },
+      select,
+      change,
+    };
+  });
+  const film = useSyncExternalStore(noSubscribe, filmFromUrl, () => false);
+  useFilm(getState, ready, filmActions, stage);
 
   return (
-    <div className="grid h-dvh w-full grid-cols-[232px_minmax(0,1fr)_300px] grid-rows-[56px_minmax(0,1fr)] bg-background text-sm text-foreground max-[900px]:h-auto max-[900px]:grid-cols-1 max-[900px]:grid-rows-[auto_auto_60vh_auto]">
+    <div
+      data-film={film ? "" : undefined}
+      className="grid h-dvh w-full grid-cols-[232px_minmax(0,1fr)_300px] grid-rows-[56px_minmax(0,1fr)] bg-background text-sm text-foreground max-[900px]:h-auto max-[900px]:grid-cols-1 max-[900px]:grid-rows-[auto_auto_60vh_auto]">
       <TopBar
         assetName={on?.asset.name ?? null}
         mode={on ? shown : null}
@@ -415,6 +456,7 @@ export function Bench() {
           />
         )}
       </aside>
+      {film && <style>{FILM_CSS}</style>}
       <Toast shown={toastShown} />
       {copyText !== null && <CopyBox text={copyText} onClose={closeCopy} />}
     </div>

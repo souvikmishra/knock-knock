@@ -1,29 +1,38 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 import type { BenchFilm } from "../_lib/film-api";
+import type { StageHandle } from "./stage";
 
 export type FilmState = BenchFilm["state"];
+/** What the bench lets the film do: the same functions the UI calls. */
+export type FilmActions = Pick<BenchFilm, "open" | "setMode" | "setView" | "setApart" | "select" | "change">;
 
 /**
  * Install `window.__bench.film`, the handle the film capture and the e2e tests drive the bench with.
- * So far it has `ready()` and `state`; the rest of the BenchFilm contract comes with the film hooks.
- * `getState` and `ready` must be stable (they read refs).
+ * `getState` and `ready` must be stable (they read refs); the actions and the stage are read from refs when called.
  */
-export function useFilm(getState: () => FilmState, ready: () => Promise<void>) {
+export function useFilm(getState: () => FilmState, ready: () => Promise<void>, actions: RefObject<FilmActions | null>, stage: RefObject<StageHandle | null>) {
   useEffect(() => {
-    const notYet = (name: string) => () => {
-      throw new Error(`__bench.film.${name}() isn't built yet`);
+    const act = () => {
+      if (!actions.current) throw new Error("__bench.film isn't ready yet");
+      return actions.current;
     };
     const film: BenchFilm = {
       ready,
-      open: notYet("open"),
-      setMode: notYet("setMode"),
-      setView: notYet("setView"),
-      setApart: notYet("setApart"),
-      select: notYet("select"),
-      change: notYet("change"),
-      rect: notYet("rect"),
+      open: (id) => act().open(id),
+      setMode: (m) => act().setMode(m),
+      setView: (v, o) => act().setView(v, o),
+      setApart: (v, o) => act().setApart(v, o),
+      select: (p) => act().select(p),
+      change: (path, val) => act().change(path, val),
+      rect(target) {
+        if (target.startsWith("part:")) return stage.current?.rectOfPart(target.slice(5)) ?? null;
+        const el = document.querySelector(target);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return r.width || r.height ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+      },
       get state() {
         return getState();
       },
@@ -32,5 +41,5 @@ export function useFilm(getState: () => FilmState, ready: () => Promise<void>) {
     return () => {
       if (window.__bench?.film === film) delete window.__bench;
     };
-  }, [getState, ready]);
+  }, [getState, ready, actions, stage]);
 }

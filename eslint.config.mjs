@@ -11,6 +11,7 @@ export default defineConfig([
     "web/**",
     "functions/**",
     "node_modules/**",
+    ".superpowers/**",
     "test-results/**",
     "playwright-report/**",
     ".firebase/**",

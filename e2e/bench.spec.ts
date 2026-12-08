@@ -142,3 +142,41 @@ test("a drag interrupts a preset", async ({ page }) => {
   expect(Math.abs(((az - want + 540) % 360) - 180)).toBeLessThan(3);
   expect(Math.abs(az - 45)).toBeGreaterThan(3);
 });
+
+test("film mode is still and measurable", async ({ page }) => {
+  const res = await page.goto("/bench?film=1");
+  expect(res?.status()).toBe(200);
+  await page.waitForFunction(() => !!window.__bench?.film);
+  await page.evaluate(() => window.__bench!.film.ready());
+  await expect(page.locator("[data-film]")).toHaveCount(1);
+  expect(await page.locator("button").first().evaluate((b) => getComputedStyle(b).transitionDuration)).toBe("0s");
+  for (const h of await page.locator("[data-film-hide]").all()) await expect(h).toBeHidden();
+  // Next's dev badge is a custom element; skip when this build doesn't have one
+  if (await page.locator("nextjs-portal").count()) {
+    const b = await page.locator("nextjs-portal").first().boundingBox();
+    expect(b === null || b.width * b.height === 0).toBe(true);
+  }
+  const toggle = await page.evaluate(() => window.__bench!.film.rect('[data-mode-toggle="gl"]'));
+  expect(toggle!.w).toBeGreaterThan(0);
+  await page.evaluate(() => window.__bench!.film.setMode("gl"));
+  await page.keyboard.press("e");
+  await page.waitForTimeout(900);
+  const lantern = await page.evaluate(() => window.__bench!.film.rect("part:lantern"));
+  const stage = await box(page, "[data-stage]");
+  expect(lantern).not.toBeNull();
+  expect(lantern!.x).toBeGreaterThanOrEqual(stage.x);
+  expect(lantern!.y).toBeGreaterThanOrEqual(stage.y);
+  expect(lantern!.x + lantern!.w).toBeLessThanOrEqual(stage.x + stage.width);
+  expect(lantern!.y + lantern!.h).toBeLessThanOrEqual(stage.y + stage.height);
+  await page.screenshot({ path: "test-results/film-mode.png" });
+});
+
+test("setView without animation lands immediately", async ({ page }) => {
+  await openBench(page);
+  const az = await page.evaluate(() => {
+    const f = window.__bench!.film;
+    f.setView({ az: 0 }, { animate: false });
+    return f.state.az;
+  });
+  expect(az).toBe(0);
+});
