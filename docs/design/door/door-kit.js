@@ -63,6 +63,7 @@ const DK = (() => {
     c.ball = (p, r) => { const [x, y] = c.at(p), q = r * c.KR; return `<g class="kk-ball"><circle class="iso-fill" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${q.toFixed(2)}"/><circle class="kk-shine" cx="${(x - q * 0.3).toFixed(1)}" cy="${(y - q * 0.32).toFixed(1)}" r="${(q * 0.38).toFixed(2)}"/><circle class="iso-line" data-tone="mid" fill="none" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${q.toFixed(2)}"/></g>`; };
     // text lying on a vertical plane: dir is the world direction the text runs in
     c.text = (o, dir, str, size, cls = "", tone = "hi") => {
+      if (!c.facing([-dir[1], dir[0]])) return "";
       const a = c.at(o), b = c.at([o[0] + dir[0], o[1] + dir[1], o[2]]), d = c.at([o[0], o[1], o[2] - 1]);
       const m = `matrix(${(b[0] - a[0]).toFixed(4)} ${(b[1] - a[1]).toFixed(4)} ${(d[0] - a[0]).toFixed(4)} ${(d[1] - a[1]).toFixed(4)} ${a[0].toFixed(2)} ${a[1].toFixed(2)})`;
       return `<text class="iso-face-text kk-text ${cls}" data-tone="${tone}" transform="${m}" font-size="${size}" text-anchor="middle">${String(str).replace(/[<&>"]/g, "")}</text>`;
@@ -186,25 +187,29 @@ const DK = (() => {
     if (style === "parapet") {
       const out = [], D = 46, wallc = pick("wall", spec.wall.color), deep = !wide; // one house for every camera: the street sees the same deck and chimney, just from straight on
       if (deep) {
-        // the house has depth: its side wall runs back, and a roof deck sits behind the parapet
-        out.push(part("side wall", (c) => tint(wallc, c.slab({ x: WALL_R - 4, y: -T - D, w: 4, d: D }, 0, WALL_TOP + 16, { tone: "hi" }, 1))));
-        out.push(part("roof deck", (c) => tint("#6f6a64", c.slab({ x: WALL_L, y: -T - D, w: WALL_R - WALL_L - 4, d: D }, WALL_TOP - 1, 1, { tone: "mid", crease: "none" }, 1))));
-        out.push(part("back parapets", (c) => tint(wallc, c.slab({ x: WALL_L, y: -T - D, w: WALL_R - WALL_L, d: 4 }, WALL_TOP, 16, { tone: "hi" }, 1) +
-          c.slab({ x: WALL_L, y: -T - D, w: 4, d: D + T }, WALL_TOP, 16, { tone: "hi" }, 1))));
+        // the house has depth and is closed all round: side walls run back to a back wall, and a roof deck sits behind
+        // the parapet. Each part names its middle (the last argument) so the parts can be drawn far to near from any side.
+        out.push(part("side wall", (c) => tint(wallc, c.slab({ x: WALL_R - 4, y: -T - D, w: 4, d: D }, 0, WALL_TOP, { tone: "hi" }, 1)), [WALL_R - 2, -T - D / 2, WALL_TOP / 2]));
+        out.push(part("right parapet", (c) => tint(wallc, c.slab({ x: WALL_R - 4, y: -T - D, w: 4, d: D }, WALL_TOP, 16, { tone: "hi" }, 1)), [WALL_R - 2, -T - D / 2, WALL_TOP + 8]));
+        out.push(part("left wall", (c) => tint(wallc, c.slab({ x: WALL_L, y: -T - D, w: 4, d: D }, 0, WALL_TOP, { tone: "hi" }, 1)), [WALL_L + 2, -T - D / 2, WALL_TOP / 2]));
+        out.push(part("back wall", (c) => tint(wallc, c.slab({ x: WALL_L + 4, y: -T - D, w: WALL_R - WALL_L - 8, d: 4 }, 0, WALL_TOP, { tone: "hi" }, 1)), [(WALL_L + WALL_R) / 2, -T - D + 2, WALL_TOP / 2]));
+        out.push(part("roof deck", (c) => tint("#6f6a64", c.slab({ x: WALL_L, y: -T - D, w: WALL_R - WALL_L - 4, d: D }, WALL_TOP - 1, 1, { tone: "mid", crease: "none" }, 1)), [(WALL_L + WALL_R - 4) / 2, -T - D / 2, WALL_TOP - 0.5]));
+        out.push(part("back parapet", (c) => tint(wallc, c.slab({ x: WALL_L, y: -T - D, w: WALL_R - WALL_L, d: 4 }, WALL_TOP, 16, { tone: "hi" }, 1)), [(WALL_L + WALL_R) / 2, -T - D + 2, WALL_TOP + 8]));
+        out.push(part("left parapet", (c) => tint(wallc, c.slab({ x: WALL_L, y: -T - D, w: 4, d: D + T }, WALL_TOP, 16, { tone: "hi" }, 1)), [WALL_L + 2, -(T + D) / 2, WALL_TOP + 8]));
         // on the roof: a chimney stack, a skylight, two planters
         out.push(part("chimney", (c) => tint("#a35f46", c.slab({ x: WALL_R - 26, y: -T - 30, w: 12, d: 9 }, WALL_TOP, 30, { tone: "hi" }, 1, 0.4) + c.slab({ x: WALL_R - 26.8, y: -T - 30.8, w: 13.6, d: 10.6 }, WALL_TOP + 30, 1.8, { tone: "hi" }, 1, 0.4)) +
-          tint("#b07357", c.cyl(WALL_R - 22.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 4.2, { tone: "mid" }, 10) + c.cyl(WALL_R - 17.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 3.4, { tone: "mid" }, 10))));
-        out.push(part("skylight", (c) => tint("#e9e4d8", c.slab({ x: 6, y: -T - 32, w: 22, d: 14 }, WALL_TOP, 5, { tone: "hi" }, 1, 0.4)) + `<g class="kk-glass">${c.slab({ x: 8, y: -T - 30, w: 18, d: 10 }, WALL_TOP + 5, 1.4, { tone: "mid", crease: "none" }, 1)}</g>`));
-        out.push(part("roof planters", (c) => [[-14, -T - 12], [40, -T - 38]].map(([px, py]) => `<g class="kk-plant">${tint("#b06a46", c.slab({ x: px, y: py, w: 12, d: 6 }, WALL_TOP, 6, { tone: "mid" }, 1, 0.3))}${tint("#5aa552", c.ball([px + 3, py + 3, WALL_TOP + 9], 3.4) + c.ball([px + 8, py + 3, WALL_TOP + 10], 3.8))}</g>`).join("")));
+          tint("#b07357", c.cyl(WALL_R - 22.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 4.2, { tone: "mid" }, 10) + c.cyl(WALL_R - 17.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 3.4, { tone: "mid" }, 10)), [WALL_R - 20, -T - 25.5, WALL_TOP + 17]));
+        out.push(part("skylight", (c) => tint("#e9e4d8", c.slab({ x: 6, y: -T - 32, w: 22, d: 14 }, WALL_TOP, 5, { tone: "hi" }, 1, 0.4)) + `<g class="kk-glass">${c.slab({ x: 8, y: -T - 30, w: 18, d: 10 }, WALL_TOP + 5, 1.4, { tone: "mid", crease: "none" }, 1)}</g>`, [17, -T - 25, WALL_TOP + 3]));
+        out.push(part("roof planters", (c) => [[-14, -T - 12], [40, -T - 38]].map(([px, py]) => `<g class="kk-plant">${tint("#b06a46", c.slab({ x: px, y: py, w: 12, d: 6 }, WALL_TOP, 6, { tone: "mid" }, 1, 0.3))}${tint("#5aa552", c.ball([px + 3, py + 3, WALL_TOP + 9], 3.4) + c.ball([px + 8, py + 3, WALL_TOP + 10], 3.8))}</g>`).join(""), [13, -T - 25, WALL_TOP + 5]));
       }
       // the front: a thin parapet over a cornice band, and its coping
-      out.push(part("parapet", (c) => tint(wallc, c.slab({ x: L + 4, y: -5, w: R - L - 8, d: 5 }, WALL_TOP, 16, { tone: "hi" }, 1))));
+      out.push(part("parapet", (c) => tint(wallc, c.slab({ x: L + 4, y: -5, w: R - L - 8, d: 5 }, WALL_TOP, 16, { tone: "hi" }, 1)), [(L + R) / 2, -2.5, WALL_TOP + 8]));
       out.push(part("cornice", (c) => tint("#f1ece1", c.slab({ x: L + 2, y: -T - 1, w: R - L - 4, d: T + 4.6, r: 0.6 }, WALL_TOP - 3, 4.4, { tone: "hi" }, 2, 0.6) +
         c.slab({ x: L + 2.6, y: -T + 3, w: R - L - 5.2, d: T - 0.6, r: 0.4 }, WALL_TOP - 5.2, 2.2, { tone: "hi" }, 2, 0.4) +
-        c.slab({ x: L + 3, y: -6, w: R - L - 6, d: 7.6, r: 0.6 }, WALL_TOP + 16, 2.6, { tone: "hi" }, 2, 0.6))));
+        c.slab({ x: L + 3, y: -6, w: R - L - 6, d: 7.6, r: 0.6 }, WALL_TOP + 16, 2.6, { tone: "hi" }, 2, 0.6)), [(L + R) / 2, -T / 2, WALL_TOP]));
       if (!deep) {
         const cx = wide ? W + 26 : WALL_R - 18;
-        out.push(part("chimney", (c) => tint("#a35f46", c.slab({ x: cx, y: -T / 2 - 4, w: 9, d: 8 }, WALL_TOP + 10, 24, { tone: "hi" }, 1, 0.4) + c.slab({ x: cx - 0.8, y: -T / 2 - 4.8, w: 10.6, d: 9.6 }, WALL_TOP + 34, 1.6, { tone: "hi" }, 1, 0.4))));
+        out.push(part("chimney", (c) => tint("#a35f46", c.slab({ x: cx, y: -T / 2 - 4, w: 9, d: 8 }, WALL_TOP + 10, 24, { tone: "hi" }, 1, 0.4) + c.slab({ x: cx - 0.8, y: -T / 2 - 4.8, w: 10.6, d: 9.6 }, WALL_TOP + 34, 1.6, { tone: "hi" }, 1, 0.4)), [cx + 4.5, -T / 2, WALL_TOP + 22]));
       }
       return `<g class="kk-roofg">${out.join("")}</g>`;
     }
@@ -231,7 +236,7 @@ const DK = (() => {
     const stack = tint("#8a5a46", c.slab({ x: cx, y: yR - 4, w: 9, d: 8 }, zE + H - 2, 18, { tone: "hi" }, 1, 0.4) + c.slab({ x: cx - 0.8, y: yR - 4.8, w: 10.6, d: 9.6 }, zE + H + 16, 1.6, { tone: "hi" }, 1, 0.4)) +
       tint("#9c6a4e", c.cyl(cx + 2.6, yR, 1.3, zE + H + 17.6, 4.2, { tone: "mid" }, 10) + c.cyl(cx + 6.4, yR, 1.3, zE + H + 17.6, 3.4, { tone: "mid" }, 10));
     out.push(body, gutter, stack);
-    return `<g class="kk-roofg">${part("roof", () => out.join(""))}</g>`;
+    return `<g class="kk-roofg">${part("roof", () => out.join(""), [28, -T / 2, WALL_TOP + 20])}</g>`;
   }
   function architrave(c, spec, face = 0, dir = 1) {
     // dir 1: on the outer face (y >= 0); dir -1: on the inner face (y <= -T)
@@ -599,17 +604,42 @@ const DK = (() => {
   // Every piece is a named part (<g data-part>). st.explode = { part: [dx, dy, dz] } moves parts through the world: each
   // is drawn by the same camera shifted by its offset, and parts that came toward you are drawn later.
   const INSIDE_PARTS = ["outside", "threshold", "inside wall", "hall side", "hall floor", "hall furniture", "light", "door", "hinges"];
-  const OUTSIDE_PARTS = ["plinth", "hall", "threshold", "door", "hinges", "walls", "side wall", "roof deck", "back parapets", "chimney", "skylight",
-    "roof planters", "parapet", "cornice", "roof", "window", "postbox", "steps", "mat", "letters", "light", "architrave", "sign", "bell", "lantern", "pots", "prop"];
-  function parts(c, st) {
+  const OUTSIDE_PARTS = ["plinth", "hall", "threshold", "door", "hinges", "walls", "side wall", "left wall", "back wall", "roof deck", "back parapet", "left parapet",
+    "right parapet", "chimney", "skylight", "roof planters", "parapet", "cornice", "roof", "window", "postbox", "steps", "mat", "letters", "light", "architrave", "sign", "bell", "lantern", "pots", "prop"];
+  // The house body (walls and roof) is drawn far to near by each part's middle. Everything on the front (the door in its
+  // reveal, the frame, steps, lantern...) keeps its tuned order and goes in front of the body when you're in front of the
+  // house, behind it when you're behind. Seen from the street or the porch this is the order the kit always drew.
+  // The body comes in layers drawn bottom up (walls, then the roof deck, then what stands on the roof); each layer is
+  // sorted far to near. The front parapet, its coping and a pitched roof keep a fixed order of their own.
+  const TIER = { "side wall": 0, "left wall": 0, "back wall": 0, "roof deck": 1, "back parapet": 2, "left parapet": 2, "right parapet": 2, chimney: 2, skylight: 2, "roof planters": 2 };
+  const ON_TOP = new Set(["parapet", "cornice", "roof"]);
+  const BODY = new Set(["walls", ...Object.keys(TIER), ...ON_TOP]);
+  const RECESSED = new Set(["hall", "threshold", "door", "hinges"]);
+  function parts(c, st, inside = false) {
     const list = [];
-    const part = (name, fn) => {
+    const part = (name, fn, at) => {
       const off = st.explode?.[name];
-      const html = `<g data-part="${name}">${fn(off ? shifted(c, off) : c)}</g>`;
-      list.push({ html, key: list.length + (off ? depthOf(off, c.P) * 0.6 : 0) });
+      list.push({ name, html: `<g data-part="${name}">${fn(off ? shifted(c, off) : c)}</g>`, at, off });
       return "";
     };
-    part.done = () => (st.explode ? [...list].sort((a, b) => a.key - b.key) : list).map((p) => p.html).join("");
+    const depth = (p) => (p.at ? depthOf(p.off ? p.at.map((v, i) => v + p.off[i]) : p.at, c.P) : 0);
+    part.done = () => {
+      let order;
+      if (inside) order = c.vd[1] < 0 ? list : [...list].reverse().filter((p) => p.name !== "outside"); // a cutaway: from the street side, back to front
+      else {
+        const front = c.vd[1] > 0;
+        const layers = list.filter((p) => p.name in TIER).sort((a, b) => TIER[a.name] - TIER[b.name] || depth(a) - depth(b));
+        const ground = list.filter((p) => p.name === "plinth"), rec = list.filter((p) => RECESSED.has(p.name));
+        const face = list.filter((p) => !BODY.has(p.name) && !RECESSED.has(p.name) && p.name !== "plinth");
+        const wall = list.filter((p) => p.name === "walls"), top = list.filter((p) => ON_TOP.has(p.name));
+        // in front: the body behind, then the door in its reveal, the facade, its parapet and everything on the front.
+        // Behind: the front first, then its parapet (now the far side of the roof), then the body.
+        order = front ? [...ground, ...layers, ...rec, ...wall, ...top, ...face] : [...ground, ...rec, ...wall, ...face, ...top, ...layers];
+      }
+      // taken apart: parts that came toward you are drawn later
+      if (st.explode) order = order.map((p, i) => ({ p, k: i + (p.off ? depthOf(p.off, c.P) * 0.6 : 0) })).sort((a, b) => a.k - b.k).map((x) => x.p);
+      return order.map((p) => p.html).join("");
+    };
     return part;
   }
   function scene(spec, st = {}, view = "porch", id = "kk", over) {
@@ -620,7 +650,7 @@ const DK = (() => {
       ? c.poly([[0, -T, Z0], [W, -T, Z0], [W, -T, DOOR_TOP], [0, -T, DOOR_TOP]])
       : c.poly([[0, 0, Z0], [W, 0, Z0], [W, 0, DOOR_TOP], [0, 0, DOOR_TOP]]);
     const defs = `<defs><clipPath id="${id}-ap"><path d="${ap}"/></clipPath></defs>`;
-    const part = parts(c, st);
+    const part = parts(c, st, view === "inside");
     if (view === "inside") {
       part("outside", () => `<g clip-path="url(#${id}-ap)">${outsideSeen(c, spec, st)}</g>`);
       part("threshold", (c) => tint(pick("stone", spec.porch.color), c.slab({ x: 0, y: -T, w: W, d: T }, 0, Z0, { tone: "mid" }, 1)));
@@ -642,7 +672,7 @@ const DK = (() => {
     part("threshold", (c) => tint(pick("stone", spec.porch.color), c.slab({ x: 0, y: -T, w: W, d: T }, 0, Z0, { tone: "mid" }, 1)));
     part("door", (c) => `<g class="kk-leafg">${leaf(c, spec, st)}</g>`);
     part("hinges", (c) => hinges(c, spec));
-    part("walls", (c) => wallBlocks(c, spec, { wide: !!st.terrace }));
+    part("walls", (c) => wallBlocks(c, spec, { wide: !!st.terrace }), [28, -T / 2, WALL_TOP / 2]);
     roof(c, spec, { wide: !!st.terrace }, part); // the roof adds its own parts (parapet, cornice, chimney, ...)
     part("window", (c) => windowPart(c, spec));
     part("postbox", (c) => postbox(c, spec));
@@ -668,67 +698,80 @@ const DK = (() => {
     const cls = `iso-svg kk-scene kk-street kk-furniture ${st.night ? "kk-night" : "kk-day"}`;
     const x = W / 2;
     const iron = (body) => tint("#2d3036", body);
-    let body = "";
+    // each piece is a list of [middle, drawing]; turned away from the street (on the bench) they're drawn far to near
+    const items = [];
+    const add = (at, html) => items.push([at, html]);
+    const ring = (cx, y, zc, r, n = 36) => pathOf(Array.from({ length: n }, (_, i) => c.at([cx + r * Math.cos((i / n) * 2 * Math.PI), y, zc + r * Math.sin((i / n) * 2 * Math.PI)])), true);
+    let wrap = (body) => body;
     if (kind === "lamp") {
       // about 3.5 m: a residential street lamp
       const y = 34;
-      body = `<g class="kk-streetlamp${st.night ? " kk-on" : ""}">${iron(c.cyl(x, y, 2.4, 0, 6, { tone: "mid" }, 14) + c.cyl(x, y, 1.1, 6, 160, { tone: "mid", crease: "none" }, 10) + c.cyl(x, y, 5.2, 178, 2, { tone: "mid" }, 14))}` +
-        `<g class="kk-glass">${c.cyl(x, y, 3.8, 166, 12, { tone: "hi" }, 14)}</g></g>`;
+      wrap = (body) => `<g class="kk-streetlamp${st.night ? " kk-on" : ""}">${body}</g>`;
+      add([x, y, 3], iron(c.cyl(x, y, 2.4, 0, 6, { tone: "mid" }, 14)));
+      add([x, y, 86], iron(c.cyl(x, y, 1.1, 6, 160, { tone: "mid", crease: "none" }, 10)));
+      add([x, y, 179], iron(c.cyl(x, y, 5.2, 178, 2, { tone: "mid" }, 14)));
+      add([x, y, 172], `<g class="kk-glass">${c.cyl(x, y, 3.8, 166, 12, { tone: "hi" }, 14)}</g>`);
     } else if (kind === "tree") {
       const y = 36;
-      body = tint("#6b4c36", c.cyl(x, y, 3, 0, 70, { tone: "mid", crease: "none" }, 12)) +
-        `<g class="kk-canopy">${tint(st.night ? "#3f6e4c" : "#5aa552", c.ball([x - 16, y, 78], 20) + c.ball([x + 16, y + 1, 84], 22) + c.ball([x, y - 1, 104], 22) + c.ball([x - 6, y + 2, 90], 19))}</g>`;
+      add([x, y, 35], tint("#6b4c36", c.cyl(x, y, 3, 0, 70, { tone: "mid", crease: "none" }, 12)));
+      const leaf = st.night ? "#3f6e4c" : "#5aa552";
+      for (const [p, r] of [[[x - 16, y, 78], 20], [[x + 16, y + 1, 84], 22], [[x, y - 1, 104], 22], [[x - 6, y + 2, 90], 19]]) add(p, `<g class="kk-canopy">${tint(leaf, c.ball(p, r))}</g>`);
     } else if (kind === "bench") {
       // 1.5 m long, seat at 45 cm, back to 85 cm
       const y = 28;
-      const legs = [-30, 28].map((dx) => c.slab({ x: x + dx, y, w: 2.4, d: 18 }, 0, 21, { tone: "mid" }, 1) + c.slab({ x: x + dx, y: y + 16, w: 2.4, d: 2.4 }, 21, 20, { tone: "mid" }, 1)).join("");
-      body = iron(legs) + tint("#7a5a43", [0, 6, 12].map((dy) => c.slab({ x: x - 36, y: y + dy, w: 72, d: 4.6, r: 0.6 }, 21, 2, { tone: "mid" }, 1, 0.3)).join("") +
-        [27, 34].map((z) => c.slab({ x: x - 36, y: y + 17, w: 72, d: 1.4, r: 0.4 }, z, 5, { tone: "mid" }, 1, 0.3)).join(""));
+      for (const dx of [-30, 28]) { add([x + dx, y + 9, 10], iron(c.slab({ x: x + dx, y, w: 2.4, d: 18 }, 0, 21, { tone: "mid" }, 1))); add([x + dx, y + 17, 31], iron(c.slab({ x: x + dx, y: y + 16, w: 2.4, d: 2.4 }, 21, 20, { tone: "mid" }, 1))); }
+      for (const dy of [0, 6, 12]) add([x, y + dy + 2.3, 22], tint("#7a5a43", c.slab({ x: x - 36, y: y + dy, w: 72, d: 4.6, r: 0.6 }, 21, 2, { tone: "mid" }, 1, 0.3)));
+      for (const z of [27, 34]) add([x, y + 17.7, z + 2.5], tint("#7a5a43", c.slab({ x: x - 36, y: y + 17, w: 72, d: 1.4, r: 0.4 }, z, 5, { tone: "mid" }, 1, 0.3)));
     } else if (kind === "pillarbox") {
-      // about 1.4 m tall
+      // about 1.4 m tall; the slot is on the street side
       const y = 34;
-      body = tint("#9c2b24", c.cyl(x, y, 10, 0, 6, { tone: "mid" }, 22, 0.4) + c.cyl(x, y, 9, 6, 52, { tone: "mid" }, 22, 0.4) + c.cyl(x, y, 10.6, 58, 4, { tone: "mid" }, 22, 0.4) + c.cyl(x, y, 7.6, 62, 4, { tone: "mid" }, 22) + c.cyl(x, y, 3, 66, 2.4, { tone: "mid" }, 12)) +
-        tint("#1d1a17", c.slab({ x: x - 6, y: y + 8.6, w: 12, d: 0.8 }, 46, 2, { tone: "lo", crease: "none" }, 1)) +
-        `<g class="letterpop">${tint("#f6f1e6", c.slab({ x: x - 4, y: y + 8.4, w: 8, d: 0.4 }, 47.2, 0.1, { tone: "mid", crease: "none" }, 1))}</g>`;
+      add([x, y, 34], tint("#9c2b24", c.cyl(x, y, 10, 0, 6, { tone: "mid" }, 22, 0.4) + c.cyl(x, y, 9, 6, 52, { tone: "mid" }, 22, 0.4) + c.cyl(x, y, 10.6, 58, 4, { tone: "mid" }, 22, 0.4) + c.cyl(x, y, 7.6, 62, 4, { tone: "mid" }, 22) + c.cyl(x, y, 3, 66, 2.4, { tone: "mid" }, 12)));
+      if (c.facing([0, 1])) add([x, y + 9.4, 47], tint("#1d1a17", c.slab({ x: x - 6, y: y + 8.6, w: 12, d: 0.8 }, 46, 2, { tone: "lo", crease: "none" }, 1)) +
+        `<g class="letterpop">${tint("#f6f1e6", c.slab({ x: x - 4, y: y + 8.4, w: 8, d: 0.4 }, 47.2, 0.1, { tone: "mid", crease: "none" }, 1))}</g>`);
     } else if (kind === "bollards") {
-      body = iron([-26, 0, 26].map((dx) => c.cyl(x + dx, 36, 3, 0, 40, { tone: "mid" }, 14) + c.cyl(x + dx, 36, 3.6, 40, 2.4, { tone: "mid" }, 14)).join(""));
+      for (const dx of [-26, 0, 26]) add([x + dx, 36, 21], iron(c.cyl(x + dx, 36, 3, 0, 40, { tone: "mid" }, 14) + c.cyl(x + dx, 36, 3.6, 40, 2.4, { tone: "mid" }, 14)));
     } else if (kind === "bike") {
-      // a 1.7 m bicycle: 70 cm wheels, saddle near 95 cm
-      const y = 33, r = 16.5, zc = r, ax = x - 25, bx = x + 25, bb = [x - 3, y, 15], st = [x - 11, y, 44], hd = [x + 18, y, 42];
-      const wheel = (cx) => `<g class="kk-wheel">${c.circle([cx, y, zc], r, "kk-tyre")}${c.circle([cx, y, zc], r * 0.18, "kk-hub")}</g>`;
+      // a 1.7 m bicycle: 70 cm wheels, saddle near 95 cm; the wheels are drawn in their own plane, so they turn with it
+      const y = 33, r = 16.5, zc = r, ax = x - 25, bx = x + 25, bb = [x - 3, y, 15], st2 = [x - 11, y, 44], hd = [x + 18, y, 42];
+      const wheel = (cx) => `<g class="kk-wheel"><path class="kk-tyre" d="${ring(cx, y, zc, r)}"/><path class="kk-hub" d="${ring(cx, y, zc, r * 0.18, 16)}"/></g>`;
       const tube = (a, b) => `<path class="iso-line kk-frame-line" data-tone="hi" d="${pathOf([c.at(a), c.at(b)])}"/>`;
-      body = `<g class="kk-bike">${wheel(ax)}${wheel(bx)}` +
-        tube([ax, y, zc], bb) + tube(bb, st) + tube([ax, y, zc], st) + tube(st, hd) + tube(bb, hd) + tube(hd, [bx, y, zc]) +
-        tube(st, [st[0] - 1.5, y, 49]) + tube([st[0] - 6, y, 49.5], [st[0] + 4, y, 49.5]) + tube(hd, [hd[0] + 2, y, 52]) + tube([hd[0] - 3, y, 52], [hd[0] + 8, y, 52]) +
-        `<g class="kk-bell-b">${c.circle([hd[0] + 6, y, 54], 1.6, "kk-bikebell")}</g></g>`;
+      wrap = (body) => `<g class="kk-bike">${body}</g>`;
+      add([x, y, 30], wheel(ax) + wheel(bx) +
+        tube([ax, y, zc], bb) + tube(bb, st2) + tube([ax, y, zc], st2) + tube(st2, hd) + tube(bb, hd) + tube(hd, [bx, y, zc]) +
+        tube(st2, [st2[0] - 1.5, y, 49]) + tube([st2[0] - 6, y, 49.5], [st2[0] + 4, y, 49.5]) + tube(hd, [hd[0] + 2, y, 52]) + tube([hd[0] - 3, y, 52], [hd[0] + 8, y, 52]) +
+        `<g class="kk-bell-b">${c.circle([hd[0] + 6, y, 54], 1.6, "kk-bikebell")}</g>`);
     } else if (kind === "pilaster") {
       // stone pilaster over the party wall, with a black downpipe and its hopper
-      body = tint(st.stone ?? "#d7d2c8", c.slab({ x: x - 3, y: -T, w: 6, d: T + 1.6 }, 0, WALL_TOP + 2.4, { tone: "hi" }, 1, 0.4) +
-        c.slab({ x: x - 3.8, y: -T, w: 7.6, d: T + 2.4 }, WALL_TOP + 2.4, 3, { tone: "hi" }, 1, 0.4) + c.slab({ x: x - 3.8, y: -T, w: 7.6, d: T + 2.4 }, 0, 6, { tone: "hi" }, 1, 0.4)) +
-        iron(c.cyl(x + 4.6, 2.4, 0.9, 0, WALL_TOP - 4, { tone: "mid", crease: "none" }, 10) + c.slab({ x: x + 2.6, y: 0.6, w: 4, d: 3.6 }, WALL_TOP - 6, 4, { tone: "mid" }, 1));
+      add([x, -T / 2, WALL_TOP / 2], tint(st.stone ?? "#d7d2c8", c.slab({ x: x - 3, y: -T, w: 6, d: T + 1.6 }, 0, WALL_TOP + 2.4, { tone: "hi" }, 1, 0.4) +
+        c.slab({ x: x - 3.8, y: -T, w: 7.6, d: T + 2.4 }, WALL_TOP + 2.4, 3, { tone: "hi" }, 1, 0.4) + c.slab({ x: x - 3.8, y: -T, w: 7.6, d: T + 2.4 }, 0, 6, { tone: "hi" }, 1, 0.4)));
+      add([x + 4.6, 2.4, WALL_TOP / 2], iron(c.cyl(x + 4.6, 2.4, 0.9, 0, WALL_TOP - 4, { tone: "mid", crease: "none" }, 10) + c.slab({ x: x + 2.6, y: 0.6, w: 4, d: 3.6 }, WALL_TOP - 6, 4, { tone: "mid" }, 1)));
     } else if (kind === "garden") {
       // the gap between two houses: a hedge, a gate and a small tree, with the sky showing behind
       const hedge = (dx, w) => c.slab({ x: x + dx, y: 0, w, d: 8, r: 2 }, 0, 16, { tone: "mid", crease: "none" }, 3, 0.6);
       // the hedges stay inside the gap, clear of the plinths either side (they sit beside them, never in front)
-      body = tint(st.night ? "#386447" : "#4e9a47", hedge(-24, 11.5) + hedge(12.5, 11.5)) +
-        tint("#e9e4d8", [0, 1, 2, 3, 4].map((k) => c.slab({ x: x - 11 + k * 5, y: 4, w: 1.6, d: 1 }, 0, 14, { tone: "hi" }, 1)).join("") +
-          c.slab({ x: x - 12, y: 4, w: 24, d: 1 }, 10, 1.4, { tone: "hi" }, 1) + c.slab({ x: x - 12, y: 4, w: 24, d: 1 }, 3, 1.4, { tone: "hi" }, 1)) +
-        tint("#6b4c36", c.cyl(x, -10, 1.2, 0, 40, { tone: "mid", crease: "none" }, 8)) +
-        `<g class="kk-canopy">${tint(st.night ? "#3f6e4c" : "#66b35b", c.ball([x - 6, -10, 42], 9) + c.ball([x + 6, -9, 45], 9.5) + c.ball([x, -11, 53], 9))}</g>`;
+      const green = st.night ? "#386447" : "#4e9a47";
+      add([x - 18, 4, 8], tint(green, hedge(-24, 11.5))); add([x + 18, 4, 8], tint(green, hedge(12.5, 11.5)));
+      add([x, 4.5, 7], tint("#e9e4d8", [0, 1, 2, 3, 4].map((k) => c.slab({ x: x - 11 + k * 5, y: 4, w: 1.6, d: 1 }, 0, 14, { tone: "hi" }, 1)).join("") +
+        c.slab({ x: x - 12, y: 4, w: 24, d: 1 }, 10, 1.4, { tone: "hi" }, 1) + c.slab({ x: x - 12, y: 4, w: 24, d: 1 }, 3, 1.4, { tone: "hi" }, 1)));
+      add([x, -10, 20], tint("#6b4c36", c.cyl(x, -10, 1.2, 0, 40, { tone: "mid", crease: "none" }, 8)));
+      add([x, -10, 47], `<g class="kk-canopy">${tint(st.night ? "#3f6e4c" : "#66b35b", c.ball([x - 6, -10, 42], 9) + c.ball([x + 6, -9, 45], 9.5) + c.ball([x, -11, 53], 9))}</g>`);
     } else if (kind === "scaffold") {
       // an empty plot being built on: poles, boards, a low new wall and a sign
-      const poles = [-40, -14, 12, 38].map((dx) => c.cyl(x + dx, 6, 0.8, 0, 118, { tone: "mid", crease: "none" }, 8)).join("") + [-40, -14, 12, 38].map((dx) => c.cyl(x + dx, -10, 0.8, 0, 118, { tone: "lo", crease: "none" }, 8)).join("");
-      const boards = [38, 78, 116].map((z) => c.slab({ x: x - 44, y: -12, w: 88, d: 20 }, z, 1.2, { tone: "mid" }, 1, 0.3)).join("");
-      const rails = [46, 86].map((z) => c.slab({ x: x - 44, y: 7.4, w: 88, d: 0.6 }, z, 0.8, { tone: "mid" }, 1)).join("");
-      body = tint("#b4644a", c.slab({ x: x - 44, y: -14, w: 88, d: 12 }, 0, 26, { tone: "hi" }, 1)) +
-        lineSvg([4, 8, 12, 16, 20, 24].map((z) => c.seg([x - 44, -2, z], [x + 44, -2, z])).join(""), { tone: "faint" }) +
-        tint("#8b8f96", poles + rails) + tint("#c9a46a", boards) +
-        `<g class="kk-plotsign" data-invite>${tint("#f2ece1", c.slab({ x: x - 16, y: 10, w: 32, d: 1 }, 30, 14, { tone: "hi" }, 1, 0.4)) + iron(c.cyl(x - 12, 11, 0.6, 0, 30, { tone: "mid" }, 6) + c.cyl(x + 12, 11, 0.6, 0, 30, { tone: "mid" }, 6))}` +
-        c.text([x, 11.05, 38.5], [1, 0, 0], "Being built", 4.2, "kk-on-light") + c.text([x, 11.05, 33], [1, 0, 0], "invite someone", 3.2, "kk-on-light") + `</g>`;
+      const poles = (y, tone) => [-40, -14, 12, 38].map((dx) => c.cyl(x + dx, y, 0.8, 0, 118, { tone, crease: "none" }, 8)).join("");
+      add([x, -8, 13], tint("#b4644a", c.slab({ x: x - 44, y: -14, w: 88, d: 12 }, 0, 26, { tone: "hi" }, 1)) +
+        (c.facing([0, 1]) ? lineSvg([4, 8, 12, 16, 20, 24].map((z) => c.seg([x - 44, -2, z], [x + 44, -2, z])).join(""), { tone: "faint" }) : ""));
+      add([x, -10, 59], tint("#8b8f96", poles(-10, "lo")));
+      add([x, -2, 78], tint("#c9a46a", [38, 78, 116].map((z) => c.slab({ x: x - 44, y: -12, w: 88, d: 20 }, z, 1.2, { tone: "mid" }, 1, 0.3)).join("")));
+      add([x, 6.5, 59], tint("#8b8f96", poles(6, "mid") + [46, 86].map((z) => c.slab({ x: x - 44, y: 7.4, w: 88, d: 0.6 }, z, 0.8, { tone: "mid" }, 1)).join("")));
+      add([x, 10.5, 25], `<g class="kk-plotsign" data-invite>${tint("#f2ece1", c.slab({ x: x - 16, y: 10, w: 32, d: 1 }, 30, 14, { tone: "hi" }, 1, 0.4)) + iron(c.cyl(x - 12, 11, 0.6, 0, 30, { tone: "mid" }, 6) + c.cyl(x + 12, 11, 0.6, 0, 30, { tone: "mid" }, 6))}` +
+        c.text([x, 11.05, 38.5], [1, 0, 0], "Being built", 4.2, "kk-on-light") + c.text([x, 11.05, 33], [1, 0, 0], "invite someone", 3.2, "kk-on-light") + `</g>`);
     } else if (kind === "signpost") {
-      body = iron(c.cyl(x, 30, 0.8, 0, 78, { tone: "mid", crease: "none" }, 8)) +
-        tint("#1f3b2f", c.slab({ x: x - 22, y: 30.8, w: 44, d: 1 }, 64, 11, { tone: "mid" }, 1, 0.4)) + c.text([x, 31.85, 67.6], [1, 0, 0], st.label ?? "Knock Lane", 5, "kk-on-dark");
+      add([x, 30, 39], iron(c.cyl(x, 30, 0.8, 0, 78, { tone: "mid", crease: "none" }, 8)));
+      add([x, 31.3, 69.5], tint("#1f3b2f", c.slab({ x: x - 22, y: 30.8, w: 44, d: 1 }, 64, 11, { tone: "mid" }, 1, 0.4)) + c.text([x, 31.85, 67.6], [1, 0, 0], st.label ?? "Knock Lane", 5, "kk-on-dark"));
     }
+    // on the street the tuned order stands; turned on the bench, far to near
+    const order = over?.scale ? [...items].sort((a, b) => depthOf(a[0], c.P) - depthOf(b[0], c.P)) : items;
+    const body = wrap(order.map((i) => i[1]).join(""));
     return `<svg class="${cls}" viewBox="0 0 ${c.size[0]} ${c.size[1]}"${over?.labelled ? ` role="img" aria-label="${kind}"` : ` aria-hidden="true"`}>${body}</svg>`;
   }
   // where the door is in a street tile (viewBox units), for door-only tap targets
