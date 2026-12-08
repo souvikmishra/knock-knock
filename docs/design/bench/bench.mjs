@@ -168,6 +168,7 @@ textarea.text { min-height: 84px; resize: vertical; }
 <div class="toast" id="toast" role="status"></div>
 <script>${safe(kitScript())}
 ${safe(read("door-kit.js"))}
+${safe(readFileSync(join(HERE, "..", "three", "kk3d.js"), "utf8"))}
 (() => {
 const T = DK.TEMPLATES, SW = DK.SW, still = matchMedia("(prefers-reduced-motion: reduce)");
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -363,168 +364,41 @@ function drawLabels(items) {
   leaders.innerHTML = paths;
 }
 
-// ---- the Blender house in WebGL (three.js) ----
-// The model is the same house in the kit's measurements; a kit point (x, y, z) is at (x, z, y) in the model. Colours
-// come from the spec at runtime; the shading copies the kit's: lighter tops, and sides in four tones lit from the
-// camera's left; edges and line art in a mix of the colour and ink.
+// ---- the Blender house in WebGL (three.js), through the shared KK3D module (docs/design/three/kk3d.js) ----
 const GL = (() => {
-  let THREE, renderer, scene, camera, model, pieces = [], partBoxes = null, ready = null, failed = false, note = null;
-  const K = (v) => [v[0], v[2], v[1]];
-  const SRC = "${HOUSE_GLB}";
-  // colours that don't come from the spec (the same as docs/design/blender/house.py)
-  const FIXED = { hall: "#d8cfc0", deck: "#6f6a64", cornice: "#f1ece1", chimney: "#a35f46", chimneypot: "#b07357", skylight: "#e9e4d8", planter: "#b06a46",
-    leaf: "#5aa552", windowbox: "#7a5a43", postbox: "#8d2f27", slot: "#1d1a17", cat: "#3a3330", pot: "#9c6a4e", plant: "#4e9a47", paper: "#f6f1e6", tag: "#f4efe4" };
-  const hex = (h) => new THREE.Color().setStyle(h);
-  const mix = (a, b, k) => a.clone().lerp(b, k);
-  const NIGHT = "#0d1226", INK_D = "#1d1a17", INK_N = "#efe5d3", GLASS_DAY = "#e8eef0", GLASS_CLOSED = "#2a2e3a";
-  const TONE = { faint: 0.14, lo: 0.25, mid: 0.44, edge: 0.58 };
-  const VERT = \`varying vec3 vN; void main(){ vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }\`;
-  const FRAG = \`uniform vec3 uColor; uniform vec3 uL; uniform float uFlat; uniform float uEmit; uniform float uOpacity; varying vec3 vN;
-    void main(){
-      vec3 n = normalize(vN); vec3 c;
-      if (uEmit > 0.5) c = n.y > 0.5 ? mix(uColor, vec3(1.0), 0.4) : uColor;
-      else if (uFlat < 0.5) { float lit = clamp((dot(n, normalize(uL + vec3(0.0, 0.9, 0.0))) + 1.0) / 2.0, 0.0, 1.0); c = mix(mix(uColor, vec3(0.0), 0.26), mix(uColor, vec3(1.0), 0.12), lit); }
-      else if (n.y > 0.5) c = mix(uColor, vec3(1.0), 0.17);
-      else if (n.y < -0.5) c = mix(uColor, vec3(0.0), 0.26);
-      else { vec2 h = normalize(n.xz + 1e-5); float lit = (dot(h, uL.xz) + 1.0) / 2.0; float b = clamp(floor(lit * 4.0), 0.0, 3.0);
-        float k = b < 0.5 ? 0.26 : b < 1.5 ? 0.18 : b < 2.5 ? 0.11 : 0.05; c = mix(uColor, vec3(0.0), k); }
-      gl_FragColor = vec4(c, uOpacity);
-    }\`;
+  let view = null, house = null, ready = null, failed = false, note = null;
   async function init() {
-    const T3 = await import("three"), { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
-    THREE = T3; THREE.ColorManagement.enabled = false; // colours are the kit's sRGB values, drawn as they are
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-    renderer.setPixelRatio(Math.min(2, devicePixelRatio)); vGl.append(renderer.domElement);
-    scene = new THREE.Scene(); camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 4000);
-    const bin = Uint8Array.from(atob(SRC), (ch) => ch.charCodeAt(0)).buffer;
-    const gltf = await new GLTFLoader().parseAsync(bin, "");
-    model = gltf.scene; scene.add(model);
-    const lineMat = () => new THREE.LineBasicMaterial({ transparent: true });
-    model.traverse((o) => {
-      const u = o.userData; if (!u.part) return;
-      const p = { o, part: u.part, role: u.role, variant: u.variant ?? "", explode: K(u.explode ?? [0, 0, 0]), sign: u.sign, tone: u.tone ?? "edge", base: o.position.clone() };
-      if (o.isMesh) {
-        if (u.text) {
-          const cv = document.createElement("canvas"); cv.width = 512; cv.height = 128;
-          p.text = { kind: u.text, canvas: cv, tex: new THREE.CanvasTexture(cv), last: "" };
-          p.text.tex.flipY = false; // glTF texture coordinates run top to bottom
-          o.material = new THREE.MeshBasicMaterial({ map: p.text.tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-          o.renderOrder = 2;
-        } else {
-          o.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uColor: { value: new THREE.Color() }, uL: { value: new THREE.Vector3() },
-            uFlat: { value: u.smooth ? 0 : 1 }, uEmit: { value: 0 }, uOpacity: { value: 1 } }, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-          p.edges = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 40), lineMat()); o.add(p.edges);
-          if (u.smooth) p.edges.visible = false; // round things get an outline from their silhouette, not facets
-        }
-        p.mesh = o;
-      }
-      if (u.lines) {
-        const a = u.lines, pos = new Float32Array(a.length);
-        for (let i = 0; i < a.length; i += 3) { pos[i] = a[i]; pos[i + 1] = a[i + 2]; pos[i + 2] = a[i + 1]; }
-        const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-        p.lines = new THREE.LineSegments(g, lineMat()); o.add(p.lines);
-      }
-      pieces.push(p);
-    });
-  }
-  const getp2 = (path) => (path.startsWith("@") ? ast[path.slice(1)] : getp(aspec, path));
-  function shows(v) {
-    if (!v) return true;
-    return v.split(";").every((cond) => {
-      if (cond.includes(">=")) { const [k2, n] = cond.split(">="); return (+getp2(k2) || 0) >= +n; }
-      const [k2, vals] = cond.split("="); let cur = k2 === "@catnight" ? aspec.prop === "cat" && !!ast.night : getp2(k2);
-      if (k2 === "details.pots") cur = (cur ?? 0) >= 2 ? 2 : cur ?? 0; // the kit draws pots from two
-      return vals.split("|").includes(String(cur ?? false));
-    });
-  }
-  function colourOf(role) {
-    const s = aspec, n = !!ast.night, sw = (set, key) => SW[set][key] ?? key;
-    const spec = { wall: sw("wall", s.wall.color), door: sw("door", s.leaf.color), frame: sw("frame", s.frame.color), stone: sw("stone", s.porch.color),
-      plinth: SW.stone.grey, sign: sw("sign", s.sign.color), finish: sw("finish", s.finish), mat: sw("mat", s.mat), rug: sw("rug", s.rug) }[role];
-    if (role === "glow") return { c: hex(n ? sw("glow", s.glow) : GLASS_DAY), emit: n };
-    if (role === "glass") return { c: hex(n ? (ast.closed ? GLASS_CLOSED : sw("glow", s.glow)) : GLASS_DAY), emit: n && !ast.closed };
-    return { c: hex(spec ?? FIXED[role] ?? "#cccccc"), emit: false };
-  }
-  function signWidth() { return Math.max(24, (aspec.name || "Home").slice(0, 10).length * 4.3 + 12); }
-  function paintText(p) {
-    const style = aspec.sign.style, words = p.text.kind === "tag" ? ast.backAt ?? "Back soon" : (aspec.name || "Home").slice(0, 10);
-    const ink = style === "painted" ? SW.sign[aspec.sign.color] ?? aspec.sign.color : SW.sign[aspec.sign.color] ?? "#333";
-    const lum = (h) => { const c = hex(h); return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b; };
-    const colour = p.text.kind === "tag" ? "#2b2a29" : style === "painted" ? ink : lum(ink) > 0.59 ? "#1d1a17" : "#f4efe4";
-    const key = words + colour + style; if (key === p.text.last) return; p.text.last = key;
-    const cv = p.text.canvas, x = cv.getContext("2d"); x.clearRect(0, 0, cv.width, cv.height);
-    x.fillStyle = colour; x.textAlign = "center"; x.textBaseline = "middle";
-    x.font = \`600 \${p.text.kind === "tag" ? 64 : style === "painted" ? 84 : 76}px Inter, system-ui, sans-serif\`;
-    x.fillText(words, cv.width / 2, cv.height / 2 + 4); p.text.tex.needsUpdate = true;
+    const THREE = await import("three"), { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+    await KK3D.init(THREE, GLTFLoader, "${HOUSE_GLB}", SW);
+    const canvas = document.createElement("canvas"); vGl.append(canvas);
+    view = KK3D.makeView(canvas); house = view.add(KK3D.makeHouse());
   }
   function draw() {
     if (failed) return;
     if (!ready) { ready = init().then(() => request()).catch((e) => { failed = true; showNote("The 3D view needs the internet the first time (it loads three.js). " + e.message); }); return; }
-    if (!model) return;
+    if (!view) return;
     vGl.style.visibility = "";
-    const r = vGl.getBoundingClientRect(), w = Math.max(200, Math.round(r.width)), h = Math.max(200, Math.round(r.height));
-    renderer.setSize(w, h, false);
-    const cam = camFor(w, h), A = (cam.az * Math.PI) / 180, E = (cam.el * Math.PI) / 180, night = !!ast.night;
-    const ink = hex(night ? INK_N : INK_D), dark = hex(NIGHT), accent = hex(getComputedStyle(document.documentElement).getPropertyValue("--sel").trim() || "#2f5fc4");
-    const L = new THREE.Vector3(-Math.sin(A), 0, Math.cos(A)); // the kit's light, kit (-sin a, cos a, 0)
-    const sw2 = signWidth(), dx = (sw2 - 24) / 2;
-    for (const p of pieces) {
-      const on = shows(p.variant) && (!isolate || !sel || p.part === sel);
-      p.o.visible = on; if (!on) continue;
-      // taken apart, and the sign stretched to the name
-      const pos = p.base.clone().addScaledVector(new THREE.Vector3(...p.explode), apart);
-      if (p.sign === "board") { p.o.scale.x = sw2 / 24; pos.x += 22 * (1 - sw2 / 24); } else if (p.sign === "left") pos.x -= dx; else if (p.sign === "right") pos.x += dx;
-      p.o.position.copy(pos);
-      const dim = sel && !isolate && p.part !== sel ? 0.18 : 1, hl = p.part === sel || (p.part === hover && hover !== sel);
-      if (p.text) { paintText(p); p.o.material.opacity = dim; continue; }
-      const { c, emit } = colourOf(p.role);
-      const col = night && !emit ? mix(c, dark, 0.48) : c; // the kit's night: every colour mixed toward the night sky
-      if (p.mesh) {
-        const u = p.mesh.material.uniforms; u.uColor.value.copy(col); u.uL.value.copy(L); u.uEmit.value = emit ? 1 : 0; u.uOpacity.value = dim;
-        p.mesh.material.transparent = dim < 1; p.mesh.material.depthWrite = dim === 1;
-      }
-      for (const ln of [p.edges, p.lines]) if (ln) { ln.material.color.copy(hl ? accent : mix(col, ink, TONE[p.lines === ln ? p.tone : "edge"] ?? 0.44)); ln.material.opacity = dim; }
-    }
-    // the camera: orthographic, at the kit's angle and scale
-    let focus = new THREE.Vector3(...K(cam.focus)), k = cam.scale * Math.sqrt(1.6);
+    const r = vGl.getBoundingClientRect(), w = Math.max(200, Math.round(r.width)), h = Math.max(200, Math.round(r.height)), cam = camFor(w, h);
+    house.update(aspec, ast).set({ explode: apart, sel, hover, isolate, accent: getComputedStyle(document.documentElement).getPropertyValue("--sel").trim() || "#2f5fc4" });
+    let focus = cam.focus, k = cam.scale * Math.sqrt(1.6);
     if (isolate && sel) {
-      const b = new THREE.Box3(); for (const p of pieces) if (p.part === sel && p.o.visible && p.mesh) b.expandByObject(p.o);
-      if (!b.isEmpty()) { b.getCenter(focus); const s = b.getSize(new THREE.Vector3()).length(); k = (Math.min(w, h) * 0.6) / Math.max(1, s); }
+      const b = house.bounds(sel);
+      if (!b.isEmpty()) { const c = b.getCenter(b.min.clone()); focus = [c.x, c.z, c.y]; k = (Math.min(w, h) * 0.6) / Math.max(1, b.getSize(b.min.clone()).length()); }
     }
-    const V = new THREE.Vector3(Math.cos(A) * Math.cos(E), Math.sin(E), Math.sin(A) * Math.cos(E));
-    camera.left = -w / 2 / k; camera.right = w / 2 / k; camera.top = h / 2 / k; camera.bottom = -h / 2 / k; camera.updateProjectionMatrix();
-    camera.position.copy(focus).addScaledVector(V, 1500); camera.up.set(0, 1, 0); camera.lookAt(focus);
-    partBoxes = null;
-    renderer.render(scene, camera);
+    view.place({ az: cam.az, el: cam.el, k, w, h, focus });
+    view.render();
   }
   function showNote(msg) { if (!note) { note = document.createElement("div"); note.className = "glnote"; vGl.append(note); } note.textContent = msg; }
   function hide() { vGl.style.visibility = "hidden"; }
   // where each part is on screen, for labels
   function items() {
-    if (!model) return [];
-    const sr = stage.getBoundingClientRect(), vr = vGl.getBoundingClientRect(), boxes = new Map();
-    for (const p of pieces) if (p.o.visible && p.mesh) { const b = boxes.get(p.part) ?? new THREE.Box3(); b.expandByObject(p.o); boxes.set(p.part, b); }
-    const out = [];
-    for (const [name, b] of boxes) {
-      if (!PART[name]) continue;
-      const c = b.getCenter(new THREE.Vector3()).project(camera);
-      out.push({ name, x: vr.left - sr.left + (c.x + 1) / 2 * vr.width, y: vr.top - sr.top + (1 - c.y) / 2 * vr.height });
-    }
-    return out;
+    if (!view) return [];
+    const sr = stage.getBoundingClientRect(), vr = vGl.getBoundingClientRect();
+    return house.centres(view).filter((c) => PART[c.part]).map((c) => ({ name: c.part, x: vr.left - sr.left + c.x, y: vr.top - sr.top + c.y }));
   }
-  // the part under the pointer
-  const ray = () => new THREE.Raycaster();
-  function pick(clientX, clientY) {
-    if (!model) return null;
-    const r = vGl.getBoundingClientRect(), v = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
-    const rc = ray(); rc.setFromCamera(v, camera);
-    const hit = rc.intersectObjects(pieces.filter((p) => p.mesh && p.o.visible && !p.text).map((p) => p.o), false)[0];
-    return hit?.object.userData.part ?? null;
-  }
-  const visibleParts = () => (model ? new Set(pieces.filter((p) => p.o.visible && (p.mesh || p.lines)).map((p) => p.part)) : null);
-  const debug = () => pieces.filter((p) => p.text).map((p) => ({ kind: p.text.kind, v: p.variant, visible: p.o.visible, last: p.text.last, pos: p.o.position.toArray(), scale: p.o.scale.toArray(),
-    side: p.o.material.side, uv: !!p.o.geometry.attributes.uv, nrm: Array.from(p.o.geometry.attributes.normal.array.slice(0, 3)) }));
-  return { draw, hide, items, pick, visibleParts, debug };
+  function pick(clientX, clientY) { if (!view) return null; const r = vGl.getBoundingClientRect(); return view.pick(clientX - r.left, clientY - r.top)?.part ?? null; }
+  const visibleParts = () => house?.parts() ?? null;
+  return { draw, hide, items, pick, visibleParts };
 })();
 
 // ---- lists ----
@@ -712,7 +586,7 @@ function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add
 
 let first = "riya"; try { first = localStorage.getItem(KEY + "-open") || first; } catch {}
 open(byId[first] ? first : "riya");
-window.__bench = { gl: () => GL.debug(), open, select, setApart, changesText, get state() { return { asset: asset.id, az, el, zoom, apart, sel, isolate }; }, set view(v) { ({ az, el } = v); syncViews(); draw(); } };
+window.__bench = { open, select, setApart, changesText, get state() { return { asset: asset.id, az, el, zoom, apart, sel, isolate }; }, set view(v) { ({ az, el } = v); syncViews(); draw(); } };
 })();
 </script>
 </body>

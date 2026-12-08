@@ -282,7 +282,8 @@ for style, lay in LAYOUT.items():
     box("door", "finish", W / 2 - 2.6, FACE, 5.2, 1, pv - 1.2, 10, variant=kv)
     box("door", "finish", W / 2 - 0.9, FACE, 1.8, 2.2, pv - 12, 2, variant=kv)
     box("door", "finish", W / 2 - 1.2, FACE + 1, 2.4, 1.4, pv - 1, 2, variant=kv)
-    torus("door", "finish", (W / 2, FACE + 1.9, pv - 4.6), (1, 0, 0), (0, 0, 1), 4.6, 0.95, variant=kv)
+    ring_ = torus("door", "finish", (W / 2, FACE + 1.9, pv - 4.6), (1, 0, 0), (0, 0, 1), 4.6, 0.95, variant=kv)
+    ring_["anim"], ring_["pivot"] = "knocker", [W / 2, FACE + 1.9, pv]  # it swings out toward the street about here
     # the closed tag (state), with its words painted on by the app
     zt = 44 if lay.get("glass") else 68
     tv = f"{v};@closed=true"
