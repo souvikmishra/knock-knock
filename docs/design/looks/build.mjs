@@ -11,6 +11,8 @@
 // v11: docs/design/step-2-looks-v11.html (round 5.5, built from template-v11.html + door-kit-v11.js + door-v11.css)
 // v12: docs/design/step-2-looks-v12.html (round 5.6, built from template-v12.html + door-kit-v12.js + door-v12.css)
 // v13: docs/design/step-2-looks-v13.html (round 5.7, built from template-v13.html + door-kit-v13.js + door-v13.css)
+// v14: docs/design/step-2-looks-v14.html (round 6, 3D houses: template-v14.html + door-kit.js + door.css + three/kk3d.js
+//      + models/house.glb; three.js comes from a CDN)
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -104,8 +106,15 @@ writeFileSync(join(HERE, "..", "step-2-looks-v8.html"), v8);
 writeFileSync(join(HERE, "..", "step-2-looks-v9.html"), v9);
 writeFileSync(join(HERE, "..", "step-2-looks-v10.html"), v10);
 writeFileSync(join(HERE, "..", "step-2-looks-v11.html"), v11);
+const v14 = render(
+  "template-v14.html",
+  { __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door("door.css"), __KIT__: kitScript(), __DOORKIT__: door("door-kit.js"),
+    __KK3D__: readFileSync(join(HERE, "..", "three", "kk3d.js"), "utf8"), __HOUSE_GLB__: readFileSync(join(HERE, "..", "models", "house.glb")).toString("base64") },
+  ["__KIT__", "__DOORKIT__", "__KK3D__"],
+);
 writeFileSync(join(HERE, "..", "step-2-looks-v12.html"), v12);
-const outs = [join(HERE, "..", "step-2-looks-v13.html")];
+writeFileSync(join(HERE, "..", "step-2-looks-v13.html"), v13);
+const outs = [join(HERE, "..", "step-2-looks-v14.html")];
 process.argv.forEach((arg, i) => arg === "--out" && outs.push(process.argv[i + 1]));
-for (const out of outs) writeFileSync(out, v13);
-console.log("wrote v2–v12 and", outs.join(", "), `(v13 ${Math.round(v13.length / 1024)} KB)`);
+for (const out of outs) writeFileSync(out, v14);
+console.log("wrote v2–v13 and", outs.join(", "), `(v14 ${Math.round(v14.length / 1024)} KB)`);

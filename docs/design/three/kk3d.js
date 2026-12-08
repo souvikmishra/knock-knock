@@ -70,7 +70,8 @@ const KK3D = (() => {
           o.material = new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
           o.renderOrder = 2;
         } else {
-          o.material = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+          // always "transparent", so fading never switches shader programs (a switch compiles a new one: a 200 ms hitch)
+          o.material = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
             uniforms: { uColor: { value: new T.Color() }, uL: { value: new T.Vector3() }, uFlat: { value: u.smooth ? 0 : 1 }, uEmit: { value: 0 }, uOpacity: { value: 1 } } });
           if (!u.smooth) { p.edges = new T.LineSegments(edgeGeo.get(o.name), lineMat()); o.add(p.edges); }
         }
@@ -137,7 +138,7 @@ const KK3D = (() => {
         const [c, emit] = colourOf(p.role), col = night && !emit ? c.clone().lerp(dark, 0.48) : c; // the kit's night: toward the night sky
         if (p.mesh) {
           const u = p.mesh.material.uniforms; u.uColor.value.copy(col); u.uEmit.value = emit ? 1 : 0; u.uOpacity.value = dim;
-          p.mesh.material.transparent = dim < 1; p.mesh.material.depthWrite = dim > 0.98;
+          p.mesh.material.depthWrite = dim > 0.98;
         }
         for (const ln of [p.edges, p.lines]) if (ln) { ln.material.color.copy(hl ? accent : col.clone().lerp(ink, TONE[ln === p.lines ? p.tone : "edge"] ?? 0.44)); ln.material.opacity = dim; ln.visible = dim > 0.01; }
       }
@@ -147,6 +148,18 @@ const KK3D = (() => {
       root, pieces,
       update(s, state) { spec = s; st = { ...state }; apply(); house.door(st.theta ?? 0, st.knock ?? 0); return house; },
       set(l) { look = { ...look, ...l }; if ("x" in l) root.position.x = l.x; apply(); return house; },
+      // only the fade, for every frame of a camera move (colours and options stay as they are)
+      fade(a) {
+        look.fade = a;
+        for (const p of pieces) {
+          if (!p.o.visible) continue;
+          const dim = (look.sel && !look.isolate && p.part !== look.sel ? 0.18 : 1) * a;
+          if (p.text) { p.o.material.opacity = dim; continue; }
+          if (p.mesh) { p.mesh.material.uniforms.uOpacity.value = dim; p.mesh.material.depthWrite = dim > 0.98; }
+          for (const ln of [p.edges, p.lines]) if (ln) { ln.material.opacity = dim; ln.visible = dim > 0.01; }
+        }
+        return house;
+      },
       // the door open by theta (radians, into the hall) and the knocker lifted by knock
       door(theta = 0, knockAmt = 0) { hinge.rotation.y = -theta; for (const p of ring) p.knock.rotation.x = -knockAmt; },
       light(az) { const a = (az * Math.PI) / 180, L = new T.Vector3(-Math.sin(a), 0, Math.cos(a)); for (const m of materials) m.uniforms.uL.value.copy(L); },
@@ -200,7 +213,7 @@ const KK3D = (() => {
         const hit = rc.intersectObjects(targets, false)[0]; if (!hit) return null;
         return { house: houses.find((h) => h.pieces.some((p) => p.o === hit.object)), part: hit.object.userData.part };
       },
-      dispose() { renderer.dispose(); },
+      dispose() { renderer.dispose(); renderer.forceContextLoss(); }, // a WebGL context each: give it back
     };
     return view;
   }

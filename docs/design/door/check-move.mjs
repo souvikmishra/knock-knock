@@ -12,9 +12,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const PAGE = "file://" + join(HERE, "..", "step-2-looks-v13.html");
 const args = process.argv.slice(2);
 const opt = (name, d) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : d; };
+// round 6 (v14, 3D houses) by default; --page v13 checks round 5.7's pre-drawn frames
+const PAGE = "file://" + join(HERE, "..", `step-2-looks-${opt("--page", "v14")}.html`);
 const mode = opt("--mode", "day"), steps = Number(opt("--steps", 61));
 const keys = args.length ? args : ["nisha"];
 const SCALE = 2; // screenshot pixels per phone pixel
@@ -40,10 +41,13 @@ const ssimScore = (a, b, crop) => {
   } catch (e) { return NaN; }
 };
 
-const browser = await chromium.launch();
+// WebGL: the real GPU on a Mac (honest frame times), the software renderer elsewhere
+const GPU = process.platform === "darwin" ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
+const browser = await chromium.launch({ args: GPU });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1700 }, deviceScaleFactor: SCALE });
 const errors = []; page.on("pageerror", (e) => errors.push(e.stack)); page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 await page.goto(PAGE); await page.waitForTimeout(1500);
+await page.waitForFunction(() => !document.querySelector('script[type="importmap"]') || document.documentElement.dataset.three, null, { timeout: 30000 });
 await page.evaluate((m) => __kk.setUI(m), mode); await page.waitForTimeout(300);
 const hero = page.locator("#s-hero");
 // the phone's screen, so crops are in phone pixels x SCALE
@@ -89,10 +93,13 @@ for (const key of keys) {
     check(off < 1 && be < r.control * 0.5, `${label}: lines up within ${off} screen px (MSE ${be.toFixed(1)} aligned, ${r.at0.toFixed(1)} as drawn; a 1 px shift of the live picture scores ${r.control.toFixed(1)})`);
   }
   const path = await page.evaluate((k) => { const j = __kk.hero.flipFor(k); return j.frames.map((f) => [f.X, f.Y, f.w]); }, key);
+  if (path.length < 2) console.log("  (live camera: no pre-drawn frames; the door's path is the eased camera itself)");
+  else {
   const stepsOf = path.slice(1).map((p, i) => Math.hypot(p[0] - path[i][0], p[1] - path[i][1], p[2] - path[i][2]));
   const mean = stepsOf.reduce((a, b) => a + b, 0) / stepsOf.length, worstStep = Math.max(...stepsOf);
   const peak = Math.max(...stepsOf.map((v, i) => (i ? Math.abs(v - stepsOf[i - 1]) : 0)));
   check(peak <= mean * 0.6 + 1, `door path changes speed smoothly (mean step ${mean.toFixed(2)} px, largest ${worstStep.toFixed(2)}, largest jump in speed ${peak.toFixed(2)})`);
+  }
   const gi = gapsIn.slice(2);
   console.log(`  tap -> door: ${gi.length} frames in 800 ms, worst gap ${Math.max(...gi).toFixed(1)} ms, gaps over 34 ms: ${gi.filter((g) => g > 34).length}`);
   await page.evaluate(() => { window.__gaps = []; let last = performance.now(); const t0 = last; const tick = (now) => { window.__gaps.push(now - last); last = now; if (now - t0 < 700) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
@@ -115,7 +122,9 @@ for (const key of keys) {
   console.log(`\noff-centre tap on ${key}, filmed`);
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1700 }, recordVideo: { dir, size: { width: 1440, height: 1700 } } });
   const v = await ctx.newPage(); v.on("pageerror", (e) => errors.push(e.stack));
-  await v.goto(PAGE); await v.waitForTimeout(1200); await v.evaluate((m) => __kk.setUI(m), mode);
+  await v.goto(PAGE); await v.waitForTimeout(1200);
+  await v.waitForFunction(() => !document.querySelector('script[type="importmap"]') || document.documentElement.dataset.three, null, { timeout: 30000 });
+  await v.evaluate((m) => __kk.setUI(m), mode);
   const hb = await v.locator("#s-hero").boundingBox();
   await v.evaluate((k) => { const h = __kk.hero, i = h.order().indexOf(k); h.travelTo(i); }, key); await v.waitForTimeout(2400);
   await v.evaluate((k) => { const h = __kk.hero, i = h.order().indexOf(k); h.cam = h.camFor(i) - 140; }, key); await v.waitForTimeout(600);
@@ -124,7 +133,7 @@ for (const key of keys) {
   await v.mouse.click(db.x + db.width / 2, db.y + db.height / 2);
   let sawCanvas = false, opened = -1;
   for (let k = 0; k < 60; k++) {
-    const st = await v.evaluate(() => ({ cv: !!document.querySelector("#s-hero canvas.flipcv"), open: !document.querySelector('#s-hero [data-view="door"]').hidden && !document.querySelector("#s-hero .entering") }));
+    const st = await v.evaluate(() => ({ cv: !!document.querySelector("#s-hero canvas.flipcv") || !!document.querySelector("#s-hero .street-view.at-door"), open: !document.querySelector('#s-hero [data-view="door"]').hidden && !document.querySelector("#s-hero .entering") }));
     sawCanvas ||= st.cv; if (st.open && opened < 0) { opened = Date.now() - t0; break; }
     await v.waitForTimeout(50);
   }

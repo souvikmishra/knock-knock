@@ -810,7 +810,9 @@ const DK = (() => {
   }
 
   const groundY = (view = "street") => camera(view).at([0, 0, 0])[1];
+  // a camera's scale (px per unit) and where the world origin lands in its viewBox: for lining 3D views up with drawings
+  const camInfo = (view = "street", over) => { const c = camera(view, over); return { k: c.KR, ox: c.P.origin[0], oy: c.P.origin[1], size: c.size, az: c.P.azimuth, el: c.P.elevation }; };
   // world points to a camera's viewBox, for lining up drawings from two cameras
   const project = (view, pts, over) => { const c = camera(view, over); return pts.map(c.at); };
-  return { OPEN, SW, TEMPLATES, MATERIALS, CAMS, OUTSIDE_PARTS, INSIDE_PARTS, scene, mount, furniture, doorRect, houseBox, groundY, project, DOOR_TOP, Z0, W };
+  return { OPEN, SW, TEMPLATES, MATERIALS, CAMS, OUTSIDE_PARTS, INSIDE_PARTS, scene, mount, furniture, doorRect, houseBox, groundY, camInfo, project, DOOR_TOP, Z0, W };
 })();
