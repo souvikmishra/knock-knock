@@ -1,12 +1,14 @@
 "use client";
 
-import type { MotionValue } from "motion/react";
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react";
-import { APART, VIEWS, type Asset } from "../_lib/bench-data";
+import { animate, type AnimationPlaybackControls, type MotionValue } from "motion/react";
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
+import { APART, PART, VIEWS, type Asset } from "../_lib/bench-data";
 import { camFor } from "../_lib/camera";
 import type { Mode } from "../_lib/film-api";
 import type { Kit } from "../_lib/kit";
 import type { Box, KHouse, KView, Look, Spec } from "../_lib/kit-types";
+import type { Spot } from "../_lib/label-layout";
+import { Labels, makeLabelPlacer, type LabelItem, type LabelPlacer } from "./labels";
 import "./stage.css";
 
 export interface StageHandle {
@@ -18,6 +20,8 @@ export interface StageProps {
   asset: Asset;
   spec: Spec | null;
   st: Record<string, unknown>;
+  /** The last change to spec or st was a colour: ease the 3D colours to it rather than switching. */
+  blend?: boolean;
   /** The mode on screen (already forced to "svg" when there is no 3D for this asset). */
   mode: Mode;
   az: MotionValue<number>;
@@ -39,6 +43,10 @@ export interface StageProps {
   onGlFail?(): void;
   /** The parts drawn on screen (the drawing's when it shows, else the model's), each time that set changes. */
   onParts?(parts: Set<string> | null): void;
+  /** E: take it apart, or put it back together. */
+  onToggleApart?(): void;
+  /** I: isolate the selected part, or show them all again. */
+  onToggleIsolate?(): void;
   ref?: Ref<StageHandle>;
 }
 type Drawn = Omit<StageProps, "ref">;
@@ -52,32 +60,38 @@ export function Stage({ ref, ...props }: StageProps) {
   const root = useRef<HTMLDivElement>(null), vSvg = useRef<HTMLDivElement>(null), vGl = useRef<HTMLDivElement>(null);
   const pic = useRef<HTMLDivElement>(null), readout = useRef<HTMLSpanElement>(null);
   const engine = useRef<Engine | null>(null);
+  const [placer] = useState(makeLabelPlacer);
+  const [labels, setLabels] = useState<LabelItem[] | null>(null);
 
   useEffect(() => {
-    const e = mountStage({ root: root.current!, vSvg: vSvg.current!, vGl: vGl.current!, pic: pic.current!, readout: readout.current! }, () => latest.current);
+    const els = { root: root.current!, vSvg: vSvg.current!, vGl: vGl.current!, pic: pic.current!, readout: readout.current! };
+    const e = mountStage(els, () => latest.current, placer, setLabels);
     engine.current = e;
     return () => {
       e.dispose();
       engine.current = null;
     };
-  }, []);
+  }, [placer]);
 
   // redraw when anything drawn changes (the Motion values subscribe inside the engine)
   const { asset, spec, st, mode, sel, hover, isolate } = props;
+  useLayoutEffect(() => engine.current?.changed(!!latest.current.blend), [spec, st]);
   useEffect(() => engine.current?.modeChanged(mode), [mode]);
   useEffect(() => engine.current?.request(), [asset, spec, st, sel, hover, isolate]);
 
   useImperativeHandle(ref, () => ({ rectOfPart: (name) => engine.current?.rectOfPart(name) ?? null }), []);
 
   return (
+    <>
     <div
       ref={root}
       tabIndex={0}
       role="application"
-      aria-label="Model. Drag or use the arrow keys to turn it, plus and minus to zoom, double-click to reset."
+      aria-label="Model. Drag or use the arrow keys to turn it, plus and minus to zoom, E to take it apart, I to isolate the selected part, double-click to reset."
       className="absolute inset-0 cursor-grab touch-none outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset data-dragging:cursor-grabbing"
     >
       <div id="v-svg" ref={vSvg} className="absolute inset-y-0 left-0 overflow-hidden">
+        <OutlineFilters />
         <div ref={pic} className="bench-pic absolute inset-0" />
         <span data-cap className="pointer-events-none absolute top-10 left-4 z-10 text-xs font-medium text-muted-foreground">
           Drawing (SVG kit)
@@ -101,23 +115,74 @@ export function Stage({ ref, ...props }: StageProps) {
         Drag to turn · scroll to zoom · double-click to reset
       </p>
     </div>
+    <Labels placer={placer} items={labels} sel={sel} onPick={props.onPick} onHover={props.onHover} />
+    </>
+  );
+}
+
+// The drawing's selection and hover outlines (stage.css): the part's solid shape, grown and filled with ink, under the
+// part. The threshold leaves out soft light (a lantern's pool, a window's glow), which a drop-shadow would turn into a
+// dark halo. The radius is in the drawing's units: drawSvg sets it on every frame, so the outline stays 1.5px (1px for
+// hover) on screen at any zoom.
+function OutlineFilters() {
+  const filter = (id: string, ink: string) => (
+    <filter id={id} x="-50%" y="-50%" width="200%" height="200%" colorInterpolationFilters="sRGB">
+      <feComponentTransfer in="SourceAlpha" result="solid">
+        <feFuncA type="linear" slope={3} intercept={-0.8} />
+      </feComponentTransfer>
+      <feMorphology in="solid" operator="dilate" radius={1} result="grown" />
+      <feFlood style={{ floodColor: ink }} />
+      <feComposite in2="grown" operator="in" result="outline" />
+      <feMerge>
+        <feMergeNode in="outline" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  );
+  return (
+    <svg aria-hidden="true" width="0" height="0" className="absolute">
+      {filter("bench-sel", "var(--foreground)")}
+      {filter("bench-hover", "var(--muted-foreground)")}
+    </svg>
   );
 }
 
 // ---- the drawing engine: plain DOM and rAF, outside React, so each frame is one draw and no React render ----
 
 interface Els { root: HTMLDivElement; vSvg: HTMLDivElement; vGl: HTMLDivElement; pic: HTMLDivElement; readout: HTMLSpanElement }
-interface Engine { request(): void; modeChanged(m: Mode): void; rectOfPart(name: string): Box | null; dispose(): void }
+interface Engine {
+  request(): void;
+  /** spec or st is a new object; `blend` eases the 3D colours to it. */
+  changed(blend: boolean): void;
+  modeChanged(m: Mode): void;
+  rectOfPart(name: string): Box | null;
+  dispose(): void;
+}
 
 const wrap360 = (a: number) => ((a % 360) + 360) % 360;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
-const ACCENT = "#2f5fc4"; // the selection colour in 3D (the drawing's is --sel in stage.css)
+const UI_EASE = [0.23, 1, 0.32, 1] as const;
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function mountStage(els: Els, get: () => Drawn): Engine {
+// The selection colour in 3D: the page's foreground ink. three.js can't read oklch, so a canvas turns it into hex.
+function inkColour(): string {
+  const v = getComputedStyle(document.documentElement).getPropertyValue("--foreground").trim();
+  const c = document.createElement("canvas").getContext("2d");
+  if (!c || !v) return "#171717";
+  c.fillStyle = "#171717";
+  c.fillStyle = v; // stays #171717 if the browser can't parse it
+  c.fillRect(0, 0, 1, 1);
+  const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+  return "#" + [r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("");
+}
+
+function mountStage(els: Els, get: () => Drawn, placer: LabelPlacer, onLabels: (l: LabelItem[] | null) => void): Engine {
   const { root, vSvg, vGl, pic, readout } = els;
   const caps = [...root.querySelectorAll<HTMLElement>("[data-cap]")];
+  const selGrow = root.querySelector("#bench-sel feMorphology"), hoverGrow = root.querySelector("#bench-hover feMorphology");
   let raf = 0, size = { w: 0, h: 0 }, single: Mode = get().mode === "both" ? "gl" : get().mode, panes = { svg: 0, gl: 0 };
-  let svg: SVGSVGElement | null = null, svgParts = new Set<string>(), partsKey: string | null = null;
+  let svg: SVGSVGElement | null = null, svgParts = new Set<string>(), partsKey: string | null = null, labelsKey = "";
+  let accent = inkColour(), blendNext = false, mixing: AnimationPlaybackControls | null = null;
 
   // the 3D view, if this browser can make one
   let gl: { view: KView; house: KHouse; canvas: HTMLCanvasElement; spec: Spec | null; st: unknown; look: string } | null = null;
@@ -165,6 +230,7 @@ function mountStage(els: Els, get: () => Drawn): Engine {
       partsKey = key;
       P.onParts?.(shown && new Set(shown));
     }
+    drawLabels(P, svgW === W ? "svg" : svgW === 0 && panes.gl > 0 ? "gl" : null, W, H);
 
     const az = P.az.get(), el = P.el.get(), zoom = P.zoom.get(), apart = P.apart.get();
     readout.textContent = `${Math.round(wrap360(az)) % 360}° round · ${Math.round(el)}° up · ${zoom.toFixed(1)}×` + (apart > 0 ? ` · apart ${Math.round(apart * 100)}%` : "");
@@ -174,7 +240,7 @@ function mountStage(els: Els, get: () => Drawn): Engine {
   function drawSvg(P: Drawn, w: number, h: number) {
     const { kit: { DK }, asset, spec, st, sel, hover, isolate } = P;
     const apart = P.apart.get();
-    const over = camFor(asset.kind, { az: P.az.get(), el: P.el.get(), zoom: P.zoom.get(), apart }, w, h);
+    const over = camFor(asset.kind, { az: wrap360(P.az.get()), el: P.el.get(), zoom: P.zoom.get(), apart }, w, h);
     if (asset.kind === "furniture") pic.innerHTML = DK.furniture(asset.id, { night: st.night, label: "Knock Lane" }, { ...over, labelled: true });
     else {
       const explode: Record<string, number[]> = {};
@@ -192,6 +258,43 @@ function mountStage(els: Els, get: () => Drawn): Engine {
       if (g.firstElementChild) svgParts.add(g.dataset.part!);
     });
     if (isolate && sel) fitTo(svg, sel, w, h);
+    // the outlines' radius is in the drawing's units: keep them 1.5px (selected) and 1px (hover) on screen
+    const k = svg.getScreenCTM()?.a || 1;
+    selGrow?.setAttribute("radius", (1.5 / k).toFixed(3));
+    hoverGrow?.setAttribute("radius", (1 / k).toFixed(3));
+  }
+
+  // labels with leaders while it's apart, over one view (not Both): placed on every frame, shown from 0.55 apart
+  function drawLabels(P: Drawn, one: "svg" | "gl" | null, w: number, h: number) {
+    let list: LabelItem[] | null = null;
+    const apart = P.apart.get();
+    if (apart > 0 && one && P.asset.kind !== "furniture") {
+      const placed = placer.place(one === "svg" ? svgSpots() : glSpots(), w, h, still());
+      if (apart >= 0.55 && !(P.isolate && P.sel) && placed.length) list = placed.map((p) => ({ name: p.name, side: p.side }));
+    }
+    // React only hears when the set of labels (or a label's side) changes
+    const key = list ? list.map((i) => i.name + ":" + i.side).sort().join("|") : "";
+    if (key !== labelsKey) {
+      labelsKey = key;
+      onLabels(list);
+    }
+  }
+  // where each named part's centre is on the stage
+  function svgSpots(): Spot[] {
+    if (!svg) return [];
+    const r = root.getBoundingClientRect(), boxes = new Map<string, { l: number; t: number; r: number; b: number }>();
+    for (const g of svg.querySelectorAll<SVGGElement>("[data-part]")) {
+      const name = g.dataset.part!;
+      if (!PART[name] || !g.firstElementChild) continue;
+      const b = g.getBoundingClientRect(), u = boxes.get(name);
+      if (b.width < 1 || b.height < 1) continue;
+      boxes.set(name, u ? { l: Math.min(u.l, b.left), t: Math.min(u.t, b.top), r: Math.max(u.r, b.right), b: Math.max(u.b, b.bottom) } : { l: b.left, t: b.top, r: b.right, b: b.bottom });
+    }
+    return [...boxes].map(([name, b]) => ({ name, x: (b.l + b.r) / 2 - r.left, y: (b.t + b.b) / 2 - r.top }));
+  }
+  function glSpots(): Spot[] {
+    if (!gl) return [];
+    return gl.house.centres(gl.view).filter((c) => PART[c.part]).map((c) => ({ name: c.part, x: panes.svg + c.x, y: c.y }));
   }
 
   // isolate: frame the selected part
@@ -209,16 +312,22 @@ function mountStage(els: Els, get: () => Drawn): Engine {
     const { spec, st, sel, hover, isolate } = P;
     const apart = P.apart.get();
     if (gl.spec !== spec || gl.st !== st) {
-      gl.house.update(spec!, st);
+      // a colour change eases from the colours on screen to the new ones; anything else switches
+      const blend = blendNext && gl.spec !== null, house = gl.house;
+      blendNext = false;
+      mixing?.stop();
+      mixing = null;
+      house.update(spec!, st, blend ? { blend: true } : undefined);
+      if (blend) mixing = animate(0, 1, { duration: 0.2, ease: UI_EASE, onUpdate: (t) => { house.mix(t); request(); } });
       gl.spec = spec;
       gl.st = st;
     }
-    const look: Look = { explode: apart, sel, hover, isolate, accent: ACCENT }, key = JSON.stringify(look);
+    const look: Look = { explode: apart, sel, hover, isolate, accent }, key = JSON.stringify(look);
     if (key !== gl.look) {
       gl.house.set(look);
       gl.look = key;
     }
-    const cam = camFor("house", { az: P.az.get(), el: P.el.get(), zoom: P.zoom.get(), apart }, w, h);
+    const cam = camFor("house", { az: wrap360(P.az.get()), el: P.el.get(), zoom: P.zoom.get(), apart }, w, h);
     let focus = cam.focus, k = cam.scale * Math.sqrt(1.6);
     if (isolate && sel) {
       const b = gl.house.bounds(sel);
@@ -306,6 +415,8 @@ function mountStage(els: Els, get: () => Drawn): Engine {
     else if (e.key === "+" || e.key === "=") turn(P.zoom, Math.min(3.5, P.zoom.get() * 1.15));
     else if (e.key === "-") turn(P.zoom, Math.max(0.5, P.zoom.get() / 1.15));
     else if (e.key === "Escape") P.onPick(null);
+    else if (e.key === "e" || e.key === "E") P.onToggleApart?.();
+    else if (e.key === "i" || e.key === "I") P.onToggleIsolate?.();
     else return;
     e.preventDefault();
   };
@@ -326,9 +437,22 @@ function mountStage(els: Els, get: () => Drawn): Engine {
     request();
   });
   ro.observe(root);
+  // a change of theme changes the selection ink
+  const theme = new MutationObserver(() => {
+    const ink = inkColour();
+    if (ink !== accent) {
+      accent = ink;
+      request();
+    }
+  });
+  theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
 
   return {
     request,
+    changed(blend) {
+      blendNext = blend && !!gl && panes.gl > 0 && !still();
+      request();
+    },
     modeChanged(m) {
       if (m !== "both") single = m;
       request();
@@ -336,8 +460,11 @@ function mountStage(els: Els, get: () => Drawn): Engine {
     rectOfPart,
     dispose() {
       cancelAnimationFrame(raf);
+      mixing?.stop();
+      placer.dispose();
       offs.forEach((off) => off());
       ro.disconnect();
+      theme.disconnect();
       root.removeEventListener("pointerdown", onDown);
       root.removeEventListener("pointermove", onMove);
       root.removeEventListener("pointerup", onUp);

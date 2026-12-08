@@ -95,3 +95,50 @@ test("loads old saved tweaks", async ({ page }) => {
   expect(await page.evaluate(() => (window.__bench!.film.state.spec as { leaf: { style: string } }).leaf.style)).toBe("glazed");
   await expect(lists(page).getByRole("button", { name: /^Riya/ })).toContainText("edited");
 });
+
+const state = (page: Page) => page.evaluate(() => window.__bench!.film.state);
+// the film state, read on the next animation frame
+const nextFrame = (page: Page) =>
+  page.evaluate(() => new Promise<{ az: number; apart: number }>((r) => requestAnimationFrame(() => r(window.__bench!.film.state))));
+
+test("taking it apart shows labels", async ({ page }) => {
+  await openBench(page);
+  await page.keyboard.press("e");
+  await page.waitForTimeout(900);
+  const labels = page.locator("[data-label]");
+  expect(await labels.count()).toBeGreaterThanOrEqual(8);
+  for (const l of await labels.all()) await expect(l).toBeVisible();
+  expect((await state(page)).apart).toBe(1);
+});
+
+test("picking a lantern style changes the model", async ({ page }) => {
+  await openBench(page);
+  await page.keyboard.press("e");
+  await page.locator('[data-label="lantern"]').click();
+  await inspector(page).getByRole("button", { name: "Globe", exact: true }).click();
+  expect(((await state(page)).spec as { lantern: string }).lantern).toBe("globe");
+});
+
+test("reduced motion jumps", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openBench(page);
+  await page.keyboard.press("e");
+  expect((await nextFrame(page)).apart).toBe(1);
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  expect((await nextFrame(page)).az).toBe(270);
+});
+
+test("a drag interrupts a preset", async ({ page }) => {
+  await openBench(page);
+  const s = await box(page, "[data-stage]"), x = s.x + s.width / 2, y = s.y + s.height / 2;
+  await page.getByRole("button", { name: "Three-quarter", exact: true }).click();
+  await page.mouse.move(x, y);
+  await page.mouse.down(); // stops the spring: the drag starts from wherever it had got to
+  const from = (await state(page)).az;
+  for (let i = 1; i <= 10; i++) await page.mouse.move(x - 20 * i, y);
+  await page.mouse.up();
+  await page.waitForTimeout(800);
+  const want = (((from + 70) % 360) + 360) % 360, az = (await state(page)).az;
+  expect(Math.abs(((az - want + 540) % 360) - 180)).toBeLessThan(3);
+  expect(Math.abs(az - 45)).toBeGreaterThan(3);
+});

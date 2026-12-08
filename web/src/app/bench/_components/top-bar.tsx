@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { motion, useReducedMotion } from "motion/react";
 import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
@@ -83,10 +84,14 @@ interface SegmentedProps<T extends string> {
   isDisabled(v: T): boolean;
   itemProps?(v: T): Record<string, string>;
   onChange(v: T): void;
+  /** Classes merged over the group's, each item's and the pill's. */
+  className?: string;
+  itemClassName?: string;
+  pillClassName?: string;
 }
 
 // A single-choice ToggleGroup whose active pill slides to the option picked.
-function Segmented<T extends string>({ label, pill, options, value, isDisabled, itemProps, onChange }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ label, pill, options, value, isDisabled, itemProps, onChange, className, itemClassName, pillClassName }: SegmentedProps<T>) {
   const reduce = useReducedMotion();
   return (
     <ToggleGroup
@@ -94,7 +99,7 @@ function Segmented<T extends string>({ label, pill, options, value, isDisabled, 
       value={value ? [value] : []}
       onValueChange={(v) => v[0] && onChange(v[0] as T)}
       spacing={0.5}
-      className="rounded-[8px] bg-muted p-1"
+      className={cn("rounded-[8px] bg-muted p-1", className)}
     >
       {options.map(([v, text]) => (
         <ToggleGroupItem
@@ -102,13 +107,16 @@ function Segmented<T extends string>({ label, pill, options, value, isDisabled, 
           value={v}
           {...itemProps?.(v)}
           disabled={isDisabled(v)}
-          className="relative h-6 rounded-[6px] px-3 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-transparent hover:text-foreground aria-pressed:bg-transparent aria-pressed:text-foreground"
+          className={cn(
+            "relative h-6 rounded-[6px] px-3 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-transparent hover:text-foreground aria-pressed:bg-transparent aria-pressed:text-foreground",
+            itemClassName,
+          )}
         >
           {value === v && (
             <motion.span
               layoutId={pill}
               aria-hidden="true"
-              className="absolute inset-0 rounded-[6px] bg-background ring-1 ring-border"
+              className={cn("absolute inset-0 rounded-[6px] bg-background ring-1 ring-border", pillClassName)}
               transition={reduce ? { duration: 0 } : { duration: 0.2, ease: UI_EASE }}
             />
           )}

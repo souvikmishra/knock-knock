@@ -9,11 +9,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { PART, ROOF, WALL, sw, type Asset, type Control, type Opt } from "../_lib/bench-data";
+import { DOOR_COLOUR, PART, ROOF, WALL, type Asset, type Control, type Opt } from "../_lib/bench-data";
 import type { DoorKit, Spec } from "../_lib/kit-types";
 
 const UI_EASE = [0.23, 1, 0.32, 1] as const;
-const WHOLE_HOUSE: Control[] = [ROOF, ...WALL, ["leaf.color", "Door colour", sw("door")]];
+const WHOLE_HOUSE: Control[] = [ROOF, ...WALL, DOOR_COLOUR];
 
 export interface InspectorProps {
   asset: Asset;

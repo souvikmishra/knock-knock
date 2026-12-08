@@ -1,13 +1,15 @@
 "use client";
 
-import { animate, useMotionValue, useReducedMotion } from "motion/react";
+import { animate, useMotionValue, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { makeAssets, partsHere, VIEWS, type Asset } from "../_lib/bench-data";
+import { isSwatchPath, makeAssets, partsHere, VIEWS, type Asset } from "../_lib/bench-data";
+import { shortestTurn } from "../_lib/camera";
 import { changesText, KEY, loadSaved, save, type Saved } from "../_lib/changes";
 import type { Mode } from "../_lib/film-api";
 import { loadKit, type Kit } from "../_lib/kit";
 import type { Spec } from "../_lib/kit-types";
 import { AssetList } from "./asset-list";
+import { ControlBar } from "./control-bar";
 import { CopyBox } from "./copy-box";
 import { Inspector } from "./inspector";
 import { Stage, type StageHandle } from "./stage";
@@ -18,11 +20,18 @@ import { useFilm, type FilmState } from "./use-film";
 const clone = <T,>(o: T): T => JSON.parse(JSON.stringify(o));
 const wrap360 = (a: number) => ((a % 360) + 360) % 360;
 const UI_EASE = [0.23, 1, 0.32, 1] as const;
+// presets turn the camera on a spring that settles in about half a second, without overshoot
+const PRESET = { type: "spring", visualDuration: 0.5, bounce: 0 } as const;
 const MODE_KEY = KEY + "-mode", OPEN_KEY = KEY + "-open";
+// read when a move starts, so it follows the setting even if it changes while the bench is open
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 interface Loaded { kit: Kit; data: ReturnType<typeof makeAssets> }
-/** What's on the bench. Never changed in place: the stage only rebuilds the 3D house when spec or st is a new object. */
-interface OnBench { asset: Asset; spec: Spec | null; st: Record<string, unknown> }
+/**
+ * What's on the bench. Never changed in place: the stage only rebuilds the 3D house when spec or st is a new object.
+ * `blend` marks a colour change, which the 3D view eases to.
+ */
+interface OnBench { asset: Asset; spec: Spec | null; st: Record<string, unknown>; blend?: boolean }
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
@@ -68,7 +77,8 @@ export function Bench() {
   const [saved, setSavedState] = useState<Saved>({ specs: {}, st: {}, notes: {} });
   const [sel, setSel] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
-  const [isolate] = useState(false);
+  const [isolate, setIsolate] = useState(false);
+  const [view, setView] = useState<string | null>(null);
   const [shownParts, setShownParts] = useState<Set<string> | null>(null);
   const [copyText, setCopyText] = useState<string | null>(null);
   const [toastShown, toast] = useToast();
@@ -81,6 +91,8 @@ export function Bench() {
 
   // the latest bench and saved changes, for handlers that run twice before React renders (the film calls them back to back)
   const onRef = useRef<OnBench | null>(null), savedRef = useRef(saved);
+  // where apart is heading, and the camera turn that goes with taking it apart from straight on
+  const apartTo = useRef(0), apartTurn = useRef<AnimationPlaybackControls[]>([]);
   const setOn = useCallback((next: OnBench) => {
     onRef.current = next;
     setOnState(next);
@@ -99,7 +111,9 @@ export function Bench() {
       setOn({ asset: a, spec, st: { ...clone(a.st), ...clone(s.st[a.id] ?? {}) } });
       setSel(null);
       setHover(null);
+      setIsolate(false);
       const v = VIEWS[a.kind][0];
+      apartTo.current = 0;
       apart.jump(0);
       az.jump(v[1]);
       el.jump(v[2]);
@@ -141,7 +155,84 @@ export function Bench() {
     store(MODE_KEY, m);
   };
 
-  const select = useCallback((p: string | null) => setSel(p), []);
+  // nothing picked: nothing to isolate
+  const select = useCallback((p: string | null) => {
+    setSel(p);
+    if (!p) setIsolate(false);
+  }, []);
+  const toggleIsolate = () => {
+    if (on?.asset.kind === "furniture") return;
+    if (!sel) return toast("Pick a part first");
+    setIsolate((i) => !i);
+  };
+
+  // ---- the camera: presets, taking it apart. az is never wrapped while it moves (only for display), so a turn
+  // through 0° never jumps ----
+
+  // spring to a preset the short way round; any drag, key or wheel stops it where it is
+  const goView = useCallback(
+    (name: string) => {
+      const cur = onRef.current, v = cur && VIEWS[cur.asset.kind].find((x) => x[0] === name);
+      if (!v) return;
+      setView(name);
+      if (still()) {
+        az.jump(v[1]);
+        el.jump(v[2]);
+        zoom.jump(1);
+        return;
+      }
+      animate(az, shortestTurn(az.get(), v[1]), PRESET);
+      animate(el, v[2], PRESET);
+      animate(zoom, 1, PRESET);
+    },
+    [az, el, zoom],
+  );
+  // the preset pressed: the one being turned to, else the one the camera is exactly at
+  useEffect(() => {
+    const sync = () => {
+      const cur = onRef.current;
+      if (!cur || az.isAnimating() || el.isAnimating()) return;
+      const a = Math.round(wrap360(az.get())) % 360, e = Math.round(el.get());
+      setView(VIEWS[cur.asset.kind].find((v) => v[1] === a && v[2] === e)?.[0] ?? null);
+    };
+    const offs = [az.on("change", sync), el.on("change", sync)];
+    return () => offs.forEach((off) => off());
+  }, [az, el]);
+
+  // Take it apart (1) or put it together (0), with the UI ease. From straight on, the parts that come toward you
+  // hide each other, so a house also turns to a three-quarter view as it comes apart.
+  const setApart = useCallback(
+    (target: number) => {
+      const cur = onRef.current;
+      if (!cur || cur.asset.kind === "furniture") return;
+      apartTo.current = target;
+      apartTurn.current.forEach((a) => a.stop());
+      apartTurn.current = [];
+      const turn = target > 0 && cur.asset.kind === "house" && el.get() < 15 && Math.abs(wrap360(az.get()) - 90) < 25;
+      if (turn) setView(null);
+      if (still()) {
+        apart.jump(target);
+        if (turn) {
+          az.jump(40);
+          el.jump(28);
+        }
+        return;
+      }
+      const t = { duration: (300 + Math.abs(target - apart.get()) * 200 + (turn ? 150 : 0)) / 1000, ease: UI_EASE };
+      animate(apart, target, t);
+      if (turn) apartTurn.current = [animate(az, shortestTurn(az.get(), 40), t), animate(el, 28, t)];
+    },
+    [apart, az, el],
+  );
+  const toggleApart = () => setApart(apartTo.current > 0.5 ? 0 : 1);
+  // the slider sets apart directly: whatever was moving it stops first
+  const dragApart = (v: number) => {
+    apart.stop();
+    apartTurn.current.forEach((a) => a.stop());
+    apartTurn.current = [];
+    apartTo.current = v;
+    apart.set(v);
+  };
 
   // a new spec (or st) on every change, saved whole the way the old bench saved it
   const change = useCallback(
@@ -151,12 +242,12 @@ export function Bench() {
       const id = cur.asset.id;
       if (path.startsWith("@")) {
         const k = path.slice(1);
-        setOn({ ...cur, st: { ...cur.st, [k]: val } });
+        setOn({ ...cur, st: { ...cur.st, [k]: val }, blend: false });
         commit({ ...s, st: { ...s.st, [id]: { ...s.st[id], [k]: val } } });
       } else if (cur.spec) {
         const spec = clone(cur.spec);
         setp(spec, path, val);
-        setOn({ ...cur, spec });
+        setOn({ ...cur, spec, blend: isSwatchPath(path) });
         commit({ ...s, specs: { ...s.specs, [id]: spec } });
       }
     },
@@ -165,7 +256,7 @@ export function Bench() {
   const changeSt = (patch: Obj) => {
     const cur = onRef.current, s = savedRef.current;
     if (!cur) return;
-    setOn({ ...cur, st: { ...cur.st, ...patch } });
+    setOn({ ...cur, st: { ...cur.st, ...patch }, blend: false });
     commit({ ...s, st: { ...s.st, [cur.asset.id]: { ...s.st[cur.asset.id], ...patch } } });
   };
   const setNote = (part: string, text: string) => {
@@ -268,12 +359,14 @@ export function Bench() {
       </nav>
       <main aria-label="Model" data-stage className="relative min-h-0 min-w-0 overflow-hidden bg-muted">
         {loaded && on ? (
+          <>
           <Stage
             ref={stage}
             kit={loaded.kit}
             asset={on.asset}
             spec={on.spec}
             st={on.st}
+            blend={on.blend}
             mode={shown}
             az={az}
             el={el}
@@ -289,7 +382,20 @@ export function Bench() {
             onDrawn={firstFrame.resolve}
             onGlFail={() => setGlOk(false)}
             onParts={setShownParts}
+            onToggleApart={toggleApart}
+            onToggleIsolate={toggleIsolate}
           />
+          <ControlBar
+            views={VIEWS[on.asset.kind]}
+            view={view}
+            onView={goView}
+            apart={apart}
+            parted={on.asset.kind !== "furniture"}
+            onApart={dragApart}
+            isolate={isolate}
+            onIsolate={toggleIsolate}
+          />
+          </>
         ) : (
           <p className="m-0 grid h-full place-items-center text-muted-foreground">{failed ? `The house kit didn't load: ${failed}` : "Loading the house kit…"}</p>
         )}

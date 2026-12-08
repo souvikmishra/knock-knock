@@ -89,6 +89,12 @@ export const PART: Record<string, [label: string, about: string, controls: Contr
   "hall furniture": ["Hall furniture", "Coats, a bench, the bits by the door.", []],
 };
 export const label = (p: string): string => PART[p]?.[0] ?? p;
+/** The door colour, as the inspector's whole-house fields show it. */
+export const DOOR_COLOUR: Control = ["leaf.color", "Door colour", sw("door")];
+
+// the spec paths a swatch changes: a change to one blends the colours in 3D
+const SWATCH_PATHS = new Set([ROOF, ...WALL, DOOR_COLOUR, ...Object.values(PART).flatMap((p) => p[2])].filter((c) => c[2].type === "swatch").map((c) => c[0]));
+export const isSwatchPath = (path: string): boolean => SWATCH_PATHS.has(path);
 
 type Vec3 = [number, number, number];
 // how far each part moves when the house is taken apart (world units: x right, y toward the street, z up)

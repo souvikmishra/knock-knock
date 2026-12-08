@@ -1,7 +1,4 @@
 /* The drawing pane (global: the Tailwind loader turns CSS modules into plain CSS): the kit's SVG fills it; parts dim, hide and outline as they're picked. */
-.bench-pic {
-  --sel: #2f5fc4;
-}
 .bench-pic svg.kk-scene {
   display: block;
   width: 100%;
@@ -19,9 +16,12 @@
 .bench-pic svg.isolate [data-part]:not(.sel) {
   display: none;
 }
-.bench-pic svg [data-part].hover:not(.sel),
+/* a crisp outline in the page's ink, not a glow (the filters are in stage.tsx: OutlineFilters) */
 .bench-pic svg [data-part].sel {
-  filter: drop-shadow(0 0 1.2px var(--sel)) drop-shadow(0 0 1.2px var(--sel));
+  filter: url(#bench-sel);
+}
+.bench-pic svg [data-part].hover:not(.sel) {
+  filter: url(#bench-hover);
 }
 @media (prefers-reduced-motion: reduce) {
   .bench-pic [data-part] {
