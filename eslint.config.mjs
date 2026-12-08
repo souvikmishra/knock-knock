@@ -4,7 +4,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 
 // the few globals the design scripts use (node + browser); no `globals` package needed
 const r = (names) => Object.fromEntries(names.map((n) => [n, "readonly"]));
-const NODE_BROWSER = r(["console", "process", "URL", "Buffer", "document", "window", "navigator", "fetch", "setTimeout", "clearTimeout", "performance", "requestAnimationFrame"]);
+const NODE_BROWSER = r(["console", "process", "URL", "Buffer", "document", "window", "navigator", "fetch", "setTimeout", "clearTimeout", "performance", "requestAnimationFrame", "MessageChannel", "AbortSignal"]);
 
 export default defineConfig([
   globalIgnores([
