@@ -4,6 +4,9 @@
 export const FPS = 30;
 export const TOTAL = 780;
 
+/** Where the cursor rests at frame 0, in page px: out of the opening shot, over the inspector's empty lower part. */
+export const CURSOR_START = [1290, 700];
+
 /** Composition size in px. */
 export const FRAME = [1920, 1080];
 /** The synthetic window: a 28 px title strip with the page content under it. */
@@ -43,101 +46,133 @@ export function glide(t) {
  *   { at, setup: [method, ...args] }   calls __bench.film[method](...args)
  *   { at, click: target }
  *   { at, drag: { from: target, by: [dx, dy], frames } | { from: target, to: target, frames } }
- *   { at, key: "e" }
+ *   { at, key: "Escape" }
  *   { at, move: target, frames }
+ * Setup and key actions may sit on negative frames: capture plays them as a pre-roll that is never shot, so the
+ * film opens on a settled bench. Mouse actions start at frame 0 or later.
  *
  * Camera specs `cam`: { frame, zoom, focus, ease? } where focus is a page-CSS point [x, y] or a
- * target string. Task 8 resolves them to { frame, zoom, cx, cy, ease? } in comp px via pageToComp.
- * These are placeholders from the shot list; Task 10 tunes them against the real page.
+ * target string, resolved at that frame to { frame, zoom, cx, cy, ease? } in comp px via pageToComp.
+ * A key's ease shapes the move into it. Two keys with the same zoom and focus hold the camera still.
+ *
+ * Tuned against the bench at 1440x810 (Task 10). Where things are, in page px:
+ *   stage x 232-1140, y 56-810, centre (686, 433); inspector x 1140-1440
+ *   the 3D toggle (854, 27); the Apart thumb (859, 775) at 0, 84 px further right at 100
+ *   whole-house inspector: Finish chips y 431, wall swatches y 501-537, door swatches y 608-643
+ *   the house at 40°/28°: x 465-885, y 155-742; apart, the labels sit in columns at x 252 and x ~1110
+ *   the lantern's inspector: Style chips y 185
+ * At zoom z the camera sees 1728/z x 972/z page px.
  */
+const THUMB = '[data-apart] [data-slot="slider-thumb"]';
+const STAGE = "stage:center";
+const TOGGLE_3D = '[data-mode-toggle="gl"]';
+// Every focus keeps the view inside the frame on its own: cameraAt clamps a view that would leave it, and a move that
+// runs into the clamp stops dead on one axis, which reads as a jolt. So no key aims at the toggle itself.
+/** Up by the top bar: the mode toggle near the top of the frame, the houses still in view. */
+const TOP_BAR = { zoom: 1.2, focus: [850, 315] };
+/** The house and the whole-house inspector side by side. */
+const CUSTOMISE = { zoom: 1.5, focus: [945, 450] };
+/** The whole stage, labels and Apart slider included. */
+const WHOLE_STAGE = { zoom: 1.25, focus: STAGE };
+/** The lantern, its Style chips and the Apart slider, with room above the chips and below the slider. */
+const LANTERN = { zoom: 1.4, focus: [960, 465] };
+/** The whole window: the composition's centre, (960, 540), in page px. */
+const WINDOW_VIEW = { zoom: 1, focus: [720, 392.4] };
+
 export const BEATS = [
   {
+    // Riya's house, drawn and built, side by side; everything settled before frame 0
     id: "promise", from: 0, to: 105,
     actions: [
-      { at: 0, setup: ["open", "riya"] },
-      { at: 0, setup: ["setMode", "both"] },
-      { at: 0, setup: ["setView", { az: 90, el: 7, zoom: 1 }] },
-      { at: 0, setup: ["setDay", true] },
+      { at: -45, setup: ["open", "riya"] },
+      { at: -45, setup: ["setMode", "both"] },
+      { at: -45, setup: ["setView", { az: 90, el: 7, zoom: 1 }] },
+      { at: -45, setup: ["change", "@night", false] },
     ],
     cam: [
-      { frame: 0, zoom: 1.8, focus: "stage:center" },
-      { frame: 105, zoom: 1, focus: [720, 405] },
+      { frame: 0, zoom: 1.7, focus: STAGE }, // the seam between the drawing and the model
+      { frame: 12, zoom: 1.7, focus: STAGE },
+      { frame: 104, ...WINDOW_VIEW },
     ],
   },
   {
+    // up to the top bar, click 3D: the drawing slides away and the model takes the stage
     id: "into3d", from: 105, to: 180,
     actions: [
-      { at: 112, move: '[data-mode-toggle="gl"]', frames: 14 },
-      { at: 130, click: '[data-mode-toggle="gl"]' },
+      { at: 108, move: TOGGLE_3D, frames: 20 },
+      { at: 134, click: TOGGLE_3D },
+      { at: 142, move: STAGE, frames: 30 }, // down with the camera, ready for the drag
     ],
     cam: [
-      { frame: 105, zoom: 1, focus: [720, 405] },
-      { frame: 130, zoom: 1.3, focus: '[data-mode-toggle="gl"]' },
-      { frame: 180, zoom: 1, focus: "stage:center" },
+      { frame: 106, ...WINDOW_VIEW },
+      { frame: 130, ...TOP_BAR },
+      { frame: 138, ...TOP_BAR },
+      { frame: 180, zoom: 1.15, focus: STAGE },
     ],
   },
   {
+    // a drag across the stage turns it from straight on (90°, 7°) to three-quarter (40°, 28°): 0.35°/px and 0.3°/px
     id: "tilt", from: 180, to: 285,
     actions: [
-      { at: 186, move: "stage:center", frames: 10 },
-      { at: 190, drag: { from: "stage:center", by: [-260, 90], frames: 70 } },
+      { at: 192, drag: { from: STAGE, by: [143, 70], frames: 72 } },
     ],
     cam: [
-      { frame: 180, zoom: 1, focus: "stage:center" },
-      { frame: 285, zoom: 1.3, focus: "stage:center" },
+      { frame: 262, zoom: 1.3, focus: STAGE },
     ],
   },
   {
+    // the whole-house inspector, nothing selected so nothing is dimmed: Brick -> Plaster, a sky wall, an oxblood door
     id: "customise", from: 285, to: 435,
     actions: [
-      { at: 300, click: '[data-finish="plaster"]' },
-      { at: 333, click: '[data-wall-colour]' },
-      { at: 366, click: '[data-door-colour]' },
-      { at: 399, click: '[data-metal="brass"]' },
+      { at: 318, click: '[data-field="wall.style"][data-value="plaster"]' },
+      { at: 361, click: '[data-field="wall.color"][data-value="sky"]' },
+      { at: 404, click: '[data-field="leaf.color"][data-value="oxblood"]' },
     ],
     cam: [
-      { frame: 285, zoom: 1.3, focus: "stage:center" },
-      { frame: 330, zoom: 1.35, focus: [900, 405] },
-      { frame: 435, zoom: 1.35, focus: [900, 405] },
+      { frame: 270, zoom: 1.3, focus: STAGE },
+      { frame: 312, ...CUSTOMISE },
+      { frame: 422, ...CUSTOMISE },
     ],
   },
   {
+    // a real drag on the Apart thumb, 0 -> 100: the parts separate, then the labels stagger in from 55%
     id: "apart", from: 435, to: 525,
     actions: [
-      { at: 440, key: "e" },
-      { at: 445, drag: { from: '[data-apart-slider]', by: [200, 0], frames: 50 } },
+      { at: 458, drag: { from: THUMB, by: [84, 0], frames: 50 } },
     ],
     cam: [
-      { frame: 435, zoom: 1.35, focus: [900, 405] },
-      { frame: 525, zoom: 1, focus: "stage:center" },
+      { frame: 455, ...WHOLE_STAGE },
     ],
   },
   {
+    // the Lantern label, then Globe; Escape clears the selection so nothing stays dimmed
     id: "onething", from: 525, to: 630,
     actions: [
-      { at: 535, click: "part:lantern" },
-      { at: 580, click: '[data-variant="globe"]' },
+      { at: 545, click: '[data-label="lantern"]' },
+      { at: 592, click: '[data-field="lantern"][data-value="globe"]' },
+      { at: 610, key: "Escape" },
     ],
     cam: [
-      { frame: 525, zoom: 1, focus: "stage:center" },
-      { frame: 570, zoom: 1.5, focus: "part:lantern" },
-      { frame: 630, zoom: 1.5, focus: "part:lantern" },
+      { frame: 548, ...WHOLE_STAGE },
+      { frame: 585, ...LANTERN },
+      { frame: 606, ...LANTERN }, // the Globe click reads, then the pull-out of beat 7 sets off
     ],
   },
   {
+    // the thumb back to 0: the parts return and the house settles at three-quarter; the camera, pulling out since 606
+    // (the thumb stays in view all the way), lands still before the cut
     id: "together", from: 630, to: 705,
     actions: [
-      { at: 636, drag: { from: '[data-apart-slider]', by: [-200, 0], frames: 50 } },
+      { at: 637, drag: { from: THUMB, by: [-84, 0], frames: 45 } },
     ],
     cam: [
-      { frame: 630, zoom: 1.5, focus: "part:lantern" },
-      { frame: 690, zoom: 1, focus: [720, 405], ease: "glide" },
+      { frame: 700, ...WINDOW_VIEW },
     ],
   },
   {
     id: "endcard", from: 705, to: 780,
     actions: [],
-    cam: [{ frame: 705, zoom: 1, focus: [720, 405] }],
+    cam: [], // drawn by compose, no capture
   },
 ];
 

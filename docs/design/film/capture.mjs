@@ -45,7 +45,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BEATS, FPS, PAGE, TOTAL, cursorAt, pageToComp } from "./timeline.mjs";
+import { BEATS, CURSOR_START, FPS, PAGE, TOTAL, cursorAt, pageToComp } from "./timeline.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..", "..", "..");
@@ -79,7 +79,7 @@ function camKeys(cams) {
 export async function capture({
   url = DEFAULT_URL, from = 0, to = TOTAL - 1, outDir = DEFAULT_OUT, scale = 2, track = [],
   actions = BEATS.flatMap((b) => b.actions), cams = BEATS.flatMap((b) => b.cam),
-  cursorStart = [PAGE[0] / 2, PAGE[1] / 2], swiftshader = false, log = console,
+  cursorStart = CURSOR_START, swiftshader = false, log = console,
 } = {}) {
   const warnings = [];
   const warn = (msg) => { warnings.push(msg); log.warn(`capture: ${msg}`); };

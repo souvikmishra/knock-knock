@@ -38,6 +38,23 @@ describe("BEATS", () => {
       expect(Array.isArray(b.cam)).toBe(true);
     }
   });
+  it("sets the bench up in the pre-roll, so frame 0 is already settled", () => {
+    const setups = BEATS.flatMap((b) => b.actions).filter((a) => a.setup);
+    expect(setups.length).toBeGreaterThan(0);
+    for (const a of setups) expect(a.at).toBeLessThan(0);
+    for (const a of BEATS.flatMap((b) => b.actions)) if (a.click || a.drag || a.move) expect(a.at).toBeGreaterThanOrEqual(0);
+  });
+  it("keeps zooms between 1 and 1.8, and never aims a fixed key where cameraAt would clamp it", () => {
+    for (const k of BEATS.flatMap((b) => b.cam)) {
+      expect(k.zoom).toBeGreaterThanOrEqual(1);
+      expect(k.zoom).toBeLessThanOrEqual(1.8);
+      if (!Array.isArray(k.focus)) continue;
+      const [cx, cy] = pageToComp(k.focus);
+      const c = cameraAt([{ frame: 0, zoom: k.zoom, cx, cy }], 0);
+      expect(c.cx).toBeCloseTo(cx, 6);
+      expect(c.cy).toBeCloseTo(cy, 6);
+    }
+  });
 });
 
 describe("easing", () => {
