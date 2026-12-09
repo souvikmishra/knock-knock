@@ -222,5 +222,67 @@ const KK3D = (() => {
     };
     return view;
   }
-  return { init, makeHouse, makeView, K, get ready() { return !!template; } };
+  // ---------- street scenery (round 6.3): pieces from docs/design/models/street.glb ----------
+  // Each piece (a kind: tree-round-m, hedge-low, lamp...) is drawn like the houses, with the same light, night and fade.
+  const PIECE_COLOURS = { leaf: "#5aa552", leafdark: "#3f8a4a", leafdeep: "#2f6e43", conifer: "#2f6b4c", trunk: "#6b4c36", hedge: "#4e9a47",
+    fence: "#ece6da", iron: "#2d3036", wood: "#7a5a43", postbox: "#9c2b24", slot: "#1d1a17", planter: "#b06a46", lampglass: GLASS_DAY,
+    stone: "#c9c3b8", tyre: "#2d3036", frame: "#3f6fb6" };
+  const LAMP_LIT = "#ffd49a";
+  let kinds = null;
+  async function initStreet(GLTFLoader, b64) {
+    if (kinds) return;
+    const bin = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0)).buffer;
+    const scene = (await new GLTFLoader().parseAsync(bin, "")).scene;
+    kinds = new Map();
+    scene.traverse((o) => {
+      if (!o.isMesh || !o.userData.kind) return;
+      if (!kinds.has(o.userData.kind)) kinds.set(o.userData.kind, []);
+      kinds.get(o.userData.kind).push(o);
+      if (!o.userData.smooth) edgeGeo.set("piece:" + o.name, new T.EdgesGeometry(o.geometry, 40));
+    });
+  }
+  function makePiece(kind, { stretch = 1 } = {}) {
+    const root = new T.Group(), list = [];
+    for (const src of kinds.get(kind) ?? []) {
+      const o = src.clone(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1);
+      if (src.userData.stretch === "x") o.scale.x = stretch;
+      o.material = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+        uniforms: { uColor: { value: new T.Color() }, uL: { value: new T.Vector3() }, uFlat: { value: src.userData.smooth ? 0 : 1 }, uEmit: { value: 0 }, uOpacity: { value: 1 } } });
+      const p = { o, mesh: o, part: kind, role: src.userData.role };
+      if (!src.userData.smooth) { p.edges = new T.LineSegments(edgeGeo.get("piece:" + src.name), new T.LineBasicMaterial({ transparent: true })); o.add(p.edges); }
+      root.add(o); list.push(p);
+    }
+    root.userData.kind = kind;
+    let night = false, fadeA = 1, lit = true;
+    const piece = {
+      root, kind, pieces: list,
+      update(st = {}) {
+        night = !!st.night; if ("lit" in st) lit = st.lit;
+        const ink = hex(night ? INK_NIGHT : INK_DAY), dark = hex(NIGHT);
+        for (const p of list) {
+          const glow = p.role === "lampglass" && night && lit;
+          const c = hex(glow ? LAMP_LIT : PIECE_COLOURS[p.role] ?? "#cccccc"), col = night && !glow ? c.lerp(dark, 0.48) : c;
+          const u = p.mesh.material.uniforms; u.uColor.value.copy(col); u.uEmit.value = glow ? 1 : 0;
+          if (p.edges) p.edges.material.color.copy(col.clone().lerp(ink, TONE.edge));
+        }
+        return piece.fade(fadeA);
+      },
+      fade(a) {
+        fadeA = a;
+        for (const p of list) {
+          p.mesh.material.uniforms.uOpacity.value = a; p.mesh.material.depthWrite = a > 0.98;
+          if (p.edges) { p.edges.material.opacity = a; p.edges.visible = a > 0.01; }
+        }
+        return piece;
+      },
+      light() { const r = (LIGHT_DEG * Math.PI) / 180, L = new T.Vector3(-Math.sin(r), 0, Math.cos(r)); for (const p of list) p.mesh.material.uniforms.uL.value.copy(L); },
+      // stand it at a kit point (x, y on the ground)
+      at(x, y) { root.position.set(...K([x, y, 0])); return piece; },
+      bounds() { const b = new T.Box3(); for (const p of list) b.expandByObject(p.o); return b; },
+      box(view) { const b = piece.bounds(); return b.isEmpty() ? null : view.project(b); },
+      get width() { const b = new T.Box3(); for (const src of kinds.get(kind) ?? []) { src.geometry.computeBoundingBox(); b.union(src.geometry.boundingBox); } return (b.max.x - b.min.x) * (list[0]?.o.scale.x ?? 1); },
+    };
+    return piece.update();
+  }
+  return { init, initStreet, makeHouse, makePiece, makeView, K, get ready() { return !!template; }, get streetReady() { return !!kinds; }, get kinds() { return kinds ? [...kinds.keys()] : []; } };
 })();
