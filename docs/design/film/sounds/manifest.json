@@ -1,0 +1,96 @@
+{
+  "about": "Sounds for the bench teaser (sound.mjs). The mp3s are local only: run `node docs/design/film/sounds/fetch.mjs` to download them from `cdn`. trimIn/trimOut are seconds into the file; hit is the sync point, in seconds after trimIn, that lands on the cue's frame; gain is dB on the trimmed file before the mix is normalised (the music runs from trimIn to the end card; its trimOut is a note). Swap a sound by changing its entry and re-running fetch.mjs.",
+  "sounds": [
+    {
+      "key": "click-down", "title": "Mouse Click", "author": "Universfield",
+      "page": "https://pixabay.com/sound-effects/film-special-effects-mouse-click-351398/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2025/05/29/audio_ea96cedc40.mp3",
+      "licence": "Pixabay Content License", "file": "mouse-click-351398.mp3",
+      "trimIn": 0.135, "trimOut": 0.235, "hit": 0.008, "gain": -4.6
+    },
+    {
+      "key": "click-up", "title": "Mouse Click", "author": "Universfield",
+      "page": "https://pixabay.com/sound-effects/film-special-effects-mouse-click-351398/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2025/05/29/audio_ea96cedc40.mp3",
+      "licence": "Pixabay Content License", "file": "mouse-click-351398.mp3",
+      "trimIn": 0.252, "trimOut": 0.4, "hit": 0.008, "gain": 0.1
+    },
+    {
+      "key": "key", "title": "Keyboard Press", "author": "KoiRoylers",
+      "page": "https://pixabay.com/sound-effects/film-special-effects-keyboard-press-351952/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2025/05/30/audio_d630548649.mp3",
+      "licence": "Pixabay Content License", "file": "keyboard-press-351952.mp3",
+      "trimIn": 0.07, "trimOut": 0.45, "hit": 0.01, "gain": -8.3
+    },
+    {
+      "key": "whoosh-long", "title": "Slow Swoosh", "author": "Universfield",
+      "page": "https://pixabay.com/sound-effects/film-special-effects-slow-swoosh-567191/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2026/07/14/audio_860fc06b4e.mp3",
+      "licence": "Pixabay Content License", "file": "slow-swoosh-567191.mp3",
+      "trimIn": 0.4, "trimOut": 3.05, "hit": 0.92, "gain": -17.5
+    },
+    {
+      "key": "swoosh", "title": "Soft luxury air whoosh #1", "author": "Sdanezis",
+      "page": "https://pixabay.com/sound-effects/film-special-effects-soft-luxury-air-whoosh-1-592508/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2026/08/26/audio_5028b1acc9.mp3",
+      "licence": "Pixabay Content License", "file": "soft-air-whoosh-1-592508.mp3",
+      "trimIn": 0, "trimOut": 1.5, "hit": 0.36, "gain": -16.6
+    },
+    {
+      "key": "air", "title": "Thin Swoosh", "author": "Universfield",
+      "page": "https://pixabay.com/sound-effects/film-special-effects-thin-swoosh-352756/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2025/06/02/audio_87b54dbf23.mp3",
+      "licence": "Pixabay Content License", "file": "thin-swoosh-352756.mp3",
+      "trimIn": 0.04, "trimOut": 1.5, "hit": 0.52, "gain": -24.4
+    },
+    {
+      "key": "rush", "title": "Soft luxury air whoosh #8", "author": "Sdanezis",
+      "page": "https://pixabay.com/sound-effects/film-special-effects-soft-luxury-air-whoosh-8-592506/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2026/08/26/audio_c7bab5af83.mp3",
+      "licence": "Pixabay Content License", "file": "soft-air-whoosh-8-592506.mp3",
+      "trimIn": 0, "trimOut": 1.5, "hit": 0.34, "gain": -14.7
+    },
+    {
+      "key": "pop", "title": "soft subtle ui pop sfx", "author": "abhicreates",
+      "page": "https://pixabay.com/sound-effects/film-special-effects-soft-subtle-ui-pop-sfx-348820/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2025/05/26/audio_b47c09e343.mp3",
+      "licence": "Pixabay Content License", "file": "soft-ui-pop-348820.mp3",
+      "trimIn": 0.04, "trimOut": 0.55, "hit": 0.015, "gain": -13.5
+    },
+    {
+      "key": "clatter", "title": "Unclipping LEGO Pieces – Sound Effect", "author": "WingsoarStudio",
+      "page": "https://pixabay.com/sound-effects/film-special-effects-unclipping-lego-pieces-sound-effect-610061/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2026/09/25/audio_fa386b1eaa.mp3",
+      "licence": "Pixabay Content License", "file": "unclipping-lego-610061.mp3",
+      "trimIn": 1.28, "trimOut": 2.6, "hit": 0, "fadeIn": 0.5, "fadeOut": 0.2, "gain": -7.2
+    },
+    {
+      "key": "clink", "title": "Glass Clink 6", "author": "floraphonic",
+      "page": "https://pixabay.com/sound-effects/film-special-effects-glass-clink-6-188126/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2024/01/25/audio_c363a549a4.mp3",
+      "licence": "Pixabay Content License", "file": "glass-clink-6-188126.mp3",
+      "trimIn": 0.01, "trimOut": 0.5, "hit": 0.02, "gain": -12.5
+    },
+    {
+      "key": "snap", "title": "UI Click Wooden", "author": "Chisper",
+      "page": "https://pixabay.com/sound-effects/film-special-effects-ui-click-wooden-634791/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2026/11/10/audio_995b2b567a.mp3",
+      "licence": "Pixabay Content License", "file": "ui-click-wooden-634791.mp3",
+      "trimIn": 0.012, "trimOut": 0.25, "hit": 0.008, "duck": true, "gain": -5.1
+    },
+    {
+      "key": "knock", "title": "Wooden Door Knock", "author": "freesound_community",
+      "page": "https://pixabay.com/sound-effects/household-wooden-door-knock-102902/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2022/03/24/audio_e679465974.mp3",
+      "licence": "Pixabay Content License", "file": "wooden-door-knock-102902.mp3",
+      "trimIn": 2.31, "trimOut": 3.1, "hit": 0.015, "duck": true, "gain": 0.4
+    },
+    {
+      "key": "music", "title": "Calm Minimal", "author": "Kulakovka",
+      "page": "https://pixabay.com/music/upbeat-calm-minimal-275611/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2024/12/19/audio_66e765fbae.mp3",
+      "licence": "Pixabay Content License", "file": "calm-minimal-275611.mp3",
+      "trimIn": 0, "trimOut": 23.5, "hit": 0, "gain": -11.3
+    }
+  ]
+}
