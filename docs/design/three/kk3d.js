@@ -20,7 +20,11 @@ const KK3D = (() => {
     leaf: "#5aa552", windowbox: "#7a5a43", postbox: "#8d2f27", slot: "#1d1a17", cat: "#3a3330", pot: "#9c6a4e", plant: "#4e9a47", paper: "#f6f1e6", tag: "#f4efe4" };
   const NIGHT = "#0d1226", INK_DAY = "#1d1a17", INK_NIGHT = "#efe5d3", GLASS_DAY = "#e8eef0", GLASS_CLOSED = "#2a2e3a";
   const TONE = { faint: 0.14, lo: 0.25, mid: 0.44, edge: 0.58 };
-  // the kit's shading: lighter tops, sides in four tones lit from the camera's left; round things shade smoothly
+  const LIGHT_DEG = 65; // where the world's light comes from, as a camera azimuth would be
+  // The kit's look (lighter tops, sides in four tones, round things shaded smoothly) under ONE light fixed in the world,
+  // so a face is the same tone from every camera: the street and the door view are lit the same (round 6.3). The light
+  // comes from the front left, 65 degrees round from the facade: no main face sits on a boundary between two tones (the
+  // camera-locked light ran exactly along the facade from the street, and rounding put it in the darker tone there).
   const VERT = "varying vec3 vN; void main(){ vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }";
   const FRAG = `uniform vec3 uColor; uniform vec3 uL; uniform float uFlat; uniform float uEmit; uniform float uOpacity; varying vec3 vN;
     void main(){
@@ -29,7 +33,7 @@ const KK3D = (() => {
       else if (uFlat < 0.5) { float lit = clamp((dot(n, normalize(uL + vec3(0.0, 0.9, 0.0))) + 1.0) / 2.0, 0.0, 1.0); c = mix(mix(uColor, vec3(0.0), 0.26), mix(uColor, vec3(1.0), 0.12), lit); }
       else if (n.y > 0.5) c = mix(uColor, vec3(1.0), 0.17);
       else if (n.y < -0.5) c = mix(uColor, vec3(0.0), 0.26);
-      else { vec2 h = normalize(n.xz + 1e-5); float lit = (dot(h, uL.xz) + 1.0) / 2.0; float b = clamp(floor(lit * 4.0), 0.0, 3.0);
+      else { vec2 h = length(n.xz) > 1e-4 ? normalize(n.xz) : vec2(0.0, 1.0); float lit = (dot(h, normalize(uL.xz)) + 1.0) / 2.0; float b = clamp(floor(lit * 4.0), 0.0, 3.0);
         float k = b < 0.5 ? 0.26 : b < 1.5 ? 0.18 : b < 2.5 ? 0.11 : 0.05; c = mix(uColor, vec3(0.0), k); }
       gl_FragColor = vec4(c, uOpacity);
     }`;
@@ -162,7 +166,8 @@ const KK3D = (() => {
       },
       // the door open by theta (radians, into the hall) and the knocker lifted by knock
       door(theta = 0, knockAmt = 0) { hinge.rotation.y = -theta; for (const p of ring) p.knock.rotation.x = -knockAmt; },
-      light(az) { const a = (az * Math.PI) / 180, L = new T.Vector3(-Math.sin(a), 0, Math.cos(a)); for (const m of materials) m.uniforms.uL.value.copy(L); },
+      // the world's light: kit direction (-sin 65, cos 65), i.e. (x, z, y) in three.js. It doesn't follow the camera.
+      light() { const a = (LIGHT_DEG * Math.PI) / 180, L = new T.Vector3(-Math.sin(a), 0, Math.cos(a)); for (const m of materials) m.uniforms.uL.value.copy(L); },
       get spec() { return spec; }, get state() { return st; },
       parts() { return new Set(pieces.filter((p) => p.o.visible && (p.mesh || p.lines)).map((p) => p.part)); },
       // the screen box of a part (or the whole house) in a view, in canvas pixels
