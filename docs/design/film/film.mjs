@@ -1,12 +1,20 @@
-// Render the bench teaser end to end: capture -> compose -> measure (`npm run film`).
+// Render the bench teaser end to end: capture -> sound -> compose -> measure (`npm run film`).
 //   node docs/design/film/film.mjs [--size 1920x1080|960x540] [--from N] [--to N] [--endline "..."] [--out DIR] [--url URL]
+//                                  [--no-sound] [--no-capture]
 // Writes <out>/teaser.mp4 and teaser-web.mp4 (CRF 22) at 1920x1080, or <out>/teaser-960x540.mp4 for a preview, plus
-// <out>/contact.png. <out> defaults to docs/design/film/out (gitignored). Starts `next dev` on :3200 if nothing answers
-// there (capture.mjs). Needs ffmpeg with libx264 and ffprobe on PATH.
+// <out>/contact.png and, with sound, <out>/teaser.wav and <out>/waveform.png. <out> defaults to docs/design/film/out
+// (gitignored). Starts `next dev` on :3200 if nothing answers there (capture.mjs). Needs ffmpeg with libx264 and
+// ffprobe on PATH.
 //
 // A full run (--from 0) clears <out>/frames and the old track first, so no frame from an earlier run can leak in. Before
 // the real capture it captures frames 0-10 into a temp dir to warm the dev server: on a cold server the first compile
 // landed mid-capture and left one stray frame. Only frames before ENDCARD.from are captured; the end card is drawn.
+// --no-capture skips all of that and composes the frames and track.json already in <out> (to re-mix the sound or
+// re-encode without re-shooting).
+//
+// Sound is on by default (--no-sound turns it off): sound.mjs mixes the whole 26 s from the timeline's cues and the
+// Pixabay files in sounds/ (run `node docs/design/film/sounds/fetch.mjs` once to download them) into <out>/teaser.wav,
+// and compose muxes the range's slice of it into every video it writes.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -14,18 +22,21 @@ import { fileURLToPath } from "node:url";
 import { DEFAULT_OUT, DEFAULT_URL, capture, ensureServer } from "./capture.mjs";
 import { compose, parseSize } from "./compose.mjs";
 import { measure, summary } from "./measure.mjs";
-import { ENDCARD, FRAME, TOTAL } from "./timeline.mjs";
+import { bed, cues, mix } from "./sound.mjs";
+import { ENDCARD, FPS, FRAME, TOTAL } from "./timeline.mjs";
 
 const secs = (t0) => `${((Date.now() - t0) / 1000).toFixed(1)} s`;
 
-export async function film({ size = FRAME, from = 0, to = TOTAL - 1, endLine, outDir = DEFAULT_OUT, url = DEFAULT_URL } = {}) {
+export async function film({
+  size = FRAME, from = 0, to = TOTAL - 1, endLine, outDir = DEFAULT_OUT, url = DEFAULT_URL, sound = true, shoot = true,
+} = {}) {
   if (!(from >= 0 && to >= from && to < TOTAL)) throw new Error(`film: bad range ${from}-${to} (0-${TOTAL - 1})`);
   const full = size[0] === FRAME[0] && size[1] === FRAME[1];
   const out = join(outDir, full ? "teaser.mp4" : `teaser-${size.join("x")}.mp4`);
-  if (from === 0) for (const f of ["frames", "track.json", "cam.json"]) rmSync(join(outDir, f), { recursive: true, force: true });
+  if (shoot && from === 0) for (const f of ["frames", "track.json", "cam.json"]) rmSync(join(outDir, f), { recursive: true, force: true });
 
   const last = Math.min(to, ENDCARD.from - 1); // the last frame that needs capturing
-  if (from <= last) {
+  if (shoot && from <= last) {
     const stop = await ensureServer(url);
     try {
       let t0 = Date.now();
@@ -45,11 +56,21 @@ export async function film({ size = FRAME, from = 0, to = TOTAL - 1, endLine, ou
   }
 
   let t0 = Date.now();
+  const sheet = sound ? cues() : [];
+  let audio;
+  if (sound) {
+    const s = await mix({ cues: sheet, music: bed(), out: join(outDir, "teaser.wav"), duration: TOTAL / FPS });
+    if (!s.linear) console.warn("film: loudnorm fell back to its dynamic mode; the mix's balance may pump");
+    console.log(`film: mixed ${sheet.length} cues and the bed in ${secs(t0)} -> ${s.out} (${s.I} LUFS, ${s.TP} dBTP)`);
+    audio = s.out;
+  }
+  t0 = Date.now();
   // the master must carry Geist on its end card; a preview may fall back to the system font
-  const c = await compose({ inDir: outDir, out, size, from, to, endLine, web: full, strictFonts: full });
+  const c = await compose({ inDir: outDir, out, size, from, to, endLine, web: full, strictFonts: full, audio });
   console.log(`film: composed ${c.frames} frames in ${secs(t0)} -> ${c.out}${c.web ? ` and ${c.web}` : ""}`);
   t0 = Date.now();
-  const m = measure(c.out, { from, log: {} });
+  const marks = sheet.map((q) => Math.round(q.at * FPS));
+  const m = measure(c.out, { from, marks, log: {} });
   console.log(`film: measured in ${secs(t0)}\n${summary(m)}`);
   const expected = to - from + 1;
   if (m.frames !== expected) throw new Error(`film: expected ${expected} frames, the video has ${m.frames}`);
@@ -66,6 +87,8 @@ async function main() {
     endLine: opt("--endline"),
     outDir: resolve(opt("--out", DEFAULT_OUT)),
     url: opt("--url", DEFAULT_URL),
+    sound: !args.includes("--no-sound"),
+    shoot: !args.includes("--no-capture"),
   });
 }
 

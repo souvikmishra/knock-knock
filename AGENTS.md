@@ -14,9 +14,12 @@ npm run smoke   # builds functions, then Playwright (WebKit iPhone 15 + Chromium
 npm run bench:export  # writes web/public/bench/{kit.js,kit.css,house.glb} from docs/design (the /bench route's house kit); rerun after
                 #   changing door-kit.js, kk3d.js, door.css or house.glb. Needs the anatomy kit (~/.claude/skills/anatomy).
 npm run film    # renders the bench teaser to docs/design/film/out/teaser.mp4 (+ teaser-web.mp4, contact.png): captures
-                #   /bench?film=1 frame by frame (starts next dev on :3200 if needed), composes, encodes, measures.
-                #   Needs ffmpeg (libx264) and ffprobe. `-- --size 960x540` for a preview, `--from/--to` for a range,
-                #   `--endline "..."` for the end card's line.
+                #   /bench?film=1 frame by frame (starts next dev on :3200 if needed), mixes the sound, composes, encodes,
+                #   measures (+ waveform.png). Needs ffmpeg (libx264) and ffprobe. `-- --size 960x540` for a preview,
+                #   `--from/--to` for a range, `--endline "..."` for the end card's line, `--no-capture` to reuse out/frames,
+                #   `--no-sound` for a silent cut. Sound is Pixabay audio kept out of git: run
+                #   `node docs/design/film/sounds/fetch.mjs` once to download it into docs/design/film/sounds/ (local only);
+                #   the credits, trims and gains live in docs/design/film/sounds/manifest.json.
 ```
 - Stop `npm run dev` before `npm run smoke` or `npm test`; emulator ports can't be shared.
 - The functions emulator warns that Node 22 doesn't match the host's Node 24. Expected locally; Cloud Functions
@@ -64,7 +67,9 @@ docs/design/         step 2 design: mockups (step-2-looks-v*.html, built by look
                      the old asset bench (asset-bench.html + bench/bench.mjs, frozen), the 3D house (blender/house.py ->
                      models/house.glb + house.blend), research and handoff notes
 docs/design/film/    the teaser pipeline (npm run film): timeline.mjs (beats, camera), capture.mjs (fake-clock capture),
-                     compose.html + compose.mjs (window, camera, cursor, end card -> h264), measure.mjs, film.mjs; out/ ignored
+                     compose.html + compose.mjs (window, camera, cursor, end card -> h264 + AAC), sound.mjs (cue sheet
+                     from the timeline, ffmpeg mix), sounds/ (manifest.json + fetch.mjs; the mp3s are ignored),
+                     measure.mjs, film.mjs; out/ ignored
 ```
 `apphosting.yaml` (step 5) and `firestore.indexes.json` do not exist yet.
 `web/src/lib/utils.ts` is `export { cn } from "cn"`: the shadcn 4.x generator's output (the `cn` package is a

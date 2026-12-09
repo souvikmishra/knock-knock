@@ -7,10 +7,16 @@
 //
 // The only planned cut is ENDCARD.from, the hard cut to the end card: a step there is reported, not flagged. The beat
 // boundaries carry the motion on, so a jump at a beat start is flagged like any other.
-import { execFileSync } from "node:child_process";
+//
+// Audio, if the video has any: the stream (codec, rate, channels, duration), its loudness (ebur128 integrated LUFS and
+// true peak), and waveform.png next to the video: showwavespic at 1920x240 (linear peaks, so the transients stand out
+// of the bed) with a full-height tick at each beat boundary (grey) and at the end-card cut (red), and short ticks along
+// the top at `marks` (film frames, e.g. the cue frames film.mjs passes), so the sync can be checked by eye.
+import { execFileSync, spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BEATS, ENDCARD } from "./timeline.mjs";
+import { cues } from "./sound.mjs";
+import { BEATS, ENDCARD, FPS } from "./timeline.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
@@ -33,11 +39,48 @@ const median = (a) => {
 /** The planned cuts: frames a step into is expected. Only the end card is a hard cut; the motion carries across beats. */
 export const CUTS = [ENDCARD.from];
 
+/** The audio stream of `file` with its loudness, or null if it has none. */
+export function audioOf(file) {
+  const p = JSON.parse(run(FFPROBE, ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_name,sample_rate,channels,duration", "-of", "json", file]));
+  const s = p.streams?.[0];
+  if (!s) return null;
+  const err = String(spawnSync(FFMPEG, ["-hide_banner", "-nostats", "-i", file, "-map", "0:a:0", "-af", "ebur128=peak=true", "-f", "null", "-"], { encoding: "utf8", maxBuffer: 256 << 20 }).stderr);
+  const sum = err.split("Summary:")[1] ?? "";
+  const val = (re) => { const m = re.exec(sum); return m ? Number(m[1]) : NaN; };
+  return {
+    codec: s.codec_name, rate: Number(s.sample_rate), channels: s.channels, duration: Number(s.duration),
+    lufs: val(/I:\s+(-?[\d.]+|-inf) LUFS/), tp: val(/Peak:\s+(-?[\d.]+|-inf) dBFS/),
+  };
+}
+
+export const WAVE = [1920, 240];
+
+/** waveform.png: the audio of `file` (film frames [from, from + frames)) with beat, cut and `marks` ticks. */
+export function waveform(file, out, { from = 0, frames, marks = [] }) {
+  const [W, H] = WAVE;
+  const x = (f) => Math.round(((f - from) / frames) * W);
+  const inside = (f) => f > from && f < from + frames;
+  const box = (f, y, h, color) => `drawbox=x=${Math.min(x(f), W - 2)}:y=${y}:w=2:h=${h}:color=${color}:t=fill`;
+  const ticks = [
+    ...BEATS.map((b) => b.from).filter((f) => inside(f) && !CUTS.includes(f)).map((f) => box(f, 0, H, "0x8a9bb0")),
+    ...CUTS.filter(inside).map((f) => box(f, 0, H, "0xd03030")),
+    ...[...new Set(marks)].filter((f) => f >= from && f < from + frames).map((f) => box(f, 0, 14, "0x2f7d4f")),
+  ];
+  const graph = [
+    `[0:a]aformat=channel_layouts=mono,showwavespic=s=${W}x${H}:scale=lin:filter=peak:colors=0x333333[w]`,
+    `color=c=0xfafafa:s=${W}x${H}:d=1[bg]`,
+    `[bg][w]overlay=format=auto${ticks.length ? `,${ticks.join(",")}` : ""}[out]`,
+  ].join(";");
+  run(FFMPEG, ["-v", "error", "-y", "-i", file, "-filter_complex", graph, "-map", "[out]", "-frames:v", "1", "-update", "1", out]);
+  return out;
+}
+
 /**
  * Measure `file`, whose first frame is film frame `from`. Returns { duration, frames, fps, codec, pixFmt, flagged, cuts,
- * contact }. flagged: [{ frame, kind: "luma" | "spike", value }] with film frame numbers; cuts: the same at planned cuts.
+ * contact, audio, waveform }. flagged: [{ frame, kind: "luma" | "spike", value }] with film frame numbers; cuts: the same
+ * at planned cuts. audio is audioOf() (null without audio); waveform is the png's path, or null without audio.
  */
-export function measure(file, { from = 0, contact = join(dirname(file), "contact.png"), log = console } = {}) {
+export function measure(file, { from = 0, contact = join(dirname(file), "contact.png"), wave = join(dirname(file), "waveform.png"), marks = [], log = console } = {}) {
   const p = JSON.parse(run(FFPROBE, [
     "-v", "error", "-select_streams", "v:0", "-count_frames",
     "-show_entries", "stream=codec_name,pix_fmt,r_frame_rate,nb_read_frames,width,height:format=duration", "-of", "json", file,
@@ -71,6 +114,8 @@ export function measure(file, { from = 0, contact = join(dirname(file), "contact
   run(FFMPEG, ["-v", "error", "-y", "-i", file, "-vf", `select='${select}',scale=640:-2:flags=lanczos,tile=3x4:padding=8:margin=8:color=white`,
     "-fps_mode", "vfr", "-frames:v", "1", "-update", "1", contact]);
   r.contact = { file: contact, frames: picks };
+  r.audio = audioOf(file);
+  r.waveform = r.audio ? waveform(file, wave, { from, frames: r.frames, marks }) : null;
   log.log?.(`measure: ${file}`);
   return r;
 }
@@ -84,6 +129,10 @@ export function summary(r) {
       ? `  FLAGGED ${r.flagged.length}: ${r.flagged.map((c) => `${c.kind} ${c.value} at ${c.frame}`).join("; ")}`
       : `  no luma steps over ${LUMA_STEP}/255 or tblend spikes away from the planned cuts`,
     `  contact sheet (frames ${r.contact.frames.join(", ")}): ${r.contact.file}`,
+    r.audio
+      ? `  audio: ${r.audio.codec} ${r.audio.rate} Hz, ${r.audio.channels} ch, ${r.audio.duration.toFixed(3)} s, ${r.audio.lufs} LUFS integrated, ${r.audio.tp} dBTP`
+      : "  audio: none",
+    ...(r.waveform ? [`  waveform: ${r.waveform}`] : []),
   ];
   return lines.join("\n");
 }
@@ -94,7 +143,8 @@ function main() {
   const from = Number(opt("--from") ?? 0);
   const expected = opt("--expect");
   const file = resolve(args[0] ?? join(HERE, "out", "teaser.mp4"));
-  const r = measure(file, { from, log: {} });
+  const marks = cues().map((c) => Math.round(c.at * FPS)); // the cue frames, ticked along the waveform's top
+  const r = measure(file, { from, marks, log: {} });
   console.log(`measure: ${file}\n${summary(r)}`);
   if (expected !== undefined && r.frames !== Number(expected)) {
     console.error(`measure: expected ${expected} frames, got ${r.frames}`);

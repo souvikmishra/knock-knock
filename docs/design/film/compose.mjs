@@ -1,8 +1,10 @@
 // Compose the bench teaser and encode it (Task 9):
 //   node docs/design/film/compose.mjs [--in DIR] [--out FILE] [--size 1920x1080|960x540] [--crf 16] [--from N] [--to N]
-//                                     [--endline "..."] [--web] [--strict-fonts]
+//                                     [--endline "..."] [--web] [--strict-fonts] [--audio FILE]
 // Reads <in>/frames/%05d.png, <in>/track.json and <in>/cam.json (capture.mjs) and writes <out> (default
 // <in>/teaser.mp4); with --web also <out>-web.mp4 at CRF 22. Needs ffmpeg with libx264 on PATH (or $FFMPEG).
+// --audio is the film's 26 s mix (sound.mjs): the composed range's slice of it is muxed as AAC 192k, 48 kHz stereo, so
+// the audio runs exactly as long as the frames; without it the video has no audio stream.
 //
 // compose.html draws each frame on a canvas in 1920x1080 composition units scaled to the output size: the #FAFAFA
 // backdrop, a clean window (title strip, hairline, soft shadow) holding the captured page in CONTENT, and the cursor,
@@ -52,16 +54,19 @@ export function pressScales(track) {
  * The RGB frames are converted with the bt709 matrix to limited range and tagged bt709: swscale's default is bt601 and
  * untagged, while players assume bt709 for HD, which would shift every colour slightly.
  */
-function encoder(out, crf) {
+function encoder(out, crf, audio) {
   mkdirSync(dirname(out), { recursive: true });
+  // the film's audio, cut to the composed frames: [from, from + frames) in film seconds, as AAC 192k 48 kHz stereo
+  const aIn = audio ? ["-ss", String(audio.from / FPS), "-t", String(audio.frames / FPS), "-i", audio.file] : [];
+  const aOut = audio ? ["-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"] : ["-an"];
   const ff = spawn(FFMPEG, [
     "-loglevel", "error", "-y",
-    "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "png", "-i", "-",
+    "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "png", "-i", "-", ...aIn,
     // setparams too: the PNGs carry sRGB tags that ffmpeg would otherwise pass through over the flags below
     "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv",
     "-c:v", "libx264", "-preset", "slow", "-crf", String(crf), "-pix_fmt", "yuv420p",
     "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-    "-movflags", "+faststart", "-r", String(FPS), "-an", out,
+    "-movflags", "+faststart", "-r", String(FPS), ...aOut, out,
   ], { stdio: ["pipe", "ignore", "pipe"] });
   let err = "";
   ff.stderr.on("data", (d) => (err += d));
@@ -88,9 +93,10 @@ function encoder(out, crf) {
  * Compose frames [from, to] of the capture in `inDir` into `out`. Returns { out, web?, from, to, frames, geist }.
  * `size` is the output size; the frame is the same at any size, only smaller. `endLine` overrides ENDCARD.line.
  * `strictFonts` throws if Geist didn't load (the master render); otherwise the end card falls back with a warning.
+ * `audio` is the whole film's mix (sound.mjs, film time 0 at its start): the range's part of it goes in as AAC.
  */
 export async function compose({
-  inDir = DEFAULT_IN, out, size = FRAME, crf = 16, from, to, endLine, web = false, strictFonts = false, log = console,
+  inDir = DEFAULT_IN, out, size = FRAME, crf = 16, from, to, endLine, web = false, strictFonts = false, audio, log = console,
 } = {}) {
   out ??= join(inDir, "teaser.mp4");
   const track = readJson(join(inDir, "track.json"), []);
@@ -110,11 +116,13 @@ export async function compose({
   for (let f = from; f <= Math.min(to, ENDCARD.from - 1); f++) {
     if (!existsSync(join(inDir, "frames", `${pad(f)}.png`))) throw new Error(`compose: frame ${f} wasn't captured (${join(inDir, "frames")})`);
   }
+  if (audio && !existsSync(audio)) throw new Error(`compose: no audio at ${audio}`);
+  const sound = audio ? { file: audio, from, frames: to - from + 1 } : null;
 
   const browser = await chromium.launch();
-  const encoders = [encoder(out, crf)];
+  const encoders = [encoder(out, crf, sound)];
   const webOut = web ? out.replace(/(\.mp4)?$/, "-web.mp4") : null;
-  if (webOut) encoders.push(encoder(webOut, 22));
+  if (webOut) encoders.push(encoder(webOut, 22, sound));
   let finished = false;
   try {
     const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1 });
@@ -171,7 +179,7 @@ async function main() {
   const r = await compose({
     inDir, out: opt("--out") && resolve(opt("--out")), size: parseSize(opt("--size", "1920x1080")), crf: num("--crf") ?? 16,
     from: num("--from"), to: num("--to"), endLine: opt("--endline"), web: args.includes("--web"),
-    strictFonts: args.includes("--strict-fonts"),
+    strictFonts: args.includes("--strict-fonts"), audio: opt("--audio") && resolve(opt("--audio")),
   });
   console.log(`compose: ${r.frames} frames (${r.from}-${r.to}) in ${((Date.now() - t0) / 1000).toFixed(1)} s -> ${r.out}${r.web ? ` and ${r.web}` : ""}`);
 }

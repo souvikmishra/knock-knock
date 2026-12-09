@@ -45,7 +45,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BEATS, CURSOR_START, FPS, PAGE, TOTAL, cursorAt, pageToComp } from "./timeline.mjs";
+import { BEATS, CLICK_PRESS, CURSOR_START, DRAG_HOLD, FPS, PAGE, TOTAL, cursorAt, pageToComp } from "./timeline.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..", "..", "..");
@@ -56,8 +56,8 @@ const BASE = 1_000_000;
 /** Fake ms per frame: the 16 ms rAF grid step nearest 1000 / FPS (see the header). */
 export const FRAME_MS = 16 * Math.round(1000 / FPS / 16);
 const TRAVEL = 15; // frames a click or drag takes to reach its target
-const PRESS = 3; // frames a click is held down
-const HOLD = 2; // frames a drag holds still before releasing
+const PRESS = CLICK_PRESS; // frames a click is held down (shared with sound.mjs, which clicks on the same frames)
+const HOLD = DRAG_HOLD; // frames a drag holds still before releasing
 const frameTime = (f) => BASE + f * FRAME_MS;
 const pad = (f) => String(f).padStart(5, "0");
 const centre = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });

@@ -48,6 +48,10 @@ export function glide(t) {
  *   { at, drag: { from: target, by: [dx, dy], frames } | { from: target, to: target, frames } }
  *   { at, key: "Escape" }
  *   { at, move: target, frames }
+ *   { at, sfx }                         sound only: capture skips it
+ * Any action may also carry `sfx: [{ sound, offset?, gain? }]`: a sound from sounds/manifest.json whose hit lands
+ * `offset` frames after `at` (gain in dB, on top of the manifest's). sound.mjs adds the mouse and key sounds itself from
+ * the click, drag and key actions, so `sfx` holds only what the picture does: a blend landing, parts separating, a snap.
  * Setup and key actions may sit on negative frames: capture plays them as a pre-roll that is never shot, so the
  * film opens on a settled bench. Mouse actions start at frame 0 or later.
  *
@@ -79,6 +83,13 @@ const LANTERN = { zoom: 1.4, focus: [960, 465] };
 /** The whole window: the composition's centre, (960, 540), in page px. */
 const WINDOW_VIEW = { zoom: 1, focus: [720, 392.4] };
 
+/** Frames a click is held before it lands on `at`, and frames a drag holds still before releasing (capture.mjs). */
+export const CLICK_PRESS = 3;
+export const DRAG_HOLD = 2;
+
+/** The opening pull-out: the camera holds on the seam, then pulls out to the window. It is fastest midway. */
+const PULL = [12, 104];
+
 export const BEATS = [
   {
     // Riya's house, drawn and built, side by side; everything settled before frame 0
@@ -88,11 +99,12 @@ export const BEATS = [
       { at: -45, setup: ["setMode", "both"] },
       { at: -45, setup: ["setView", { az: 90, el: 7, zoom: 1 }] },
       { at: -45, setup: ["change", "@night", false] },
+      { at: (PULL[0] + PULL[1]) / 2, sfx: [{ sound: "whoosh-long" }] }, // peaks where the pull-out is fastest
     ],
     cam: [
       { frame: 0, zoom: 1.7, focus: STAGE }, // the seam between the drawing and the model
-      { frame: 12, zoom: 1.7, focus: STAGE },
-      { frame: 104, ...WINDOW_VIEW },
+      { frame: PULL[0], zoom: 1.7, focus: STAGE },
+      { frame: PULL[1], ...WINDOW_VIEW },
     ],
   },
   {
@@ -100,7 +112,7 @@ export const BEATS = [
     id: "into3d", from: 105, to: 180,
     actions: [
       { at: 108, move: TOGGLE_3D, frames: 20 },
-      { at: 134, click: TOGGLE_3D },
+      { at: 134, click: TOGGLE_3D, sfx: [{ sound: "swoosh", offset: 7 }] }, // the drawing slides out, fastest ~7 f on
       { at: 142, move: STAGE, frames: 30 }, // down with the camera, ready for the drag
     ],
     cam: [
@@ -114,7 +126,7 @@ export const BEATS = [
     // a drag across the stage turns it from straight on (90°, 7°) to three-quarter (40°, 28°): 0.35°/px and 0.3°/px
     id: "tilt", from: 180, to: 285,
     actions: [
-      { at: 192, drag: { from: STAGE, by: [143, 70], frames: 72 } },
+      { at: 192, drag: { from: STAGE, by: [143, 70], frames: 72 }, sfx: [{ sound: "air", offset: 36 }] }, // mid-turn
     ],
     cam: [
       { frame: 262, zoom: 1.3, focus: STAGE },
@@ -125,8 +137,9 @@ export const BEATS = [
     id: "customise", from: 285, to: 435,
     actions: [
       { at: 318, click: '[data-field="wall.style"][data-value="plaster"]' },
-      { at: 361, click: '[data-field="wall.color"][data-value="sky"]' },
-      { at: 404, click: '[data-field="leaf.color"][data-value="oxblood"]' },
+      // each colour blend lands about 6 frames after its click; the finish swaps on the click itself
+      { at: 361, click: '[data-field="wall.color"][data-value="sky"]', sfx: [{ sound: "pop", offset: 6 }] },
+      { at: 404, click: '[data-field="leaf.color"][data-value="oxblood"]', sfx: [{ sound: "pop", offset: 6 }] },
     ],
     cam: [
       { frame: 270, zoom: 1.3, focus: STAGE },
@@ -138,7 +151,8 @@ export const BEATS = [
     // a real drag on the Apart thumb, 0 -> 100: the parts separate, then the labels stagger in from 55%
     id: "apart", from: 435, to: 525,
     actions: [
-      { at: 458, drag: { from: THUMB, by: [84, 0], frames: 50 } },
+      // the parts start to move 6 frames into the drag and are fully apart by ~505
+      { at: 458, drag: { from: THUMB, by: [84, 0], frames: 50 }, sfx: [{ sound: "clatter", offset: 6 }] },
     ],
     cam: [
       { frame: 455, ...WHOLE_STAGE },
@@ -149,7 +163,7 @@ export const BEATS = [
     id: "onething", from: 525, to: 630,
     actions: [
       { at: 545, click: '[data-label="lantern"]' },
-      { at: 592, click: '[data-field="lantern"][data-value="globe"]' },
+      { at: 592, click: '[data-field="lantern"][data-value="globe"]', sfx: [{ sound: "clink", offset: 1 }] }, // swaps on 592
       { at: 610, key: "Escape" },
     ],
     cam: [
@@ -163,7 +177,8 @@ export const BEATS = [
     // (the thumb stays in view all the way), lands still before the cut
     id: "together", from: 630, to: 705,
     actions: [
-      { at: 637, drag: { from: THUMB, by: [-84, 0], frames: 45 } },
+      // the parts rush back fastest mid-drag (~659) and land together on ~672, before the thumb reaches 0
+      { at: 637, drag: { from: THUMB, by: [-84, 0], frames: 45 }, sfx: [{ sound: "rush", offset: 22 }, { sound: "snap", offset: 35 }] },
     ],
     cam: [
       { frame: 700, ...WINDOW_VIEW },

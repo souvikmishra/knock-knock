@@ -1,0 +1,172 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { compose } from "./compose.mjs";
+import { measure } from "./measure.mjs";
+import { FADE_IN, FADE_OUT, KNOCK_AFTER, bed, cues, loadManifest, mix, mixGraph } from "./sound.mjs";
+import { BEATS, CLICK_PRESS, DRAG_HOLD, ENDCARD, FPS, TOTAL } from "./timeline.mjs";
+
+const dir = mkdtempSync(join(tmpdir(), "film-sound-"));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+const DURATION = TOTAL / FPS; // 26 s
+const sec = (frame) => frame / FPS;
+const manifest = loadManifest();
+const all = cues(BEATS, ENDCARD, manifest);
+const actions = BEATS.flatMap((b) => b.actions);
+const near = (key, t) => all.find((c) => c.key === key && Math.abs(c.at - t) < 0.001);
+
+/** A short synthetic sound, made with ffmpeg so the test never needs the Pixabay files. */
+const synth = (name, src, seconds) => {
+  const out = join(dir, name);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `${src}:d=${seconds}`, "-ar", "48000", "-ac", "1", out]);
+  return out;
+};
+const probeAudio = (file) => JSON.parse(execFileSync("ffprobe", [
+  "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_name,sample_rate,channels,duration,bit_rate", "-of", "json", file,
+], { encoding: "utf8" })).streams[0];
+const loudness = (file) => {
+  const err = spawnSync("ffmpeg", ["-nostats", "-i", file, "-af", "ebur128=peak=true", "-f", "null", "-"], { encoding: "utf8" }).stderr;
+  const s = err.split("Summary:")[1];
+  return { I: Number(/I:\s+(-?[\d.]+) LUFS/.exec(s)[1]), TP: Number(/Peak:\s+(-?[\d.]+) dBFS/.exec(s)[1]) };
+};
+
+describe("manifest", () => {
+  it("credits every sound and names the licence", () => {
+    expect(manifest.length).toBeGreaterThan(5);
+    for (const s of manifest) {
+      expect(s).toMatchObject({ licence: "Pixabay Content License" });
+      for (const k of ["key", "title", "author", "page", "cdn", "file"]) expect(typeof s[k]).toBe("string");
+      expect(s.page).toMatch(/^https:\/\/pixabay\.com\//);
+      expect(s.cdn).toMatch(/^https:\/\/cdn\.pixabay\.com\/download\/audio\/.+\.mp3$/);
+      expect(s.trimOut).toBeGreaterThan(s.trimIn);
+      expect(s.hit).toBeLessThan(s.trimOut - s.trimIn);
+      expect(Number.isFinite(s.gain)).toBe(true);
+    }
+    expect(new Set(manifest.map((s) => s.key)).size).toBe(manifest.length);
+  });
+});
+
+describe("cues", () => {
+  it("keeps every cue inside the 26 s film", () => {
+    expect(all.length).toBeGreaterThan(10);
+    for (const c of all) {
+      expect(c.t).toBeGreaterThanOrEqual(0);
+      expect(c.t + (c.trimOut - c.trimIn)).toBeLessThanOrEqual(DURATION);
+    }
+  });
+  it("lands each sound's hit on its frame", () => {
+    for (const c of all) expect(c.t + c.hit).toBeCloseTo(c.at, 9);
+  });
+  it("puts a click on every click, drag and key action, on the frame capture presses and releases it", () => {
+    for (const a of actions) {
+      if (a.click) {
+        expect(near("click-up", sec(a.at)), `click at ${a.at}`).toBeTruthy(); // the page's click fires on `at`
+        expect(near("click-down", sec(a.at - CLICK_PRESS))).toBeTruthy();
+      }
+      if (a.drag) {
+        expect(near("click-down", sec(a.at)), `drag at ${a.at}`).toBeTruthy();
+        expect(near("click-up", sec(a.at + a.drag.frames + DRAG_HOLD))).toBeTruthy();
+      }
+      if (a.key) expect(near("key", sec(a.at)), `key at ${a.at}`).toBeTruthy();
+    }
+  });
+  it("places the timeline's sfx relative to their actions", () => {
+    let n = 0;
+    for (const a of actions) {
+      for (const s of a.sfx ?? []) {
+        expect(near(s.sound, sec(a.at + (s.offset ?? 0))), `${s.sound} at ${a.at}+${s.offset ?? 0}`).toBeTruthy();
+        n++;
+      }
+    }
+    expect(n).toBeGreaterThan(5);
+    for (const key of ["whoosh-long", "swoosh", "clatter", "clink", "snap"]) expect(all.some((c) => c.key === key), key).toBe(true);
+  });
+  it("knocks between frames 705 and 720, as the end card shows", () => {
+    const knock = all.filter((c) => c.key === "knock");
+    expect(knock).toHaveLength(1);
+    expect(knock[0].at).toBeCloseTo(sec(ENDCARD.from + KNOCK_AFTER), 9);
+    expect(knock[0].at).toBeGreaterThanOrEqual(sec(705));
+    expect(knock[0].at).toBeLessThanOrEqual(sec(720));
+    expect(knock[0].duck).toBe(true);
+  });
+  it("throws on an sfx naming a sound the manifest doesn't have", () => {
+    const beats = [{ id: "x", from: 0, to: 30, actions: [{ at: 5, sfx: [{ sound: "nope" }] }], cam: [] }];
+    expect(() => cues(beats, ENDCARD, manifest)).toThrow(/nope/);
+  });
+});
+
+describe("bed", () => {
+  it("fades in over 0.6 s from 0 and is silent by the end card", () => {
+    const b = bed(ENDCARD, manifest);
+    expect(FADE_IN).toBe(0.6);
+    expect(FADE_OUT).toBe(0.5);
+    expect(b.t).toBe(0);
+    expect(b.fadeIn).toBe(0.6);
+    expect(b.end).toBeLessThanOrEqual(sec(705));
+    expect(b.end - b.fadeOut).toBeCloseTo(sec(705) - 0.5, 9);
+  });
+});
+
+describe("mix (synthetic cues)", () => {
+  const tone = synth("tone.wav", "aevalsrc=0.8*sin(2*PI*880*t):s=48000", 0.3);
+  const thump = synth("thump.wav", "aevalsrc=0.8*sin(2*PI*110*t)*exp(-8*t):s=48000", 0.4);
+  const pad = synth("pad.wav", "anoisesrc=color=pink:amplitude=0.2:sample_rate=48000:seed=7", 3);
+  const cue = (file, t, extra = {}) => ({ key: "x", file, t, at: t, hit: 0, trimIn: 0, trimOut: 0.3, gain: 0, ...extra });
+  const set = [cue(tone, 0.2), cue(tone, 0.9, { gain: -6 }), cue(thump, 1.4, { trimOut: 0.4, duck: true })];
+  const music = { key: "music", file: pad, t: 0, trimIn: 0, gain: -18, fadeIn: 0.3, fadeOut: 0.3, end: 1.8 };
+
+  it("builds one graph: per-cue trim and delay, amix without normalising, the bed ducked under the duck cues", () => {
+    const { args, graph } = mixGraph({ cues: set, music, duration: 2 });
+    expect(graph).toMatch(/adelay=delays=9600S:all=1/); // 0.2 s, to the sample
+    expect(graph).toMatch(/amix=inputs=3:normalize=0/);
+    expect(graph).toMatch(/sidechaincompress/);
+    expect(graph).toMatch(/afade=t=in:st=0:d=0\.3/);
+    expect(graph).toMatch(/afade=t=out:st=1\.5:d=0\.3/);
+    expect(args.filter((a) => a === "-i")).toHaveLength(4);
+    // without a bed there is nothing to duck, and no dangling key bus
+    expect(mixGraph({ cues: set, music: null, duration: 2 }).graph).not.toMatch(/asplit|sidechaincompress|\[key\]/);
+  });
+
+  it("writes a 48 kHz stereo wav of exactly the duration at -16 LUFS and under -1 dBTP", { timeout: 60_000 }, async () => {
+    const out = join(dir, "mix.wav");
+    const r = await mix({ cues: set, music, out, duration: 2 });
+    expect(r).toMatchObject({ out, linear: true }); // loudnorm applied a plain gain, not its dynamic mode
+    const a = probeAudio(out);
+    expect(a).toMatchObject({ sample_rate: "48000", channels: 2 });
+    expect(Number(a.duration)).toBeCloseTo(2, 3);
+    const { I, TP } = loudness(out);
+    expect(Math.abs(I + 16)).toBeLessThanOrEqual(1);
+    expect(TP).toBeLessThanOrEqual(-1);
+
+    // in sync: the first tone starts at 0.2 s (the limiter and loudnorm add no delay); the bed is quieter before it
+    const raw = execFileSync("ffmpeg", ["-v", "error", "-i", out, "-af", "highpass=f=600:poles=2,highpass=f=600:poles=2", "-ac", "1", "-f", "f32le", "-"], { maxBuffer: 64 << 20 });
+    const x = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4);
+    const peak = Math.max(...x.subarray(9600, 9600 + 4800).map(Math.abs));
+    const onset = x.findIndex((v, i) => i > 4800 && Math.abs(v) > peak / 2);
+    expect(Math.abs(onset / 48000 - 0.2)).toBeLessThan(0.003);
+  });
+});
+
+describe("compose and measure with audio", () => {
+  it("muxes the film's audio for the composed range as AAC 192k 48 kHz stereo, and measure reports it", { timeout: 120_000 }, async () => {
+    // a 26 s stand-in for the film's mix: compose must cut out [705, 734] (1 s) to match the end-card frames
+    const wav = join(dir, "film.wav");
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:d=26", "-af", "volume=-20dB", "-ac", "2", wav]);
+    const out = join(dir, "card.mp4");
+    await compose({ inDir: dir, out, size: [480, 270], from: ENDCARD.from, to: ENDCARD.from + 29, audio: wav, log: { warn() {} } });
+    const a = probeAudio(out);
+    expect(a).toMatchObject({ codec_name: "aac", sample_rate: "48000", channels: 2 });
+    expect(Number(a.duration)).toBeCloseTo(1, 2);
+    expect(Number(a.bit_rate)).toBeGreaterThan(100_000);
+
+    const m = measure(out, { from: ENDCARD.from, log: {} });
+    expect(m.audio).toMatchObject({ codec: "aac", rate: 48000, channels: 2 });
+    expect(m.audio.duration).toBeCloseTo(1, 2);
+    expect(m.audio.lufs).toBeLessThan(-15);
+    expect(m.audio.tp).toBeLessThan(0);
+    expect(existsSync(m.waveform)).toBe(true);
+  });
+});
