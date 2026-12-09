@@ -14,8 +14,8 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (name, d) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : d; };
-// the latest round (v16) by default; --page v14 / v13 check earlier ones (v13: round 5.7 pre-drawn frames)
-const PAGE = "file://" + join(HERE, "..", `step-2-looks-${opt("--page", "v16")}.html`);
+// the latest round (v17) by default; --page v14 / v13 check earlier ones (v13: round 5.7 pre-drawn frames)
+const PAGE = "file://" + join(HERE, "..", `step-2-looks-${opt("--page", "v17")}.html`);
 const mode = opt("--mode", "day"), steps = Number(opt("--steps", 61));
 const keys = args.length ? args : ["nisha"];
 const SCALE = 2; // screenshot pixels per phone pixel

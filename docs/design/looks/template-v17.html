@@ -299,6 +299,7 @@ th { color: var(--pg-mute); font-weight: 500; }
 /* round 6: houses in 3D (decision 0017). The canvas replaces the house drawings (their tiles stay, for door buttons) */
 .street-view canvas.h3d { position: absolute; left: 0; top: 0; width: 390px; height: 844px; pointer-events: none; }
 .street-view.three .trk .tile > svg { visibility: hidden; }
+.street-view.dressed .fore .furn, .street-view.dressed .trk .sep { visibility: hidden; }
 .street-view .scrim3d { position: absolute; inset: 0; pointer-events: none; opacity: 0;
   background: linear-gradient(180deg, color-mix(in oklab, var(--canvas), transparent 70%) 0%, color-mix(in oklab, var(--canvas), transparent 62%) 46%, var(--canvas) 73%); }
 /* on a street phone the door page's backdrop is the street's own scrim, under the house */
@@ -1043,7 +1044,7 @@ function makeStreet(screen, { start = 1, interactive = true } = {}) {
   function attach3d() {
     if (v3 || !KK3D.ready) return;
     v3 = KK3D.makeView(h3d, { pixelRatio: Math.min(3, devicePixelRatio * zoomOf(screen)) });
-    layout3d(); view.classList.add("three"); screen.classList.add("street3d"); render3d();
+    layout3d(); dress3d(); view.classList.add("three"); screen.classList.add("street3d"); render3d();
     if (interactive) setTimeout(() => doorView3d(screen, who(order[Math.min(1, order.length - 1)])), 300); // warm the door page's canvas
   }
   // the street camera for where the street is now: kit point (x, 0, 0) of house i lands where its drawing's would
@@ -1051,7 +1052,82 @@ function makeStreet(screen, { start = 1, interactive = true } = {}) {
   function render3d() {
     if (!v3 || atDoor) return;
     order.forEach((key, i) => { const sx = xs[i] - cam; homes.get(key).root.visible = sx > -TW - 80 && sx < VW + 80; });
+    for (const s of scenery) { const sx = xs[s.gap] + TW - cam; s.piece.root.visible = sx > -260 && sx < VW + 260; }
     v3.place(streetPose()); h3d.style.filter = track.style.filter; v3.render();
+  }
+  // ---- the gaps between houses, dressed in 3D (round 6.3) ----
+  // Each gap is a small composition in three depths, the same every time (seeded by the gap): a back layer behind the
+  // facade line (it frames the houses from behind and the houses hide it), a middle layer in the gap beside the plinths,
+  // and a front layer on the pavement toward the kerb. Nothing may cover what makes a house someone's: front pieces never
+  // touch a house's protected parts and overlap plain wall by at most 12 px; one that would is left out.
+  const scenery = [], PROTECT = ["door", "architrave", "sign", "window", "lantern", "bell", "postbox", "steps", "parapet", "cornice", "chimney", "roof"], WALL_PX = 12;
+  const seeded = (seed) => () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  function dress3d() {
+    if (!v3 || !KK3D.streetReady) return;
+    scenery.forEach((s) => v3.remove(s.piece)); scenery.length = 0;
+    for (let i = 0; i < order.length - 1; i++) {
+      const gL = xs[i] / SK.k + 86, gR = xs[i + 1] / SK.k - 30, gc = (gL + gR) / 2, r = seeded(i * 7919 + 11);
+      const pick = (a) => a[Math.floor(r() * a.length)], night = !!(who(order[i]).night || who(order[i + 1]).night);
+      const add = (kind, x, y, layer, opts) => { const pc = KK3D.makePiece(kind, opts).at(x, y).update({ night }); pc.root.userData.night = night; v3.add(pc); scenery.push({ piece: pc, gap: i, layer, kind }); return pc; };
+      const fill = (kind, x0, x1, y) => { if (x1 - x0 > 3) add(kind, (x0 + x1) / 2, y, "middle", { stretch: (x1 - x0) / 20 }); };
+      // back: behind the facade line
+      const back = pick(["round", "columns", "conifer", "round", "none"]);
+      if (back === "round") add("tree-round-l", gc + (r() - 0.5) * 10, -40 - r() * 12, "back");
+      else if (back === "columns") { add("tree-column-l", gc - 9, -34, "back"); add("tree-column-m", gc + 10, -50, "back"); }
+      else if (back === "conifer") add("tree-conifer", gc, -42, "back");
+      // middle: in the gap, beside the plinths
+      const mid = pick(["gate", "hedge", "fence", "railing", "shrubs"]);
+      if (mid === "gate") { add("gate", gc, 6, "middle"); fill("hedge-low", gL + 1, gc - 15.5, 5); fill("hedge-low", gc + 15.5, gR - 1, 5); }
+      else if (mid === "hedge") fill(pick(["hedge-low", "hedge-tall"]), gL + 1, gR - 1, 4);
+      else if (mid === "fence") fill("fence-picket", gL + 1, gR - 1, 8);
+      else if (mid === "railing") fill("railing", gL + 1, gR - 1, 8);
+      else { add("shrub", gc - 12, 6, "middle"); add("planter", gc + 12, 8, "middle"); }
+      // front: on the pavement, toward the kerb (the kerb is about 125 out)
+      const front = pick(["tree", "lamp", "bench", "post", "bike", "column", "bollards", "tree"]);
+      if (front === "tree") add("tree-round-m", gc, 112, "front");
+      else if (front === "column") add("tree-column-m", gc, 110, "front");
+      else if (front === "lamp") { add("lamp", gc + 12, 116, "front"); add("bollard", gc - 14, 116, "front"); }
+      else if (front === "bench") add("bench", gc, 84, "front");
+      else if (front === "post") { add("pillarbox", gc - 10, 106, "front"); add("lamp", gc + 14, 116, "front"); }
+      else if (front === "bike") add("bike", gc, 98, "front");
+      else for (const dx of [-16, 0, 16]) add("bollard", gc + dx, 116, "front");
+    }
+    // the protection rule, checked in the street camera: a front piece that would cover a house's own parts is left out
+    v3.place(streetPose()); v3.scene.updateMatrixWorld(true); // measure where things are, not where they started
+    for (const s of [...scenery]) {
+      if (s.layer !== "front") continue;
+      const rep = sceneryHits(s);
+      if ((rep.hits.length || rep.wallPx > WALL_PX) && !window.__kkKeepAll) { v3.remove(s.piece); scenery.splice(scenery.indexOf(s), 1); }
+    }
+    view.classList.add("dressed");
+  }
+  // what a scenery piece covers on its two neighbours, in the street camera: protected parts, and how far over plain wall
+  function sceneryHits(s) {
+    const b = s.piece.box(v3), hits = []; let wallPx = 0;
+    if (!b) return { hits, wallPx };
+    const inter = (a, c) => Math.max(0, Math.min(a.x + a.w, c.x + c.w) - Math.max(a.x, c.x)) * Math.max(0, Math.min(a.y + a.h, c.y + c.h) - Math.max(a.y, c.y));
+    for (const key of [order[s.gap], order[s.gap + 1]]) {
+      const h = homes.get(key); if (!h) continue;
+      for (const part of PROTECT) { const pb = h.box(v3, part); if (pb && inter(b, pb) > 0) hits.push(`${key} ${part}`); }
+      const hb = h.box(v3); if (hb && inter(b, hb) > 0) wallPx = Math.max(wallPx, Math.min(b.x + b.w, hb.x + hb.w) - Math.max(b.x, hb.x));
+    }
+    return { hits, wallPx };
+  }
+  const sceneryReport = () => { if (!v3) return []; v3.place(streetPose()); v3.scene.updateMatrixWorld(true); const out = scenery.map((s) => ({ gap: s.gap, kind: s.kind, layer: s.layer, ...sceneryHits(s) })); render3d(); return out; };
+  // easter eggs on the 3D pieces: a lamp flickers, a tree rustles, the bike's bell rings, the pillar box clunks
+  function egg3d(pc) {
+    const t0 = performance.now(), k = pc.kind, night = !!pc.root.userData.night;
+    if (k === "bike" && soundOn) { const c = audio(); tone(c, c.currentTime + 0.01, 2100, 0.09, 0.5); tone(c, c.currentTime + 0.14, 2100, 0.07, 0.5); }
+    if (k === "pillarbox" && soundOn) { const c = audio(); TIMBRE.metal(c, c.currentTime + 0.01, 0.5); }
+    if (still.matches) return;
+    const tick = (now) => {
+      const u = Math.min(1, (now - t0) / 620);
+      if (k === "lamp") pc.update({ night, lit: u >= 1 || Math.floor(u * 7) % 2 === 1 }); // it only shows at night, when it's lit
+      else pc.root.rotation.x = Math.sin(u * Math.PI * 3) * (1 - u) * (k.startsWith("tree") ? 0.035 : 0.02);
+      if (!atDoor) v3.render();
+      if (u < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   }
   let walking = false;
   async function walkUp(i) {
@@ -1067,7 +1143,7 @@ function makeStreet(screen, { start = 1, interactive = true } = {}) {
     const [sx, sy] = DK.project("street", [DOOR_MID])[0], from = { x: xs[i] - cam + sx, y: TOP + sy + bob, k: SK.k };
     const to = page.d3?.measure() ?? from, focus = [xs[i] / SK.k + DOOR_MID[0], DOOR_MID[1], DOOR_MID[2]];
     page.d3?.hide();
-    const near = order.filter((k2, j) => k2 !== key && homes.get(k2).root.visible).map((k2) => homes.get(k2));
+    const near = [...order.filter((k2) => k2 !== key && homes.get(k2).root.visible).map((k2) => homes.get(k2)), ...scenery.filter((s) => s.piece.root.visible).map((s) => s.piece)];
     const pose = (t) => {
       const e = easeIO(t), o = 1 - easeOut3(Math.min(1, t / 0.35));
       v3.place({ az: 90 - 28 * e, el: 7 + 15 * e, k: from.k + (to.k - from.k) * e, w: VW, h: 844, focus, at: [from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e] });
@@ -1118,7 +1194,7 @@ function makeStreet(screen, { start = 1, interactive = true } = {}) {
       dview.hidden = false; dview.classList.add("entering");
       const [sx, sy] = DK.project("street", [DOOR_MID])[0], from = { x: xs[i] - cam + sx, y: TOP + sy + bob, k: SK.k };
       const to = page.d3?.measure() ?? from; page.d3?.hide();
-      scrubbing = { key, from, to, focus: [xs[i] / SK.k + DOOR_MID[0], DOOR_MID[1], DOOR_MID[2]], near: order.filter((k2) => k2 !== key && homes.get(k2).root.visible).map((k2) => homes.get(k2)) };
+      scrubbing = { key, from, to, focus: [xs[i] / SK.k + DOOR_MID[0], DOOR_MID[1], DOOR_MID[2]], near: [...order.filter((k2) => k2 !== key && homes.get(k2).root.visible).map((k2) => homes.get(k2)), ...scenery.filter((s) => s.piece.root.visible).map((s) => s.piece)] };
       atDoor = true; view.classList.add("at-door");
     }
     const s = scrubbing, e = easeIO(t), o = 1 - easeOut3(Math.min(1, t / 0.35));
@@ -1154,7 +1230,7 @@ function makeStreet(screen, { start = 1, interactive = true } = {}) {
     world.addEventListener("pointerdown", (e) => {
       if (view.classList.contains("searching")) { closeSearch(); return; }
       stop(); arrive = null; endTrip();
-      down = { x: e.clientX, t: performance.now(), cam, target: e.target, moved: 0, lx: e.clientX, lt: performance.now(), vx: 0 };
+      down = { x: e.clientX, y: e.clientY, t: performance.now(), cam, target: e.target, moved: 0, lx: e.clientX, lt: performance.now(), vx: 0 };
       const dh = e.target.closest("[data-door]"); if (dh) dh.classList.add("pressed");
       world.setPointerCapture(e.pointerId);
     });
@@ -1175,6 +1251,10 @@ function makeStreet(screen, { start = 1, interactive = true } = {}) {
       if (tap) {
         const door = d.target.closest("[data-door]"); if (door) { const i = order.indexOf(door.dataset.key); return Math.abs(camFor(i) - cam) < 1 ? walkUp(i) : travelTo(i, { onArrive: walkUp }); }
         if (d.target.closest("[data-invite]")) return openTray(screen, "invite");
+        if (view.classList.contains("dressed")) {
+          const s = screen.getBoundingClientRect(), z = zoomOf(screen), hit = v3.pick((d.x - s.left) / z, (d.y - s.top) / z);
+          if (hit?.house?.kind) return egg3d(hit.house);
+        }
         const eg = d.target.closest(".egg, [data-cat]"); if (eg) return egg(eg);
         return; // a tap on a wall, the sky or the road does nothing
       }
@@ -1194,8 +1274,8 @@ function makeStreet(screen, { start = 1, interactive = true } = {}) {
     screen.addEventListener("click", (e) => { const kb = e.target.closest("[data-knockback]"); if (!kb) return; closeTray(screen); setTimeout(() => travelTo(order.indexOf(kb.dataset.knockback), { onArrive: walkUp }), 240); });
   }
   if (interactive) setTimeout(prep, 400);
-  const api = { order: () => order, travelTo, walkUp, attach3d, flipReady: () => !!v3, flipFor: () => ({ done: !!v3, frames: [] }), scrub, scrubEnd, flipBytes: () => 0, three: () => v3, homes, idx, camFor, render, get cam() { return cam; }, set cam(v) { cam = v; render(); }, skyAngle, openSearch, input, drawSuggest,
-    rebuild() { const key = order[idx()]; build(); layout3d(); cam = camFor(Math.max(0, order.indexOf(key))); render(); } };
+  const api = { order: () => order, travelTo, walkUp, attach3d, sceneryReport, scenery, flipReady: () => !!v3, flipFor: () => ({ done: !!v3, frames: [] }), scrub, scrubEnd, flipBytes: () => 0, three: () => v3, homes, idx, camFor, render, get cam() { return cam; }, set cam(v) { cam = v; render(); }, skyAngle, openSearch, input, drawSuggest,
+    rebuild() { const key = order[idx()]; build(); layout3d(); dress3d(); cam = camFor(Math.max(0, order.indexOf(key))); render(); } };
   streets.push(api);
   return api;
 }
@@ -1301,6 +1381,7 @@ window.__kk = { hero, streets, ORDER: () => ORDER, who, setUI };
   try {
     const THREE = await import("three"), { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
     await KK3D.init(THREE, GLTFLoader, "__HOUSE_GLB__", DK.SW);
+    await KK3D.initStreet(GLTFLoader, "__STREET_GLB__");
     streets.forEach((s) => s.attach3d());
     doorPage(document.getElementById("s-closed"), document.querySelector('[data-static-door="kabir"]'), PEOPLE.kabir).d3?.measure();
     document.documentElement.dataset.three = "ready";

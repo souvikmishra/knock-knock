@@ -114,7 +114,8 @@ writeFileSync(join(HERE, "..", "step-2-looks-v10.html"), v10);
 writeFileSync(join(HERE, "..", "step-2-looks-v11.html"), v11);
 // rounds 6 and 6.1 keep the kit as it was (door-kit-v15.js); later rounds use the live kit
 const fill3d = (kit = "door-kit.js", css = "door.css", k3 = "kk3d.js") => ({ __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door(css), __KIT__: kitScript(), __DOORKIT__: door(kit),
-  __KK3D__: readFileSync(join(HERE, "..", "three", k3), "utf8"), __HOUSE_GLB__: readFileSync(join(HERE, "..", "models", "house.glb")).toString("base64") });
+  __KK3D__: readFileSync(join(HERE, "..", "three", k3), "utf8"), __HOUSE_GLB__: readFileSync(join(HERE, "..", "models", "house.glb")).toString("base64"),
+  __STREET_GLB__: readFileSync(join(HERE, "..", "models", "street.glb")).toString("base64") });
 const v15 = render("template-v15.html", fill3d("door-kit-v15.js", "door-v15.css", "kk3d-v16.js"), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
 const v16 = render("template-v16.html", fill3d("door-kit.js", "door.css", "kk3d-v16.js"), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
 const v17 = render("template-v17.html", fill3d(), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
