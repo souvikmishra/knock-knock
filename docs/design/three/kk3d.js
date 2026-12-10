@@ -20,7 +20,7 @@ const KK3D = (() => {
   // inside the house it's lit by the hall lamp: these parts don't take the night's blue
   const INDOOR = new Set(["lining", "hall", "hall back", "curtains"]);
   const CUTAWAY = new Set(["back wall", "left wall", "back parapet", "left parapet", "roof deck", "chimney", "skylight", "roof planters", "hall back"]);
-  const FIXED = { hall: "#d8cfc0", deck: "#6f6a64", cornice: "#f1ece1", chimney: "#a35f46", chimneypot: "#b07357", skylight: "#e9e4d8", planter: "#b06a46",
+  const FIXED = { ridge: "#6f747b", gutter: "#2d3036", hall: "#d8cfc0", deck: "#6f6a64", cornice: "#f1ece1", chimney: "#a35f46", chimneypot: "#b07357", skylight: "#e9e4d8", planter: "#b06a46",
     leaf: "#5aa552", windowbox: "#7a5a43", postbox: "#8d2f27", slot: "#1d1a17", cat: "#3a3330", pot: "#9c6a4e", plant: "#4e9a47", paper: "#f6f1e6", tag: "#f4efe4" };
   const NIGHT = "#0d1226", INK_DAY = "#1d1a17", INK_NIGHT = "#efe5d3", GLASS_DAY = "#e8eef0", GLASS_CLOSED = "#2a2e3a";
   const TONE = { faint: 0.14, lo: 0.25, mid: 0.44, edge: 0.58 };
@@ -30,10 +30,13 @@ const KK3D = (() => {
   // comes from the front left, 65 degrees round from the facade: no main face sits on a boundary between two tones (the
   // camera-locked light ran exactly along the facade from the street, and rounding put it in the darker tone there).
   const VERT = "varying vec3 vN; void main(){ vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }";
-  const FRAG = `uniform vec3 uColor; uniform vec3 uL; uniform float uFlat; uniform float uEmit; uniform float uOpacity; varying vec3 vN;
+  // (every material sets every uniform: materials share one program, and a uniform a material leaves unset keeps whatever
+  // the last material drawn put there)
+  const FRAG = `uniform vec3 uColor; uniform vec3 uL; uniform float uFlat; uniform float uEmit; uniform float uOpacity; uniform float uPlain; varying vec3 vN;
     void main(){
       vec3 n = normalize(vN); vec3 c;
-      if (uEmit > 0.5) c = n.y > 0.5 ? mix(uColor, vec3(1.0), 0.4) : uColor;
+      if (uPlain > 0.5) c = uColor; // the ground's top: its colour as it is (the street drew it flat)
+      else if (uEmit > 0.5) c = n.y > 0.5 ? mix(uColor, vec3(1.0), 0.4) : uColor;
       else if (uFlat < 0.5) { float lit = clamp((dot(n, normalize(uL + vec3(0.0, 0.9, 0.0))) + 1.0) / 2.0, 0.0, 1.0); c = mix(mix(uColor, vec3(0.0), 0.26), mix(uColor, vec3(1.0), 0.12), lit); }
       else if (n.y > 0.5) c = mix(uColor, vec3(1.0), 0.17);
       else if (n.y < -0.5) c = mix(uColor, vec3(0.0), 0.26);
@@ -80,7 +83,7 @@ const KK3D = (() => {
         } else {
           // always "transparent", so fading never switches shader programs (a switch compiles a new one: a 200 ms hitch)
           o.material = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
-            uniforms: { uColor: { value: new T.Color() }, uL: { value: new T.Vector3() }, uFlat: { value: u.smooth ? 0 : 1 }, uEmit: { value: 0 }, uOpacity: { value: 1 } } });
+            uniforms: { uColor: { value: new T.Color() }, uL: { value: new T.Vector3() }, uFlat: { value: u.smooth ? 0 : 1 }, uEmit: { value: 0 }, uOpacity: { value: 1 }, uPlain: { value: 0 } } });
           if (!u.smooth) { p.edges = new T.LineSegments(edgeGeo.get(o.name), lineMat()); o.add(p.edges); }
         }
         p.mesh = o;
@@ -115,6 +118,7 @@ const KK3D = (() => {
       if (role === "glow") return [hex(n ? sw("glow", spec.glow) : GLASS_DAY), n];
       if (role === "visitorsign") { const v = st.visitor?.sign ?? { style: "board", color: "walnut" }; return [hex(v.style === "painted" ? "#efe7d6" : sw("sign", v.color)), false]; }
       if (role === "glass") return [hex(n ? (st.closed ? GLASS_CLOSED : sw("glow", spec.glow)) : GLASS_DAY), n && !st.closed];
+      if (role === "roof") return [hex(sw("roof", spec.roof ?? (spec.roofStyle === "slate" ? "slate" : "terracotta"))), false];
       const c = { wall: sw("wall", spec.wall.color), door: sw("door", spec.leaf.color), frame: sw("frame", spec.frame.color), stone: sw("stone", spec.porch.color),
         plinth: SW.stone.grey, sign: sw("sign", spec.sign.color), finish: sw("finish", spec.finish), mat: sw("mat", spec.mat), rug: sw("rug", spec.rug) }[role] ?? FIXED[role] ?? "#cccccc";
       return [hex(c), false];
@@ -247,7 +251,7 @@ const KK3D = (() => {
   // Each piece (a kind: tree-round-m, hedge-low, lamp...) is drawn like the houses, with the same light, night and fade.
   const PIECE_COLOURS = { leaf: "#5aa552", leafdark: "#3f8a4a", leafdeep: "#2f6e43", conifer: "#2f6b4c", trunk: "#6b4c36", hedge: "#4e9a47",
     fence: "#ece6da", iron: "#2d3036", wood: "#7a5a43", postbox: "#9c2b24", slot: "#1d1a17", planter: "#b06a46", lampglass: GLASS_DAY,
-    stone: "#c9c3b8", tyre: "#2d3036", frame: "#3f6fb6" };
+    stone: "#c9c3b8", tyre: "#2d3036", frame: "#3f6fb6", streetsign: "#1f3b2f", newbrick: "#b4644a", pole: "#8b8f96", board: "#c9a46a", notice: "#f2ece1" };
   const LAMP_LIT = "#ffd49a";
   let kinds = null;
   async function initStreet(GLTFLoader, b64) {
@@ -262,13 +266,28 @@ const KK3D = (() => {
       if (!o.userData.smooth) edgeGeo.set("piece:" + o.name, new T.EdgesGeometry(o.geometry, 40));
     });
   }
-  function makePiece(kind, { stretch = 1 } = {}) {
+  // words painted on a piece (the street's name, the plot's notice)
+  const PIECE_TEXT = { streetname: { lines: (o) => [o.label ?? "Knock Lane"], colour: "#f2ece1", size: 0.62 },
+    plotnotice: { lines: () => ["Being built", "invite someone"], colour: "#2b2a29", size: 0.3 } };
+  function textPlane(src, opts) {
+    // the canvas has the plane's proportions, so the letters aren't stretched
+    src.geometry.computeBoundingBox(); const bb = src.geometry.boundingBox, aspect = (bb.max.x - bb.min.x) / Math.max(0.01, bb.max.y - bb.min.y);
+    const spec = PIECE_TEXT[src.userData.text], cv = document.createElement("canvas"); cv.width = 512; cv.height = Math.round(512 / aspect);
+    const x = cv.getContext("2d"), lines = spec.lines(opts);
+    x.fillStyle = spec.colour; x.textAlign = "center"; x.textBaseline = "middle";
+    const px = spec.size * cv.height; // the letters' size, as a share of the plate's height
+    lines.forEach((l, i) => { x.font = `600 ${i ? px * 0.75 : px}px Inter, system-ui, sans-serif`; x.fillText(l, cv.width / 2, cv.height / 2 + (i - (lines.length - 1) / 2) * px * 1.1); });
+    const tex = new T.CanvasTexture(cv); tex.flipY = false;
+    return new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  }
+  function makePiece(kind, { stretch = 1, ...opts } = {}) {
     const root = new T.Group(), list = [];
     for (const src of kinds.get(kind) ?? []) {
       const o = src.clone(); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1);
+      if (src.userData.text) { o.material = textPlane(src, opts); o.renderOrder = 2; root.add(o); continue; }
       if (src.userData.stretch === "x") o.scale.x = stretch;
       o.material = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
-        uniforms: { uColor: { value: new T.Color() }, uL: { value: new T.Vector3() }, uFlat: { value: src.userData.smooth ? 0 : 1 }, uEmit: { value: 0 }, uOpacity: { value: 1 } } });
+        uniforms: { uColor: { value: new T.Color() }, uL: { value: new T.Vector3() }, uFlat: { value: src.userData.smooth ? 0 : 1 }, uEmit: { value: 0 }, uOpacity: { value: 1 }, uPlain: { value: 0 } } });
       const p = { o, mesh: o, part: kind, role: src.userData.role };
       if (!src.userData.smooth) { p.edges = new T.LineSegments(edgeGeo.get("piece:" + src.name), new T.LineBasicMaterial({ transparent: true })); o.add(p.edges); }
       root.add(o); list.push(p);
@@ -298,12 +317,58 @@ const KK3D = (() => {
       },
       light() { const r = (LIGHT_DEG * Math.PI) / 180, L = new T.Vector3(-Math.sin(r), 0, Math.cos(r)); for (const p of list) p.mesh.material.uniforms.uL.value.copy(L); },
       // stand it at a kit point (x, y on the ground)
-      at(x, y) { root.position.set(...K([x, y, 0])); return piece; },
+      at(x, y, z = 0) { root.position.set(...K([x, y, z])); return piece; },
       bounds() { const b = new T.Box3(); for (const p of list) b.expandByObject(p.o); return b; },
       box(view) { const b = piece.bounds(); return b.isEmpty() ? null : view.project(b); },
       get width() { const b = new T.Box3(); for (const src of kinds.get(kind) ?? []) { src.geometry.computeBoundingBox(); b.union(src.geometry.boundingBox); } return (b.max.x - b.min.x) * (list[0]?.o.scale.x ?? 1); },
     };
     return piece.update();
   }
-  return { init, initStreet, makeHouse, makePiece, makeView, K, get ready() { return !!template; }, get streetReady() { return !!kinds; }, get kinds() { return kinds ? [...kinds.keys()] : []; } };
+  // ---------- the street's ground (round 6.5): pavement, kerb, road and its markings, built here from boxes ----------
+  // It replaces the drawn pavement and road, so the door view stands on real ground. The pavement is at the foot of the
+  // houses' plinths (z = GZ), so plinths read as raised platforms, as before. Colours follow the sky (n: 0 day, 1 night).
+  const GZ = -7, KERB = 120.6, ROAD_Z = GZ - 2.34;
+  function makeGround({ x0, x1, decals = [] }) {
+    const root = new T.Group(), list = [];
+    const mat = (plain) => new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
+      uniforms: { uColor: { value: new T.Color() }, uL: { value: new T.Vector3() }, uFlat: { value: 1 }, uEmit: { value: 0 }, uOpacity: { value: 1 }, uPlain: { value: plain ? 1 : 0 } } });
+    // a kit box (x, y, z with sizes w, d, h) coloured day -> night by mix
+    const box = (x, y, z, w, d, h, day, nightC, k, plain = true, kind) => {
+      const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(plain)); m.position.set(...K([x + w / 2, y + d / 2, z + h / 2]));
+      m.userData = { kind }; root.add(m); list.push({ o: m, mesh: m, day: hex(day), night: hex(nightC), k, part: kind ?? "ground" }); return m;
+    };
+    box(x0, -90, GZ - 1, x1 - x0, KERB + 90, 1, "#c3bfb7", "#2a2d36", 0.72);              // pavement
+    box(x0, KERB, ROAD_Z, x1 - x0, 3.4, 2.34, "#a9a59d", "#22242c", 0.70, false);       // kerb (its face shades)
+    box(x0, KERB + 3.4, ROAD_Z - 1, x1 - x0, 1000, 1, "#6a6d73", "#1a1c23", 0.68);       // road
+    // pavement joints every 60 px of the old drawing, and the road's centre dashes
+    const lines = [];
+    for (let x = x0 - (x0 % 23.2); x < x1; x += 23.2) lines.push(x, GZ + 0.05, 0, x, GZ + 0.05, KERB);
+    const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(lines), 3)); // three.js order: x, height, depth
+    const joints = new T.LineSegments(g, new T.LineBasicMaterial({ transparent: true })); root.add(joints);
+    for (let x = x0 - (x0 % 42.5); x < x1; x += 42.5) box(x, 317, ROAD_Z + 0.02, 17.8, 12.7, 0.1, "#ece6d6", "#8a8676", 0.5);
+    for (const d of decals) {
+      if (d.kind === "zebra") for (let b = 0; b < 4; b++) box(d.x, d.y + b * 30 / 0.315, ROAD_Z + 0.02, 46.4, 14 / 0.315, 0.1, "#ece6d6", "#8a8676", 0.5);
+      else if (d.kind === "drain") box(d.x, KERB + 4, ROAD_Z + 0.02, 15.5, 7, 0.1, "#3a3c42", "#15161b", 0.5);
+      else if (d.kind === "manhole") {
+        const m = new T.Mesh(new T.CylinderGeometry(10.8, 10.8, 0.3, 28), mat(true)); m.position.set(...K([d.x, d.y, ROAD_Z + 0.15])); root.add(m);
+        list.push({ o: m, mesh: m, day: hex("#55585e"), night: hex("#15161b"), k: 0.6, part: "ground" });
+      } else if (d.kind === "ball") {
+        const m = new T.Mesh(new T.SphereGeometry(5, 20, 14), mat(false)); m.material.uniforms.uFlat.value = 0; m.position.set(...K([d.x, d.y, ROAD_Z + 5]));
+        m.userData = { kind: "ball" }; root.add(m); list.push({ o: m, mesh: m, day: hex("#e64a3b"), night: hex("#e64a3b"), k: 0.45, part: "ball" });
+      }
+    }
+    const ground = {
+      root, kind: "ground", pieces: list.filter((p) => p.part === "ball"),
+      update({ n = 0 } = {}) {
+        const dark = hex(NIGHT);
+        for (const p of list) { const c = p.day.clone().lerp(p.night, p.k * n); if (p.part === "ball") c.lerp(dark, 0.48 * n); p.mesh.material.uniforms.uColor.value.copy(c); }
+        joints.material.color.copy(hex("#c3bfb7").lerp(hex("#2a2d36"), 0.72 * n).lerp(hex("#000000"), 0.1));
+        return ground;
+      },
+      fade(a) { for (const p of list) p.mesh.material.uniforms.uOpacity.value = a; joints.material.opacity = a; return ground; },
+      light() { const r = (LIGHT_DEG * Math.PI) / 180, L = new T.Vector3(-Math.sin(r), 0, Math.cos(r)); for (const p of list) p.mesh.material.uniforms.uL.value.copy(L); },
+    };
+    return ground.update();
+  }
+  return { init, initStreet, makeHouse, makePiece, makeGround, GZ, makeView, K, get ready() { return !!template; }, get streetReady() { return !!kinds; }, get kinds() { return kinds ? [...kinds.keys()] : []; } };
 })();
