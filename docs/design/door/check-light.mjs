@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (name, d) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : d; };
-const PAGE = "file://" + join(HERE, "..", `step-2-looks-${opt("--page", "v17")}.html`);
+const PAGE = "file://" + join(HERE, "..", `step-2-looks-${opt("--page", "v18")}.html`);
 const keys = args.length ? args : ["ishaan", "nisha"];
 const GPU = process.platform === "darwin" ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 // points on the model, in the house's own (kit) coordinates: x right, y toward the street, z up
