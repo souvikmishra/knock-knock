@@ -194,7 +194,9 @@ export function Bench() {
     },
     [az, el, zoom],
   );
-  // the preset pressed: the one being turned to, else the one the camera is exactly at
+  // the preset pressed: the one being turned to, else the one the camera is exactly at. Also checked when a move ends
+  // or is stopped: a key that stops one axis mid-turn leaves the other turning, and its last change comes while it is
+  // still animating. In a microtask, so a move that replaces another (a second preset) has started by then.
   useEffect(() => {
     const sync = () => {
       const cur = onRef.current;
@@ -202,7 +204,8 @@ export function Bench() {
       const a = Math.round(wrap360(az.get())) % 360, e = Math.round(el.get());
       setView(VIEWS[cur.asset.kind].find((v) => v[1] === a && v[2] === e)?.[0] ?? null);
     };
-    const offs = [az.on("change", sync), el.on("change", sync)];
+    const settled = () => queueMicrotask(sync);
+    const offs = [az, el].flatMap((mv) => [mv.on("change", sync), mv.on("animationComplete", settled), mv.on("animationCancel", settled)]);
     return () => offs.forEach((off) => off());
   }, [az, el]);
 
