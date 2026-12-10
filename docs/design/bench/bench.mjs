@@ -24,6 +24,8 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Knock Knock asset bench</title>
 <meta name="description" content="Turn, take apart and tweak the Knock Knock house and street assets.">
+<script>/* page theme: apply a saved Light/Dark pick before first paint; no pick follows the system */
+try { const t = localStorage.getItem("kk-bench-v1-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap">
@@ -48,8 +50,9 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .app { display: grid; grid-template-columns: 232px minmax(0, 1fr) 300px; grid-template-rows: 56px minmax(0, 1fr); height: 100vh; }
 .top { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
-.top h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
-.top .sub { color: var(--text2); }
+.top h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -0.01em; white-space: nowrap; }
+.top .sub { color: var(--text2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top .seg, .top .btn { flex: none; white-space: nowrap; } /* the controls never wrap; the subtitle gives way first */
 .top .grow { flex: 1; }
 .seg { display: inline-flex; background: var(--chip); border-radius: 999px; padding: 3px; gap: 2px; }
 .seg button { border: 0; background: transparent; border-radius: 999px; padding: 5px 12px; color: var(--text2); font-weight: 500; transition: background-color 150ms ease, color 150ms ease; }
@@ -127,7 +130,8 @@ textarea.text { min-height: 84px; resize: vertical; }
 .copybox { position: fixed; inset: auto 16px 16px auto; width: min(460px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.18); z-index: 9; }
 .copybox textarea { min-height: 220px; font: 12px/1.5 ui-monospace, Menlo, monospace; }
 @media (max-width: 900px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: 56px auto 60vh auto; height: auto; }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 56px auto 60vh auto; height: auto; }
+  .top { overflow-x: auto; } /* the controls scroll inside the bar instead of widening the page */
   .side.left { border-right: 0; border-bottom: 1px solid var(--line); max-height: 40vh; }
   .side.right { border-left: 0; border-top: 1px solid var(--line); }
   .top .sub { display: none; }
@@ -143,6 +147,7 @@ textarea.text { min-height: 84px; resize: vertical; }
     <div class="seg" role="group" aria-label="How it's drawn"><button type="button" data-mode="svg">Drawing</button><button type="button" data-mode="gl">3D</button><button type="button" data-mode="both">Both</button></div>
     <div class="seg" role="group" aria-label="Time of day"><button type="button" data-time="day">Day</button><button type="button" data-time="night">Night</button></div>
     <div class="seg" role="group" aria-label="Door state"><button type="button" data-closed="0">Open</button><button type="button" data-closed="1">Closed</button></div>
+    <div class="seg" role="group" aria-label="Page theme"><button type="button" data-theme-pick="system">System</button><button type="button" data-theme-pick="light">Light</button><button type="button" data-theme-pick="dark">Dark</button></div>
     <button class="btn" type="button" id="reset-asset">Reset asset</button>
     <button class="btn primary" type="button" id="copy">Copy changes</button>
   </header>
@@ -567,6 +572,18 @@ document.querySelectorAll("[data-time]").forEach((b) => b.addEventListener("clic
 document.querySelectorAll("[data-closed]").forEach((b) => b.addEventListener("click", () => { ast.closed = b.dataset.closed === "1"; ast.backAt = ast.closed ? "Back 7 am" : undefined; saved.st[asset.id] = { ...(saved.st[asset.id] ?? {}), closed: ast.closed, backAt: ast.backAt }; save(); syncTop(); draw(); }));
 $("reset-asset").addEventListener("click", () => { delete saved.specs[asset.id]; delete saved.st[asset.id]; save(); open(asset.id); toast("Back to how it's drawn on the street"); });
 new ResizeObserver(() => request()).observe(stage);
+// page theme (the chrome only; Day / Night is the scene). System = no data-theme, so the CSS follows the OS.
+// Redraw on every change: the 3D highlight reads --sel when it draws.
+const themeBtns = document.querySelectorAll("button[data-theme-pick]");
+const syncTheme = () => { const t = document.documentElement.dataset.theme || "system"; themeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themePick === t))); };
+themeBtns.forEach((b) => b.addEventListener("click", () => {
+  const t = b.dataset.themePick;
+  if (t === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  try { if (t === "system") localStorage.removeItem(KEY + "-theme"); else localStorage.setItem(KEY + "-theme", t); } catch {}
+  syncTheme(); draw();
+}));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (!document.documentElement.dataset.theme) draw(); });
+syncTheme();
 
 // ---- copy changes ----
 function diff(a, b, path = "", out = []) {
