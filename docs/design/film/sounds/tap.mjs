@@ -2,6 +2,9 @@
 // a door; each take shows its gaps in ms. Enter keeps the take and writes it into manifest.json as the knock's `raps`
 // (seconds after the first rap, to the ms); r retries; q or Ctrl-C quits without writing. A take longer than 1.2 s from
 // first to last rap, or with a gap under 80 ms, is refused. Then re-render: `npm run film -- --no-capture`.
+// Any accepted gap sounds continuous: the recording's raps are only ~0.24 s apart, so sound.mjs splices the recording's
+// room tail onto each earlier rap (the manifest's `tail`) and every rap rings down to the room's floor, under the next
+// rap if it comes sooner, into quiet if it comes later.
 // No dependencies; needs a terminal (stdin in raw mode).
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -22,10 +25,11 @@ export function offsetsFromTaps(times) {
 /** Why a take can't be kept, or null if it can. */
 export function checkTake(offsets) {
   if (offsets.length !== RAPS) return `${offsets.length} taps; a knock here is ${RAPS}`;
-  const gaps = offsets.slice(1).map((o, i) => o - offsets[i]);
-  if (gaps.some((g) => g < MIN_GAP)) return `a gap under ${MIN_GAP * 1000} ms (a double tap?)`;
-  const total = offsets[offsets.length - 1] - offsets[0];
-  if (total > MAX_KNOCK) return `${Math.round(total * 1000)} ms from first to last; keep it under ${MAX_KNOCK * 1000} ms`;
+  const ms = offsets.map((o) => Math.round(o * 1000)); // whole ms, so 0.08 s is 80 ms, not 79.999...
+  const gaps = ms.slice(1).map((o, i) => o - ms[i]);
+  if (gaps.some((g) => g < Math.round(MIN_GAP * 1000))) return `a gap under ${MIN_GAP * 1000} ms (a double tap?)`;
+  const total = ms[ms.length - 1] - ms[0];
+  if (total > Math.round(MAX_KNOCK * 1000)) return `${total} ms from first to last; keep it under ${MAX_KNOCK * 1000} ms`;
   return null;
 }
 
@@ -83,7 +87,8 @@ function main() {
   }
   let taps = [];
   let take = null;
-  const prompt = () => stdout.write("\nKnock three times on space (Enter keeps a take, r retries, q quits).\n");
+  const prompt = () => stdout.write("\nKnock three times on space, as slow or quick as you like within 1.2 s"
+    + " (Enter keeps a take, r retries, q quits).\n");
   const quit = (code, msg) => {
     stdin.setRawMode(false);
     stdin.pause();

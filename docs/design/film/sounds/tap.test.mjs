@@ -17,6 +17,10 @@ describe("a take", () => {
     expect(checkTake([0, 0.215, 0.405])).toBeNull();
     expect(checkTake([0, 0.6, 1.2])).toBeNull();
     expect(checkTake([0, 0.08, 0.2])).toBeNull();
+    expect(checkTake([0.3, 0.38, 0.46])).toBeNull(); // 80 ms gaps that are 0.07999... in floating point
+    expect(checkTake([0, 0.7, 1.2])).toBeNull();
+    expect(checkTake([0, 0.7, 1.201])).toMatch(/1201 ms/);
+    expect(checkTake([0, 0.079, 0.2])).toMatch(/under 80 ms/);
     expect(checkTake([0, 0.7, 1.3])).toMatch(/1300 ms/);
     expect(checkTake([0, 0.05, 0.3])).toMatch(/under 80 ms/);
     expect(checkTake([0, 0.2])).toMatch(/2 taps/);

@@ -10,9 +10,10 @@
 //   - the knock's first rap lands KNOCK_AFTER frames into the end card
 // A sound with `raps` plays as a run of hits (the knock's "knock, knock, knock"): one cue per rap, `raps[i]` seconds
 // after the first, cut from `cuts[i]` (or from the sound's own trim), with `rapGains[i]` dB on top. Distinct cuts of one
-// recording keep each rap a little different. `node docs/design/film/sounds/tap.mjs` records the knock's timing.
-// A cue is { key, file, at, t, hit, trimIn, trimOut, gain, fadeIn?, fadeOut?, duck?, rap? }: `at` is when its hit is
-// heard, `t = at - hit` when it starts, both in seconds of film time.
+// recording keep each rap a little different, and the recording's room tail is spliced onto the earlier raps' cuts (see
+// hits()). `node docs/design/film/sounds/tap.mjs` records the knock's timing.
+// A cue is { key, file, at, t, hit, trimIn, trimOut, gain, fadeIn?, fadeOut?, duck?, rap?, tail? }: `at` is when its
+// hit is heard, `t = at - hit` when it starts, both in seconds of film time.
 //
 // The mix is one filter graph: each cue cut from its decoded file, faded, gained and delayed to `t`; all of them summed
 // by amix with normalize=0, so a cue's level never depends on how many others there are; the music bed faded in from
@@ -73,18 +74,33 @@ const lookup = (manifest) => {
   };
 };
 
+/** The crossfade (s) where a rap's cut hands over to the spliced room tail: the cut's own fade out (EDGE_OUT). */
+export const TAIL_XFADE = EDGE_OUT;
+
 /**
  * A sound's hits: one at 0 with its own trim, or with `raps` one per rap at its offset (s) from the first, cut from
  * `cuts[i]` (cycled; default the sound's trim) with the cut's and `rapGains[i]` dB added.
+ * A cut that ends before the sound's `tail` (an earlier rap, cut off where the recording's next rap starts) gets that
+ * tail spliced on: the recording's room tail from `tail.trimIn` to `tail.trimOut`, starting where the cut fades out and
+ * fading in over the same TAIL_XFADE, at the rap's gain. So every rap decays naturally to the room's floor, whatever
+ * the gap to the next one; a short gap just lets the tail ring on under the next rap, as in a real room.
+ * A tail hit has `tail: true` and `hit: 0`, and its `offset` is when it starts.
  */
 export function hits(s) {
   if (!s.raps) return [{ offset: 0, trimIn: s.trimIn, trimOut: s.trimOut, gain: 0 }];
   s.raps.forEach((r, i) => {
     if (!(Number.isFinite(r) && (i === 0 ? r === 0 : r > s.raps[i - 1]))) throw new Error(`sound: "${s.key}" raps must start at 0 and rise: ${s.raps}`);
   });
-  return s.raps.map((offset, i) => {
+  return s.raps.flatMap((offset, i) => {
     const c = s.cuts?.length ? s.cuts[i % s.cuts.length] : s;
-    return { offset, rap: i, trimIn: c.trimIn, trimOut: c.trimOut, gain: (s.cuts?.length ? c.gain ?? 0 : 0) + (s.rapGains?.[i] ?? 0) };
+    const gain = (s.cuts?.length ? c.gain ?? 0 : 0) + (s.rapGains?.[i] ?? 0);
+    const rap = { offset, rap: i, trimIn: c.trimIn, trimOut: c.trimOut, gain };
+    if (!s.tail || c.trimOut >= s.tail.trimOut) return [rap];
+    const tail = {
+      offset: offset - s.hit + (c.trimOut - c.trimIn) - TAIL_XFADE, rap: i, tail: true, hit: 0,
+      trimIn: s.tail.trimIn, trimOut: s.tail.trimOut, gain: (s.tail.gain ?? 0) + (s.rapGains?.[i] ?? 0), fadeIn: TAIL_XFADE,
+    };
+    return [rap, tail];
   });
 }
 
@@ -96,10 +112,12 @@ export function cues(beats = BEATS, endcard = ENDCARD, manifest = loadManifest()
     const s = sound(key);
     for (const h of hits(s)) {
       const at = frame / FPS + h.offset;
+      const hit = h.hit ?? s.hit;
+      const fadeIn = h.fadeIn ?? s.fadeIn;
       out.push({
-        key, file: s.file, at, t: at - s.hit, hit: s.hit, trimIn: h.trimIn, trimOut: h.trimOut, gain: s.gain + gain + h.gain,
-        ...(s.fadeIn ? { fadeIn: s.fadeIn } : {}), ...(s.fadeOut ? { fadeOut: s.fadeOut } : {}), ...(s.duck ? { duck: true } : {}),
-        ...(h.rap !== undefined ? { rap: h.rap } : {}),
+        key, file: s.file, at, t: at - hit, hit, trimIn: h.trimIn, trimOut: h.trimOut, gain: s.gain + gain + h.gain,
+        ...(fadeIn ? { fadeIn } : {}), ...(s.fadeOut ? { fadeOut: s.fadeOut } : {}), ...(s.duck ? { duck: true } : {}),
+        ...(h.rap !== undefined ? { rap: h.rap } : {}), ...(h.tail ? { tail: true } : {}),
       });
     }
   };
@@ -137,7 +155,9 @@ const FORMAT = `aresample=${RATE},aformat=sample_fmts=fltp:sample_rates=${RATE}:
 const cut = (trimIn, len) => `atrim=start=${num(trimIn)}:duration=${num(len)},asetpts=PTS-STARTPTS`;
 /**
  * Timestamps from the sample count. adelay pads with silence but leaves the delayed audio's timestamps where they were,
- * so a later timestamp-based filter (the final atrim) would put a lone cue back at its undelayed time.
+ * so a later timestamp-based filter (the final atrim) would put a lone cue back at its undelayed time. amix's output
+ * timestamps can run ahead of its samples the same way (seen with a knock rap and its spliced tail: apad thought the
+ * 26 s were done and the fx bus came out 24.24 s long), so its output is restamped too.
  */
 const RESTAMP = "asetpts=N/SR/TB";
 
@@ -162,7 +182,7 @@ export function mixGraph({ cues: list, music, duration, dir = SOUNDS }) {
     if (key) keys.push(`[k${i}]`);
   });
   const D = num(duration);
-  const sum = (ins, label) => (ins.length === 1 ? `${ins[0]}apad=whole_dur=${D}[${label}]` : `${ins.join("")}amix=inputs=${ins.length}:normalize=0:duration=longest,apad=whole_dur=${D}[${label}]`);
+  const sum = (ins, label) => (ins.length === 1 ? `${ins[0]}apad=whole_dur=${D}[${label}]` : `${ins.join("")}amix=inputs=${ins.length}:normalize=0:duration=longest,${RESTAMP},apad=whole_dur=${D}[${label}]`);
   if (fx.length) chains.push(sum(fx, "fx"));
   if (keys.length) chains.push(sum(keys, "key"));
   const parts = fx.length ? ["[fx]"] : [];
@@ -184,7 +204,7 @@ export function mixGraph({ cues: list, music, duration, dir = SOUNDS }) {
   if (!parts.length) throw new Error("mix: nothing to mix");
   chains.push(parts.length === 1
     ? `${parts[0]}apad=whole_dur=${D},atrim=end=${D}[pre]`
-    : `${parts.join("")}amix=inputs=2:normalize=0:duration=longest,apad=whole_dur=${D},atrim=end=${D}[pre]`);
+    : `${parts.join("")}amix=inputs=2:normalize=0:duration=longest,${RESTAMP},apad=whole_dur=${D},atrim=end=${D}[pre]`);
   return { args, graph: chains.join(";\n") };
 }
 
@@ -227,7 +247,7 @@ async function main() {
   const out = resolve(i >= 0 ? args[i + 1] : join(HERE, "out", "teaser.wav"));
   const list = cues();
   for (const c of list) {
-    const name = c.rap === undefined ? c.key : `${c.key} ${c.rap + 1}`;
+    const name = c.rap === undefined ? c.key : `${c.key} ${c.rap + 1}${c.tail ? " tail" : ""}`;
     console.log(`${String(Math.round(c.at * FPS)).padStart(4)}  ${c.at.toFixed(3).padStart(7)} s  ${name.padEnd(12)} ${num(c.gain)} dB`);
   }
   const r = await mix({ cues: list, music: bed(), out });

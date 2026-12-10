@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { compose } from "./compose.mjs";
 import { loudnessOk, measure } from "./measure.mjs";
-import { FADE_IN, FADE_OUT, KNOCK_AFTER, TARGET, bed, cues, loadManifest, mix, mixGraph } from "./sound.mjs";
+import { FADE_IN, FADE_OUT, KNOCK_AFTER, TAIL_XFADE, TARGET, bed, cues, loadManifest, mix, mixGraph } from "./sound.mjs";
 import { BEATS, CLICK_PRESS, DRAG_HOLD, ENDCARD, FPS, TOTAL } from "./timeline.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "film-sound-"));
@@ -85,7 +85,7 @@ describe("cues", () => {
     for (const key of ["whoosh-long", "swoosh", "rush", "lift", "clink", "snap"]) expect(all.some((c) => c.key === key), key).toBe(true);
   });
   it("knocks three times on the end card, the first rap between frames 705 and 720, in order", () => {
-    const knock = all.filter((c) => c.key === "knock");
+    const knock = all.filter((c) => c.key === "knock" && !c.tail);
     const entry = manifest.find((s) => s.key === "knock");
     expect(knock).toHaveLength(3);
     expect(knock.map((c) => c.rap)).toEqual([0, 1, 2]);
@@ -102,6 +102,23 @@ describe("cues", () => {
     // three distinct raps of the recording, evened out, then the take's own accents
     expect(new Set(knock.map((c) => c.trimIn)).size).toBe(3);
     expect(knock.map((c) => c.gain)).toEqual(entry.cuts.map((cut, i) => entry.gain + cut.gain + entry.rapGains[i]));
+  });
+  it("splices the recording's room tail onto every rap cut short, so each rap rings down to the end of the recording", () => {
+    const entry = manifest.find((s) => s.key === "knock");
+    for (const raps of [entry.raps, [0, 0.35, 0.7], [0, 0.6, 1.2]]) {
+      const list = cues(BEATS, ENDCARD, manifest.map((s) => (s.key === "knock" ? { ...s, raps } : s))).filter((c) => c.key === "knock");
+      for (let i = 0; i < raps.length; i++) {
+        const parts = list.filter((c) => c.rap === i).sort((a, b) => a.t - b.t);
+        const last = parts.at(-1);
+        expect(last.trimOut, `rap ${i + 1} of [${raps}]`).toBe(entry.tail.trimOut); // ends on the room's floor
+        if (parts.length === 2) {
+          const [cut, tail] = parts;
+          expect(tail).toMatchObject({ tail: true, hit: 0, fadeIn: TAIL_XFADE, trimIn: entry.tail.trimIn, duck: true });
+          expect(tail.t).toBeCloseTo(cut.t + (cut.trimOut - cut.trimIn) - TAIL_XFADE, 9); // over the cut's fade out
+          expect(tail.gain).toBeCloseTo(entry.gain + entry.tail.gain + entry.rapGains[i], 9);
+        }
+      }
+    }
   });
   it("plays a sound with raps as one hit per rap, cycling its cuts, and refuses raps that don't rise from 0", () => {
     const s = { key: "k", file: "k.mp3", trimIn: 1, trimOut: 2, hit: 0.01, gain: -3, raps: [0, 0.25, 0.5], cuts: [{ trimIn: 1, trimOut: 1.2, gain: 2 }, { trimIn: 3, trimOut: 3.5 }] };
@@ -169,6 +186,33 @@ describe("mix (synthetic cues)", () => {
     const peak = Math.max(...x.subarray(9600, 9600 + 4800).map(Math.abs));
     const onset = x.findIndex((v, i) => i > 4800 && Math.abs(v) > peak / 2);
     expect(Math.abs(onset / 48000 - 0.2)).toBeLessThan(0.003);
+  });
+
+  it("keeps a slow knock continuous: a 350 ms take rings on between raps, where the bare cuts fall silent", { timeout: 60_000 }, () => {
+    // a stand-in recording: three decaying raps 0.24 s apart, the last ringing on to 2 s, like the real knock
+    const rec = synth("knock.wav", "aevalsrc='" + [0.5, 0.74, 0.98].map((o) => `if(gte(t,${o}),0.8*sin(2*PI*180*(t-${o}))*exp(-9*(t-${o})),0)`).join("+") + "':s=48000", 2);
+    const knockSound = {
+      key: "knock", file: rec, trimIn: 0.97, trimOut: 2, hit: 0.01, gain: 0, duck: true, raps: [0, 0.35, 0.7],
+      cuts: [{ trimIn: 0.49, trimOut: 0.735 }, { trimIn: 0.73, trimOut: 0.975 }, { trimIn: 0.97, trimOut: 2 }],
+      tail: { trimIn: 0.98 + 0.215, trimOut: 2 },
+    };
+    const render = (sound) => {
+      const list = cues([], { from: 30 }, [...manifest.filter((s) => s.key !== "knock"), sound]); // first rap at 1.2 s
+      const { args, graph } = mixGraph({ cues: list, music: null, duration: 3 });
+      const raw = execFileSync("ffmpeg", ["-v", "error", ...args, "-filter_complex", graph, "-map", "[pre]", "-ac", "1", "-f", "f32le", "-"], { maxBuffer: 64 << 20 });
+      const x = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4);
+      expect(x.length).toBe(3 * 48000);
+      // the quietest 10 ms between the first rap and the last, in dB
+      let low = 0;
+      for (let i = Math.round(1.21 * 48000); i < Math.round(1.89 * 48000); i += 480) {
+        let p = 0;
+        for (let j = i; j < i + 480; j++) p = Math.max(p, Math.abs(x[j]));
+        low = Math.min(low, 20 * Math.log10(p + 1e-9));
+      }
+      return low;
+    };
+    expect(render({ ...knockSound, tail: undefined })).toBeLessThan(-120); // the bare cuts leave digital silence
+    expect(render(knockSound)).toBeGreaterThan(-50); // with the tail, never quieter than the decay
   });
 
   it("cuts a cue from the decoded mp3, so a transient just after trimIn survives (an input seek drops it)", { timeout: 60_000 }, () => {
