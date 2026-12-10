@@ -14,6 +14,8 @@ const safe = (v) => v.replace(/<\/(script|body|html)/gi, "<\\/$1");
 const read = (f) => readFileSync(join(DOOR, f), "utf8");
 // the Blender house (docs/design/blender/house.py -> docs/design/models/house.glb), embedded so the page opens as a file
 const HOUSE_GLB = readFileSync(join(HERE, "..", "models", "house.glb")).toString("base64");
+// the street pieces (docs/design/blender/street.py -> docs/design/models/street.glb), round 6.3
+const STREET_GLB = readFileSync(join(HERE, "..", "models", "street.glb")).toString("base64");
 
 const html = `<!doctype html>
 <html lang="en">
@@ -22,6 +24,8 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Knock Knock asset bench</title>
 <meta name="description" content="Turn, take apart and tweak the Knock Knock house and street assets.">
+<script>/* page theme: apply a saved Light/Dark pick before first paint; no pick follows the system */
+try { const t = localStorage.getItem("kk-bench-v1-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap">
@@ -31,13 +35,14 @@ const html = `<!doctype html>
 <style>
 :root { --bg: #f4f2ee; --panel: #fbfaf8; --line: #e4e0d9; --text: #1d1a17; --text2: #6f6a63; --text3: #77716a; --accent: #2f5fc4;
   --chip: #efece6; --chip-on: #1d1a17; --chip-on-text: #fbfaf8; --stage: radial-gradient(120% 90% at 50% 40%, #ffffff 0%, #efece6 70%);
-  --focus: #2f5fc4; --sel: #2f5fc4; color-scheme: light; }
+  --focus: #2f5fc4; --sel: #2f5fc4; --edge: #88827a; color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #111214; --panel: #18191c; --line: #2a2b30; --text: #ecebe8; --text2: #a3a19c;
   --text3: #8f8c87; --accent: #8fb0ff; --chip: #222328; --chip-on: #ecebe8; --chip-on-text: #111214; --stage: radial-gradient(120% 90% at 50% 40%, #23252c 0%, #141518 70%);
-  --focus: #8fb0ff; --sel: #8fb0ff; color-scheme: dark; } }
+  --focus: #8fb0ff; --sel: #8fb0ff; --edge: #767470; color-scheme: dark; } }
 :root[data-theme="dark"] { --bg: #111214; --panel: #18191c; --line: #2a2b30; --text: #ecebe8; --text2: #a3a19c; --text3: #8f8c87; --accent: #8fb0ff;
-  --chip: #222328; --chip-on: #ecebe8; --chip-on-text: #111214; --stage: radial-gradient(120% 90% at 50% 40%, #23252c 0%, #141518 70%); --focus: #8fb0ff; --sel: #8fb0ff; color-scheme: dark; }
+  --chip: #222328; --chip-on: #ecebe8; --chip-on-text: #111214; --stage: radial-gradient(120% 90% at 50% 40%, #23252c 0%, #141518 70%); --focus: #8fb0ff; --sel: #8fb0ff; --edge: #767470; color-scheme: dark; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--bg); color: var(--text); font: 14px/1.4 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -45,12 +50,14 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .app { display: grid; grid-template-columns: 232px minmax(0, 1fr) 300px; grid-template-rows: 56px minmax(0, 1fr); height: 100vh; }
 .top { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
-.top h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
-.top .sub { color: var(--text2); }
+.top h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: -0.01em; white-space: nowrap; }
+.top .sub { color: var(--text2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top .seg, .top .btn { flex: none; white-space: nowrap; } /* the controls never wrap; the subtitle gives way first */
 .top .grow { flex: 1; }
 .seg { display: inline-flex; background: var(--chip); border-radius: 999px; padding: 3px; gap: 2px; }
 .seg button { border: 0; background: transparent; border-radius: 999px; padding: 5px 12px; color: var(--text2); font-weight: 500; transition: background-color 150ms ease, color 150ms ease; }
-.seg button[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--text); box-shadow: inset 0 0 0 1px var(--edge), 0 1px 2px rgba(0,0,0,.08); } /* the edge, not just the fill, marks the pick (3:1) */
+.seg button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 7px 14px; font-weight: 500; transition: background-color 150ms ease, transform 100ms ease; }
 .btn:hover { background: var(--chip); }
 .btn:active { transform: scale(0.97); }
@@ -124,7 +131,8 @@ textarea.text { min-height: 84px; resize: vertical; }
 .copybox { position: fixed; inset: auto 16px 16px auto; width: min(460px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; box-shadow: 0 16px 40px rgba(0,0,0,.18); z-index: 9; }
 .copybox textarea { min-height: 220px; font: 12px/1.5 ui-monospace, Menlo, monospace; }
 @media (max-width: 900px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: 56px auto 60vh auto; height: auto; }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: 56px auto 60vh auto; height: auto; }
+  .top { overflow-x: auto; } /* the controls scroll inside the bar instead of widening the page */
   .side.left { border-right: 0; border-bottom: 1px solid var(--line); max-height: 40vh; }
   .side.right { border-left: 0; border-top: 1px solid var(--line); }
   .top .sub { display: none; }
@@ -140,6 +148,8 @@ textarea.text { min-height: 84px; resize: vertical; }
     <div class="seg" role="group" aria-label="How it's drawn"><button type="button" data-mode="svg">Drawing</button><button type="button" data-mode="gl">3D</button><button type="button" data-mode="both">Both</button></div>
     <div class="seg" role="group" aria-label="Time of day"><button type="button" data-time="day">Day</button><button type="button" data-time="night">Night</button></div>
     <div class="seg" role="group" aria-label="Door state"><button type="button" data-closed="0">Open</button><button type="button" data-closed="1">Closed</button></div>
+    <span id="why-mode" hidden></span><span id="why-door" hidden></span>
+    <div class="seg" role="group" aria-label="Page theme"><button type="button" data-theme-pick="system">System</button><button type="button" data-theme-pick="light">Light</button><button type="button" data-theme-pick="dark">Dark</button></div>
     <button class="btn" type="button" id="reset-asset">Reset asset</button>
     <button class="btn primary" type="button" id="copy">Copy changes</button>
   </header>
@@ -190,6 +200,11 @@ const ASSETS = [
   { id: "inside", name: "Arjun's door, from the hall", group: "Inside", kind: "inside", spec: HOUSES[7][2], st: { night: true, visitor: HOUSES[0][2], theta: 0 } },
   ...[["lamp", "Street lamp"], ["tree", "Tree"], ["bench", "Bench"], ["pillarbox", "Pillar box"], ["bollards", "Bollards"], ["bike", "Bicycle"], ["garden", "Garden gap"],
     ["pilaster", "Pilaster"], ["scaffold", "Plot being built"], ["signpost", "Street sign"]].map(([id, name]) => ({ id, name, group: "Street", kind: "furniture", st: { night: false } })),
+  // the 3D street pieces that dress the gaps between houses (round 6.3)
+  ...[["tree-round-l", "Big round tree"], ["tree-round-m", "Street tree"], ["tree-round-s", "Small tree"], ["tree-column-l", "Tall columnar tree"],
+    ["tree-column-m", "Columnar tree"], ["tree-conifer", "Conifer"], ["shrub", "Shrubs"], ["planter", "Planter"], ["hedge-low", "Low hedge"], ["hedge-tall", "Tall hedge"],
+    ["fence-picket", "Picket fence"], ["railing", "Railing"], ["gate", "Gate"], ["lamp", "Lamp (3D)"], ["bench", "Bench (3D)"], ["bike", "Bicycle (3D)"],
+    ["bollard", "Bollard"], ["pillarbox", "Pillar box (3D)"]].map(([id, name]) => ({ id: "piece-" + id, piece: id, name, group: "Street in 3D", kind: "piece", st: { night: false } })),
 ];
 const byId = Object.fromEntries(ASSETS.map((a) => [a.id, a]));
 
@@ -251,10 +266,11 @@ const VIEWS = {
   house: [["Street", 90, 7], ["Door view", 62, 22], ["Three-quarter", 45, 30], ["Right", 0, 12], ["Left", 180, 12], ["Back", 270, 22], ["Top", 90, 88]],
   inside: [["From the hall", 242, 16], ["Low", 250, 4], ["High", 230, 42], ["Street side", 62, 22]],
   furniture: [["Street", 90, 7], ["Three-quarter", 45, 30], ["Back", 270, 22], ["Top", 90, 88]],
+  piece: [["Street", 90, 7], ["Three-quarter", 45, 30], ["Back", 270, 22], ["Top", 90, 88]],
 };
 // turn all the way round; look from level with the ground up to straight down
 const wrap360 = (a) => ((a % 360) + 360) % 360;
-const FOCUS = { house: [28, -16, 74], inside: [28, -30, 58], furniture: [22, 22, 48] };
+const FOCUS = { house: [28, -16, 74], inside: [28, -30, 58], furniture: [22, 22, 48], piece: [0, 0, 48] };
 
 // ---- saved tweaks and notes (only in this browser; Copy changes takes them back) ----
 const KEY = "kk-bench-v1";
@@ -275,7 +291,7 @@ function open(id) {
   aspec = asset.spec ? clone(saved.specs[asset.id] ?? asset.spec) : null;
   ast = { ...clone(asset.st), ...(saved.st[asset.id] ?? {}) };
   sel = null; hover = null; isolate = false; $("isolate").setAttribute("aria-pressed", "false");
-  cancelAnimationFrame(apartAnim); apart = 0; $("explode").value = 0; const parted = asset.kind !== "furniture"; $("explode").parentElement.hidden = !parted; $("isolate").hidden = !parted; // street pieces aren't split into parts yet
+  cancelAnimationFrame(apartAnim); apart = 0; $("explode").value = 0; $("explode").parentElement.hidden = !parted(); $("isolate").hidden = !parted(); // street pieces aren't split into parts yet
   const v = VIEWS[asset.kind][0]; az = v[1]; el = v[2]; zoom = 1;
   try { localStorage.setItem(KEY + "-open", id); } catch {}
   drawAssets(); drawViews(); syncTop(); draw(); drawParts(); drawInspector();
@@ -284,8 +300,9 @@ function open(id) {
 // ---- drawing: the SVG kit, the Blender model in WebGL, or both side by side at the same camera ----
 let svg = null, raf = 0, mode = "gl";
 try { mode = localStorage.getItem(KEY + "-mode") || mode; } catch {}
-const has3d = () => asset.kind === "house"; // only the house is built in Blender so far
-const shownMode = () => (has3d() ? mode : "svg");
+const parted = () => asset.kind === "house" || asset.kind === "inside"; // street pieces aren't split into parts
+const has3d = () => asset.kind === "house" || asset.kind === "piece"; // the house and the 3D street pieces are built in Blender
+const shownMode = () => (asset.kind === "piece" ? "gl" : has3d() ? mode : "svg"); // street pieces have no drawing
 const request = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
 const vSvg = $("v-svg"), vGl = $("v-gl"), pic = vSvg.querySelector(".pic");
 function camFor(w, h) {
@@ -293,9 +310,20 @@ function camFor(w, h) {
   // taking it apart needs more room: pull back and look a little higher up
   return { az: Math.round(az * 2) / 2, el: Math.round(el * 2) / 2, scale: (Math.min(w, h) / 330) * zoom * (1 - 0.36 * apart), size: [w, h], focus };
 }
+// a choice this asset can't show stays focusable and says why: on hover (title), to screen readers (aria-describedby) and,
+// when pressed, in the toast (role="status")
+function unavailable(b, whyId, reason) {
+  b.setAttribute("aria-disabled", String(!!reason)); b.title = reason;
+  if (reason) { $(whyId).textContent = reason; b.setAttribute("aria-describedby", whyId); } else b.removeAttribute("aria-describedby");
+}
+const isUnavailable = (b) => b.getAttribute("aria-disabled") === "true" && (toast(b.title), true);
+function modeWhy(m) {
+  if (asset.kind === "piece") return m === "gl" ? "" : "Street pieces have no drawing yet, only the 3D model";
+  return has3d() || m === "svg" ? "" : "No 3D model for this yet: only the houses and street pieces have one";
+}
 function draw() {
   const m = shownMode(); stage.dataset.mode = m;
-  document.querySelectorAll("[data-mode]").forEach((b) => b.tagName === "BUTTON" && (b.setAttribute("aria-pressed", String(b.dataset.mode === mode)), (b.disabled = !has3d())));
+  document.querySelectorAll("button[data-mode]").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.mode === m)); unavailable(b, "why-mode", modeWhy(b.dataset.mode)); });
   if (m !== "gl") drawSvg(); else svg = null;
   if (m !== "svg") GL.draw(); else GL.hide();
   $("readout").textContent = \`\${Math.round(wrap360(az)) % 360}° round · \${Math.round(el)}° up · \${zoom.toFixed(1)}×\` + (apart > 0 ? \` · apart \${Math.round(apart * 100)}%\` : "") + (has3d() ? "" : " · 3D: houses only so far");
@@ -335,7 +363,7 @@ function svgItems() {
 // labels with leader lines when the house is apart
 function drawLabels(items) {
   labels.textContent = ""; leaders.innerHTML = "";
-  if (apart < 0.55 || isolate || asset.kind === "furniture" || !items.length) return;
+  if (apart < 0.55 || isolate || !parted() || !items.length) return;
   const sr = stage.getBoundingClientRect(), cx = sr.width / 2;
   items.forEach((i) => (i.side = i.x < cx ? "l" : "r"));
   const placed = [];
@@ -366,10 +394,11 @@ function drawLabels(items) {
 
 // ---- the Blender house in WebGL (three.js), through the shared KK3D module (docs/design/three/kk3d.js) ----
 const GL = (() => {
-  let view = null, house = null, ready = null, failed = false, note = null;
+  let view = null, house = null, piece = null, ready = null, failed = false, note = null;
   async function init() {
     const THREE = await import("three"), { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
     await KK3D.init(THREE, GLTFLoader, "${HOUSE_GLB}", SW);
+    await KK3D.initStreet(GLTFLoader, "${STREET_GLB}");
     const canvas = document.createElement("canvas"); vGl.append(canvas);
     view = KK3D.makeView(canvas); house = view.add(KK3D.makeHouse());
   }
@@ -379,6 +408,14 @@ const GL = (() => {
     if (!view) return;
     vGl.style.visibility = "";
     const r = vGl.getBoundingClientRect(), w = Math.max(200, Math.round(r.width)), h = Math.max(200, Math.round(r.height)), cam = camFor(w, h);
+    // a street piece instead of the house
+    if (asset.kind === "piece") {
+      if (piece?.kind !== asset.piece) { if (piece) view.remove(piece); piece = view.add(KK3D.makePiece(asset.piece).update({ night: ast.night })); }
+      piece.update({ night: ast.night }); house.root.visible = false; piece.root.visible = true;
+      const b = piece.bounds(), c = b.getCenter(b.min.clone()), s = b.getSize(b.min.clone());
+      view.place({ az: cam.az, el: cam.el, k: (Math.min(w, h) * 0.55 * zoom) / Math.max(40, s.length()), w, h, focus: [c.x, c.z, c.y] }); view.render(); return;
+    }
+    if (piece) piece.root.visible = false; house.root.visible = true;
     house.update(aspec, ast).set({ explode: apart, sel, hover, isolate, accent: getComputedStyle(document.documentElement).getPropertyValue("--sel").trim() || "#2f5fc4" });
     let focus = cam.focus, k = cam.scale * Math.sqrt(1.6);
     if (isolate && sel) {
@@ -392,12 +429,12 @@ const GL = (() => {
   function hide() { vGl.style.visibility = "hidden"; }
   // where each part is on screen, for labels
   function items() {
-    if (!view) return [];
+    if (!view || !parted()) return [];
     const sr = stage.getBoundingClientRect(), vr = vGl.getBoundingClientRect();
     return house.centres(view).filter((c) => PART[c.part]).map((c) => ({ name: c.part, x: vr.left - sr.left + c.x, y: vr.top - sr.top + c.y }));
   }
   function pick(clientX, clientY) { if (!view) return null; const r = vGl.getBoundingClientRect(); return view.pick(clientX - r.left, clientY - r.top)?.part ?? null; }
-  const visibleParts = () => house?.parts() ?? null;
+  const visibleParts = () => (asset.kind === "piece" ? new Set() : house?.parts() ?? null);
   return { draw, hide, items, pick, visibleParts };
 })();
 
@@ -411,7 +448,7 @@ function drawAssets() {
   }).join("")}</div>\`).join("");
 }
 function partsHere() {
-  if (asset.kind === "furniture") return [];
+  if (!parted()) return [];
   if (asset.kind === "inside") return DK.INSIDE_PARTS.filter((p) => PART[p]);
   const flat = (aspec.roofStyle ?? "tiles") === "parapet";
   return DK.OUTSIDE_PARTS.filter((p) => PART[p] && (flat ? p !== "roof" : !["side wall", "left wall", "back wall", "roof deck", "back parapet", "left parapet", "right parapet", "skylight", "roof planters", "parapet", "cornice"].includes(p)));
@@ -428,13 +465,13 @@ function drawViews() {
 const syncViews = () => $("views").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.az === Math.round(wrap360(az)) % 360 && +b.dataset.el === Math.round(el))));
 function syncTop() {
   document.querySelectorAll("[data-time]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.time === "night") === !!ast.night)));
-  document.querySelectorAll("[data-closed]").forEach((b) => { b.setAttribute("aria-pressed", String((b.dataset.closed === "1") === !!ast.closed)); b.disabled = asset.kind !== "house"; });
+  document.querySelectorAll("[data-closed]").forEach((b) => { b.setAttribute("aria-pressed", String((b.dataset.closed === "1") === !!ast.closed)); unavailable(b, "why-door", asset.kind === "house" ? "" : "Open and closed are for the houses only"); });
 }
 
 // ---- inspector ----
 function drawInspector() {
   const el2 = $("insp");
-  if (asset.kind === "furniture") {
+  if (asset.kind === "furniture" || asset.kind === "piece") {
     el2.innerHTML = \`<h3>\${asset.name}</h3><p class="about">A street piece. Its parts and colours aren't adjustable yet; leave a note and I'll change it.</p>\${noteField("whole")}\`;
     return wireInspector();
   }
@@ -510,23 +547,29 @@ const partAt = (e) => e.target.closest?.("[data-part]")?.dataset.part ?? (vGl.co
 const setHover = (p) => { if (p === hover) return; hover = p; svg?.querySelectorAll("[data-part]").forEach((g) => g.classList.toggle("hover", g.dataset.part === hover)); if (shownMode() !== "svg") request(); };
 stage.addEventListener("pointerdown", (e) => { stage.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, az, el, moved: 0, part: partAt(e) }; });
 stage.addEventListener("pointermove", (e) => {
-  if (!drag) { if (asset.kind !== "furniture") setHover(partAt(e)); return; }
+  if (!drag) { if (parted()) setHover(partAt(e)); return; }
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.moved = Math.max(drag.moved, Math.hypot(dx, dy));
   if (drag.moved < 4) return;
   stage.classList.add("dragging");
   az = wrap360(drag.az - dx * 0.35); el = Math.max(0, Math.min(89, drag.el + dy * 0.3)); syncViews(); request();
 });
-const up = () => { if (!drag) return; const d = drag; drag = null; stage.classList.remove("dragging"); if (d.moved < 4 && asset.kind !== "furniture") select(d.part ?? null); };
+const up = () => { if (!drag) return; const d = drag; drag = null; stage.classList.remove("dragging"); if (d.moved < 4 && parted()) select(d.part ?? null); };
 stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
 stage.addEventListener("wheel", (e) => { e.preventDefault(); zoom = Math.max(0.5, Math.min(3.5, zoom * Math.exp(-e.deltaY * 0.0015))); request(); }, { passive: false });
 stage.addEventListener("dblclick", () => { const v = VIEWS[asset.kind][0]; az = v[1]; el = v[2]; zoom = 1; syncViews(); draw(); });
+let tabbed = false; // did the last move to a control come from Tab (true) or a click (false)?
+document.addEventListener("pointerdown", () => { tabbed = false; }, true);
+document.addEventListener("keydown", (e) => { if (e.key === "Tab") tabbed = true; }, true);
 const keys = (e) => {
   if (e.target.closest("input, textarea")) return;
+  // Tabbed onto a control (not clicked): leave the arrows their usual job, like scrolling the top bar or a list.
+  // The model turns from the stage, or after a click, as before. (Not :focus-visible: Chrome turns that on at any keypress.)
+  if (e.key.startsWith("Arrow") && tabbed && e.target !== stage && e.target.closest("button, a, select")) return;
   const step = e.shiftKey ? 15 : 5;
   if (e.key === "ArrowLeft") az = wrap360(az + step); else if (e.key === "ArrowRight") az = wrap360(az - step);
   else if (e.key === "ArrowUp") el = Math.min(89, el + step); else if (e.key === "ArrowDown") el = Math.max(0, el - step);
   else if (e.key === "+" || e.key === "=") zoom = Math.min(3.5, zoom * 1.15); else if (e.key === "-") zoom = Math.max(0.5, zoom / 1.15);
-  else if (e.key === "e" || e.key === "E") { if (asset.kind !== "furniture") setApart(apart > 0.5 ? 0 : 1); return; }
+  else if (e.key === "e" || e.key === "E") { if (parted()) setApart(apart > 0.5 ? 0 : 1); return; }
   else if (e.key === "i" || e.key === "I") { $("isolate").click(); return; }
   else if (e.key === "Escape") { select(null); return; }
   else return;
@@ -536,7 +579,7 @@ document.addEventListener("keydown", keys);
 labels.addEventListener("click", (e) => { const b = e.target.closest("[data-part]"); if (b) select(b.dataset.part); });
 $("parts").addEventListener("click", (e) => { const b = e.target.closest("[data-part]"); if (b) select(b.dataset.part); });
 $("parts").addEventListener("pointerover", (e) => setHover(e.target.closest("[data-part]")?.dataset.part ?? null));
-document.querySelectorAll("button[data-mode]").forEach((b) => b.addEventListener("click", () => { mode = b.dataset.mode; try { localStorage.setItem(KEY + "-mode", mode); } catch {} draw(); drawParts(); }));
+document.querySelectorAll("button[data-mode]").forEach((b) => b.addEventListener("click", () => { if (isUnavailable(b)) return; mode = b.dataset.mode; try { localStorage.setItem(KEY + "-mode", mode); } catch {} draw(); drawParts(); }));
 $("assets").addEventListener("click", (e) => { const b = e.target.closest("[data-asset]"); if (b) open(b.dataset.asset); });
 $("views").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; az = +b.dataset.az; el = +b.dataset.el; syncViews(); draw(); });
 $("explode").addEventListener("input", (e) => { cancelAnimationFrame(apartAnim); apart = e.target.value / 100; request(); });
@@ -545,9 +588,21 @@ $("isolate").addEventListener("click", () => {
   isolate = !isolate; $("isolate").setAttribute("aria-pressed", String(isolate)); draw();
 });
 document.querySelectorAll("[data-time]").forEach((b) => b.addEventListener("click", () => { ast.night = b.dataset.time === "night"; saved.st[asset.id] = { ...(saved.st[asset.id] ?? {}), night: ast.night }; save(); syncTop(); draw(); }));
-document.querySelectorAll("[data-closed]").forEach((b) => b.addEventListener("click", () => { ast.closed = b.dataset.closed === "1"; ast.backAt = ast.closed ? "Back 7 am" : undefined; saved.st[asset.id] = { ...(saved.st[asset.id] ?? {}), closed: ast.closed, backAt: ast.backAt }; save(); syncTop(); draw(); }));
+document.querySelectorAll("[data-closed]").forEach((b) => b.addEventListener("click", () => { if (isUnavailable(b)) return; ast.closed = b.dataset.closed === "1"; ast.backAt = ast.closed ? "Back 7 am" : undefined; saved.st[asset.id] = { ...(saved.st[asset.id] ?? {}), closed: ast.closed, backAt: ast.backAt }; save(); syncTop(); draw(); }));
 $("reset-asset").addEventListener("click", () => { delete saved.specs[asset.id]; delete saved.st[asset.id]; save(); open(asset.id); toast("Back to how it's drawn on the street"); });
 new ResizeObserver(() => request()).observe(stage);
+// page theme (the chrome only; Day / Night is the scene). System = no data-theme, so the CSS follows the OS.
+// Redraw on every change: the 3D highlight reads --sel when it draws.
+const themeBtns = document.querySelectorAll("button[data-theme-pick]");
+const syncTheme = () => { const t = document.documentElement.dataset.theme || "system"; themeBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themePick === t))); };
+themeBtns.forEach((b) => b.addEventListener("click", () => {
+  const t = b.dataset.themePick;
+  if (t === "system") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  try { if (t === "system") localStorage.removeItem(KEY + "-theme"); else localStorage.setItem(KEY + "-theme", t); } catch {}
+  syncTheme(); draw();
+}));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (!document.documentElement.dataset.theme) draw(); });
+syncTheme();
 
 // ---- copy changes ----
 function diff(a, b, path = "", out = []) {

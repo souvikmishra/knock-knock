@@ -21,3 +21,6 @@ docs/design/film/out/
 # film sounds: Pixabay mp3s, local only (rebuild with node docs/design/film/sounds/fetch.mjs)
 docs/design/film/sounds/*.mp3
 docs/design/film/sounds/*.part
+
+# Blender script imports
+__pycache__/

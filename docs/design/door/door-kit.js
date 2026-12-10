@@ -693,6 +693,9 @@ const DK = (() => {
   // street furniture for a walkable street, in the street camera's frame (same scale as a house). Each piece is centred
   // on x = W/2, so the page places it by its centre. Separators (pilaster, garden) sit in the house layer; the rest
   // stands at the kerb in the foreground layer.
+  // street pieces: the depth each is built at, and its size against the houses
+  const FURN_Y = { lamp: 34, tree: 36, bench: 28, pillarbox: 34, bollards: 36, bike: 33 };
+  const FURN_SIZE = { lamp: 0.75, bench: 0.68, bike: 0.72, pillarbox: 0.72, bollards: 0.72, tree: 1.3 };
   function furniture(kind, st = {}, over) {
     const c = camera("street", over);
     const cls = `iso-svg kk-scene kk-street kk-furniture ${st.night ? "kk-night" : "kk-day"}`;
@@ -771,7 +774,15 @@ const DK = (() => {
     }
     // on the street the tuned order stands; turned on the bench, far to near
     const order = over?.scale ? [...items].sort((a, b) => depthOf(a[0], c.P) - depthOf(b[0], c.P)) : items;
-    const body = wrap(order.map((i) => i[1]).join(""));
+    let body = wrap(order.map((i) => i[1]).join(""));
+    // Sized to the houses and stood where the street puts it. The houses have a generous hero door, so a bench or a bike
+    // sized to the door looks huge beside the house: street pieces are sized to the house instead (smaller bench, bike,
+    // lamp, post box and bollards; taller trees). st.y stands it at that depth (toward the kerb), on the ground. In an
+    // orthographic view both are exact: scaling the drawing about the foot point is scaling the object about it in 3D.
+    if (kind in FURN_Y) {
+      const s = st.size ?? FURN_SIZE[kind] ?? 1, foot = c.at([x, FURN_Y[kind], 0]), to = c.at([x, st.y ?? FURN_Y[kind], 0]);
+      if (s !== 1 || st.y != null) body = `<g transform="translate(${to[0].toFixed(2)} ${to[1].toFixed(2)}) scale(${s}) translate(${(-foot[0]).toFixed(2)} ${(-foot[1]).toFixed(2)})">${body}</g>`;
+    }
     return `<svg class="${cls}" viewBox="0 0 ${c.size[0]} ${c.size[1]}"${over?.labelled ? ` role="img" aria-label="${kind}"` : ` aria-hidden="true"`}>${body}</svg>`;
   }
   // where the door is in a street tile (viewBox units), for door-only tap targets
