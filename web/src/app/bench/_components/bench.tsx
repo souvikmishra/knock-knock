@@ -355,6 +355,7 @@ export function Bench() {
       },
       setApart: (v, o) => {
         if (o?.animate) return setApart(v);
+        if (onRef.current?.asset.kind === "furniture") return; // as setApart: street pieces don't come apart
         apartTurn.current.forEach((a) => a.stop());
         apartTurn.current = [];
         apart.stop();
