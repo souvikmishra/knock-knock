@@ -20,6 +20,9 @@
   const BACKDROP = "#FAFAFA";
   const HAIRLINE = "#EAEAEA";
   const DOT = "#E0E0E0";
+  const CARD_BG = "#0A0A0A"; // the end card: near-black, light title, grey line
+  const CARD_TITLE = "#EDEDED";
+  const CARD_LINE = "#A1A1A1";
   const RADIUS = 8;
   const CURSOR = 22; // px tall at zoom 1
   // A standard pointer, drawn in a 14 x 22 box with its hotspot at (1.5, 1.5): the tip, down the left edge, the notch,
@@ -123,6 +126,10 @@
 
   function endCard_({ title, line }) {
     const [W, H] = L.FRAME;
+    // the end card is dark (light text on near-black), so the cut to it doesn't flash white at the viewer
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = CARD_BG;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(S, 0, 0, S, 0, 0);
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
@@ -146,12 +153,12 @@
 
     ctx.font = '500 96px "Geist", system-ui, sans-serif';
     ctx.letterSpacing = `${-0.06 * 96}px`;
-    ctx.fillStyle = "#171717";
+    ctx.fillStyle = CARD_TITLE;
     ctx.fillText(title, inkX(t), titleBase);
     if (l) {
       ctx.font = '400 32px "Geist", system-ui, sans-serif';
       ctx.letterSpacing = "0px";
-      ctx.fillStyle = "#4D4D4D";
+      ctx.fillStyle = CARD_LINE;
       ctx.fillText(line, inkX(l), lineBase);
     }
   }

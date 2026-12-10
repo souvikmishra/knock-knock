@@ -47,16 +47,17 @@ describe("compose (stub capture)", () => {
     // the backdrop at (5, 5) of frame 0 is #FAFAFA (250) within 2
     for (const v of rgb(out, 0, "1:1:5:5")) expect(Math.abs(v - 0xfa)).toBeLessThanOrEqual(2);
 
-    // the end card needs no capture: it draws text on the flat backdrop
+    // the end card needs no capture: it draws light text on a dark card (#0A0A0A), so the end is no flash of white
     const card = join(dir, "card.mp4");
     expect(await compose({ inDir: dir, out: card, size: [960, 540], from: ENDCARD.from, to: ENDCARD.from + 1, endLine: "Test line" })).toMatchObject({ frames: 2 });
     expect(probe(card)).toMatchObject({ nb_read_frames: "2" });
+    for (const v of rgb(card, 0, "1:1:5:5")) expect(Math.abs(v - 0x0a)).toBeLessThanOrEqual(3);
     const px = rgb(card, 0);
     let inked = 0;
-    for (let i = 0; i < px.length; i += 3) if (Math.abs(px[i] - 0xfa) > 40) inked++;
-    expect(inked).toBeGreaterThan(2000); // dark text, not a blank #FAFAFA frame
+    for (let i = 0; i < px.length; i += 3) if (px[i] - 0x0a > 40) inked++;
+    expect(inked).toBeGreaterThan(2000); // light text, not a blank dark frame
     // and the line sits below the title: ink in the lower half of the centre band too
-    const row = (y) => { let n = 0; for (let x = 0; x < 960; x++) if (Math.abs(px[(y * 960 + x) * 3] - 0xfa) > 40) n++; return n; };
+    const row = (y) => { let n = 0; for (let x = 0; x < 960; x++) if (px[(y * 960 + x) * 3] - 0x0a > 40) n++; return n; };
     const ink = (y0, y1) => { let n = 0; for (let y = y0; y < y1; y++) n += row(y); return n; };
     expect(ink(200, 270)).toBeGreaterThan(200); // the title, above the middle
     expect(ink(280, 340)).toBeGreaterThan(50); // the line, below it
