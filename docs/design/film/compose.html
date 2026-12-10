@@ -38,9 +38,16 @@
   let format = "image/png";
   let quality;
 
+  // Whether a Geist face for `spec` actually loaded. Not document.fonts.check(): when the Google Fonts stylesheet
+  // can't be fetched there is no @font-face for Geist at all, and check() returns true when no face matches. load()
+  // resolves to the faces it matched and loaded, so an empty list means the canvas would draw in a fallback font.
   const loadFont = async (spec) => {
-    try { await document.fonts.load(spec); } catch { /* offline: falls back below */ }
-    return document.fonts.check(spec);
+    try {
+      const faces = await document.fonts.load(spec);
+      return faces.some((f) => f.family.replace(/["']/g, "") === "Geist" && f.status === "loaded");
+    } catch {
+      return false; // a face that failed to download
+    }
   };
 
   /** Size the canvas and load Geist. Returns { geist } (false if Google Fonts couldn't be reached). */

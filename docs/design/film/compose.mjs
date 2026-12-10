@@ -94,9 +94,10 @@ function encoder(out, crf, audio) {
  * `size` is the output size; the frame is the same at any size, only smaller. `endLine` overrides ENDCARD.line.
  * `strictFonts` throws if Geist didn't load (the master render); otherwise the end card falls back with a warning.
  * `audio` is the whole film's mix (sound.mjs, film time 0 at its start): the range's part of it goes in as AAC.
+ * `onPage(page)` runs on the compositor page before it loads (tests use it to block the font host).
  */
 export async function compose({
-  inDir = DEFAULT_IN, out, size = FRAME, crf = 16, from, to, endLine, web = false, strictFonts = false, audio, log = console,
+  inDir = DEFAULT_IN, out, size = FRAME, crf = 16, from, to, endLine, web = false, strictFonts = false, audio, onPage, log = console,
 } = {}) {
   out ??= join(inDir, "teaser.mp4");
   const track = readJson(join(inDir, "track.json"), []);
@@ -128,6 +129,7 @@ export async function compose({
     const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    await onPage?.(page);
     await page.goto(HTML, { waitUntil: "load" });
     const { geist } = await page.evaluate((o) => window.setup(o), { size, format: "image/png", layout: { FRAME, WINDOW, CONTENT } });
     if (!geist && strictFonts) throw new Error("compose: Geist didn't load from Google Fonts (strictFonts); is the network up?");

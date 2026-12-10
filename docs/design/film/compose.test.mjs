@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -61,5 +61,19 @@ describe("compose (stub capture)", () => {
     const ink = (y0, y1) => { let n = 0; for (let y = y0; y < y1; y++) n += row(y); return n; };
     expect(ink(200, 270)).toBeGreaterThan(200); // the title, above the middle
     expect(ink(280, 340)).toBeGreaterThan(50); // the line, below it
+  });
+
+  it("fails a strictFonts render when Geist can't be fetched, and warns on a preview", { timeout: 60_000 }, async () => {
+    // Google Fonts unreachable: no @font-face for Geist exists, so a font check that trusts document.fonts.check() passes
+    const offline = (page) => page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    const range = { inDir: dir, size: [480, 270], from: ENDCARD.from, to: ENDCARD.from };
+    const out = join(dir, "nofont.mp4");
+    await expect(compose({ ...range, out, strictFonts: true, onPage: offline })).rejects.toThrow(/Geist didn't load/);
+    expect(existsSync(out)).toBe(false); // no partial master left behind
+
+    const warnings = [];
+    const r = await compose({ ...range, out, onPage: offline, log: { warn: (m) => warnings.push(m) } });
+    expect(r).toMatchObject({ geist: false, frames: 1 });
+    expect(warnings.join("\n")).toMatch(/Geist didn't load/);
   });
 });
