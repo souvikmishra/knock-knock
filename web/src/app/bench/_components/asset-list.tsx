@@ -63,6 +63,7 @@ export function AssetList({ assets, saved, SW, current, onOpen, parts, shownPart
               {parts.map((p) => {
                 const off = !!shownParts && !shownParts.has(p), noted = !!notes?.[p];
                 const describedBy = [noted && noteId, off && offId].filter(Boolean).join(" ") || undefined;
+                // keyboard focus outlines the part on the model, the way hovering it does
                 return (
                   <li key={p}>
                     <button
@@ -73,6 +74,8 @@ export function AssetList({ assets, saved, SW, current, onOpen, parts, shownPart
                       aria-current={p === sel}
                       onClick={() => onSelect(p)}
                       onPointerEnter={() => onHover(p)}
+                      onFocus={(e) => e.currentTarget.matches(":focus-visible") && onHover(p)}
+                      onBlur={() => onHover(null)}
                     >
                       <span className="truncate">{label(p)}</span>
                       {noted && <span aria-hidden="true" className="size-1.5 flex-none rounded-full bg-foreground/60" />}

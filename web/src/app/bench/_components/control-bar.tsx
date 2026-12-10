@@ -55,7 +55,7 @@ export function ControlBar({ views, view, onView, apart, parted, onApart, isolat
                 <span id={id} className="text-[13px] font-medium text-muted-foreground">
                   Apart
                 </span>
-                <Slider data-apart aria-labelledby={id} value={[pct]} min={0} max={100} onValueChange={(v) => onApart((Array.isArray(v) ? v[0] : (v as number)) / 100)} className="data-horizontal:w-24" />
+                <Slider data-apart aria-labelledby={id} value={[pct]} min={0} max={100} format={PERCENT} onValueChange={(v) => onApart((Array.isArray(v) ? v[0] : (v as number)) / 100)} className="data-horizontal:w-24" />
               </TooltipTrigger>
               <TooltipContent>
                 Take it apart <Kbd>E</Kbd>
@@ -85,4 +85,6 @@ export function ControlBar({ views, view, onView, apart, parted, onApart, isolat
   );
 }
 
+// screen readers hear "40%" rather than a bare "40"
+const PERCENT: Intl.NumberFormatOptions = { style: "unit", unit: "percent" };
 const Divider = () => <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />;
