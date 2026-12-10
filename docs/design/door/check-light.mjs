@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const opt = (name, d) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : d; };
-const PAGE = "file://" + join(HERE, "..", `step-2-looks-${opt("--page", "v18")}.html`);
+const PAGE = "file://" + join(HERE, "..", `step-2-looks-${opt("--page", "v19")}.html`);
 const keys = args.length ? args : ["ishaan", "nisha"];
 const GPU = process.platform === "darwin" ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 // points on the model, in the house's own (kit) coordinates: x right, y toward the street, z up
@@ -26,7 +26,9 @@ await page.waitForFunction(() => document.documentElement.dataset.three, null, {
 // what the canvas holds at each point (render, then read in the same task) and where that point is on the page
 const sample = (where) => page.evaluate(([where, POINTS]) => {
   const s = document.getElementById("s-hero"), h = __kk.hero, key = h.order()[h.idx()];
-  const v = where === "street" ? h.three() : s._s3d.v, house = where === "street" ? h.homes.get(key) : s._s3d.house;
+  // on a street phone the door view is the street's own picture (round 6.5); elsewhere it's the door page's
+  const onStreet = where === "street" || !!s.querySelector(".street-view.at-door");
+  const v = onStreet ? h.three() : s._s3d.v, house = onStreet ? h.homes.get(key) : s._s3d.house;
   const canvas = v.renderer.domElement, gl = v.renderer.getContext(), x0 = house.root.position.x;
   v.render();
   const out = {}, cr = canvas.getBoundingClientRect();

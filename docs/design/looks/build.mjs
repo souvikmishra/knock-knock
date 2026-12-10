@@ -20,7 +20,9 @@
 // v17: docs/design/step-2-looks-v17.html (round 6.3: one light fixed in the world; layered street scenery in 3D that never
 //      hides a house; template-v17.html + the live kit, 3D module and models)
 // v18: docs/design/step-2-looks-v18.html (round 6.4: answering a knock in 3D: someone's at your door, seen from your hall,
-//      and the door opening for the knocker; template-v18.html + the live kit, 3D module and models)
+//      and the door opening for the knocker; template-v18.html + kk3d-v18.js, house-v18.glb, street-v18.glb)
+// v19: docs/design/step-2-looks-v19.html (round 6.5: the door view keeps the street around the house, 3D ground, the street
+//      sign and building plot in 3D, 3D thumbnails, tile and slate roofs; template-v19.html + the live module and models)
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -115,14 +117,15 @@ writeFileSync(join(HERE, "..", "step-2-looks-v9.html"), v9);
 writeFileSync(join(HERE, "..", "step-2-looks-v10.html"), v10);
 writeFileSync(join(HERE, "..", "step-2-looks-v11.html"), v11);
 // rounds 6 and 6.1 keep the kit as it was (door-kit-v15.js); later rounds use the live kit
-const fill3d = (kit = "door-kit.js", css = "door.css", k3 = "kk3d.js", glb = "house.glb") => ({ __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door(css), __KIT__: kitScript(), __DOORKIT__: door(kit),
+const fill3d = (kit = "door-kit.js", css = "door.css", k3 = "kk3d.js", glb = "house.glb", sglb = "street.glb") => ({ __ISO_CSS__: k.ISO_CSS, __DOOR_CSS__: door(css), __KIT__: kitScript(), __DOORKIT__: door(kit),
   __KK3D__: readFileSync(join(HERE, "..", "three", k3), "utf8"), __HOUSE_GLB__: readFileSync(join(HERE, "..", "models", glb)).toString("base64"),
-  __STREET_GLB__: readFileSync(join(HERE, "..", "models", "street.glb")).toString("base64") });
+  __STREET_GLB__: readFileSync(join(HERE, "..", "models", sglb)).toString("base64") });
 // rounds 6 to 6.3 keep the house model and 3D module they were built with (house-v17.glb, kk3d-v16/v17.js)
 const v15 = render("template-v15.html", fill3d("door-kit-v15.js", "door-v15.css", "kk3d-v16.js", "house-v17.glb"), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
 const v16 = render("template-v16.html", fill3d("door-kit.js", "door.css", "kk3d-v16.js", "house-v17.glb"), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
-const v17 = render("template-v17.html", fill3d("door-kit.js", "door.css", "kk3d-v17.js", "house-v17.glb"), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
-const v18 = render("template-v18.html", fill3d(), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
+const v17 = render("template-v17.html", fill3d("door-kit.js", "door.css", "kk3d-v17.js", "house-v17.glb", "street-v18.glb"), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
+const v18 = render("template-v18.html", fill3d("door-kit.js", "door.css", "kk3d-v18.js", "house-v18.glb", "street-v18.glb"), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
+const v19 = render("template-v19.html", fill3d(), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
 const v14 = render(
   "template-v14.html",
   fill3d("door-kit-v15.js", "door-v15.css", "kk3d-v16.js", "house-v17.glb"),
@@ -134,7 +137,8 @@ writeFileSync(join(HERE, "..", "step-2-looks-v14.html"), v14);
 writeFileSync(join(HERE, "..", "step-2-looks-v15.html"), v15);
 writeFileSync(join(HERE, "..", "step-2-looks-v16.html"), v16);
 writeFileSync(join(HERE, "..", "step-2-looks-v17.html"), v17);
-const outs = [join(HERE, "..", "step-2-looks-v18.html")];
+writeFileSync(join(HERE, "..", "step-2-looks-v18.html"), v18);
+const outs = [join(HERE, "..", "step-2-looks-v19.html")];
 process.argv.forEach((arg, i) => arg === "--out" && outs.push(process.argv[i + 1]));
-for (const out of outs) writeFileSync(out, v18);
-console.log("wrote v2–v17 and", outs.join(", "), `(v18 ${Math.round(v18.length / 1024)} KB)`);
+for (const out of outs) writeFileSync(out, v19);
+console.log("wrote v2–v18 and", outs.join(", "), `(v19 ${Math.round(v19.length / 1024)} KB)`);
