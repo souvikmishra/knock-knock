@@ -219,6 +219,7 @@ export function mixGraph({ cues: list, music, duration, dir = SOUNDS }) {
 function loudnormPass({ args, graph }, tail, out) {
   const p = spawnSync(FFMPEG, ["-hide_banner", "-nostats", "-y", ...args, "-filter_complex", `${graph};\n[pre]${tail}[out]`, "-map", "[out]",
     ...(out ? ["-ar", String(RATE), "-ac", "2", "-c:a", "pcm_s24le", out] : ["-f", "null", "-"])], { encoding: "utf8", maxBuffer: 256 << 20 });
+  if (p.error) throw new Error(`mix: couldn't run ${FFMPEG} (${p.error.code ?? p.error.message}); is ffmpeg installed and on PATH?`);
   if (p.status !== 0) throw new Error(`mix: ffmpeg exited ${p.status}: ${p.stderr.slice(-2000)}`);
   const json = p.stderr.slice(p.stderr.lastIndexOf("{"), p.stderr.lastIndexOf("}") + 1);
   return JSON.parse(json);
@@ -228,11 +229,16 @@ function loudnormPass({ args, graph }, tail, out) {
  * Mix `cues` and the `music` bed into `out` (a 48 kHz stereo 24-bit wav of exactly `duration` s) at TARGET loudness.
  * Returns { out, gain, I, TP, linear }: the gain the first pass found, loudnorm's final input/output report.
  */
-export async function mix({ cues: list, music, out, duration = TOTAL / FPS, dir = SOUNDS }) {
-  for (const f of [...list.map((c) => c.file), ...(music ? [music.file] : [])]) {
+/** Throws, naming the first missing file and how to get it, unless every file the cues and the bed play exists. */
+export function checkSounds({ cues: list, music, dir = SOUNDS }) {
+  for (const f of new Set([...list.map((c) => c.file), ...(music ? [music.file] : [])])) {
     const p = isAbsolute(f) ? f : join(dir, f);
     if (!existsSync(p)) throw new Error(`mix: ${p} is missing; run \`node docs/design/film/sounds/fetch.mjs\``);
   }
+}
+
+export async function mix({ cues: list, music, out, duration = TOTAL / FPS, dir = SOUNDS }) {
+  checkSounds({ cues: list, music, dir });
   mkdirSync(dirname(out), { recursive: true });
   const g = mixGraph({ cues: list, music, duration, dir });
   const ln = `loudnorm=I=${TARGET.I}:TP=${TARGET.TP}:LRA=20`;

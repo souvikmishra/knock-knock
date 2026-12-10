@@ -173,6 +173,15 @@ describe("mix (synthetic cues)", () => {
   const set = [cue(tone, 0.2), cue(tone, 0.9, { gain: -6 }), cue(thump, 1.4, { trimOut: 0.4, duck: true })];
   const music = { key: "music", file: pad, t: 0, trimIn: 0, gain: -18, fadeIn: 0.3, fadeOut: 0.3, end: 1.8 };
 
+  it("says ffmpeg couldn't be run when it isn't there, not a TypeError", () => {
+    // FFMPEG is read when sound.mjs loads, so a child process imports it with $FFMPEG pointing nowhere
+    const script = `import { mix } from ${JSON.stringify(new URL("./sound.mjs", import.meta.url).href)};
+      mix(${JSON.stringify({ cues: [cue(tone, 0.2)], music: null, out: join(dir, "none.wav"), duration: 1 })})
+        .catch((e) => console.log(e.constructor.name + ": " + e.message));`;
+    const p = spawnSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8", env: { ...process.env, FFMPEG: "/nonexistent/ffmpeg" } });
+    expect(p.stdout).toMatch(/^Error: mix: couldn't run \/nonexistent\/ffmpeg \(ENOENT\); is ffmpeg installed/);
+  });
+
   it("builds one graph: per-cue trim and delay, amix without normalising, the bed ducked under the duck cues", () => {
     const { args, graph } = mixGraph({ cues: set, music, duration: 2 });
     expect(graph).toMatch(/adelay=delays=9600S:all=1/); // 0.2 s, to the sample

@@ -4,7 +4,7 @@
 // Writes <out>/teaser.mp4 and teaser-web.mp4 (CRF 22) at 1920x1080, or <out>/teaser-960x540.mp4 for a preview, plus
 // <out>/contact.png and, with sound, <out>/teaser.wav and <out>/waveform.png. <out> defaults to docs/design/film/out
 // (gitignored). Starts `next dev` on :3200 if nothing answers there (capture.mjs). Needs ffmpeg with libx264 and
-// ffprobe on PATH.
+// ffprobe on PATH: preflight() checks them, and the sound files when sound is on, before the capture starts.
 //
 // A full run (--from 0) clears <out>/frames and the old track first, so no frame from an earlier run can leak in. Before
 // the real capture it captures frames 0-10 into a temp dir to warm the dev server: on a cold server the first compile
@@ -15,6 +15,7 @@
 // Sound is on by default (--no-sound turns it off): sound.mjs mixes the whole film (29 s) from the timeline's cues and the
 // Pixabay files in sounds/ (run `node docs/design/film/sounds/fetch.mjs` once to download them) into <out>/teaser.wav,
 // and compose muxes the range's slice of it into every video it writes.
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -22,10 +23,34 @@ import { fileURLToPath } from "node:url";
 import { DEFAULT_OUT, DEFAULT_URL, capture, ensureServer } from "./capture.mjs";
 import { compose, parseSize } from "./compose.mjs";
 import { measure, summary } from "./measure.mjs";
-import { bed, cues, mix } from "./sound.mjs";
+import { SOUNDS, bed, checkSounds, cues, mix } from "./sound.mjs";
 import { ENDCARD, FPS, FRAME, TOTAL } from "./timeline.mjs";
 
 const secs = (t0) => `${((Date.now() - t0) / 1000).toFixed(1)} s`;
+const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
+const FFPROBE = process.env.FFPROBE ?? "ffprobe";
+
+/**
+ * Check what the render needs before the (minutes-long) capture: ffmpeg with libx264, ffprobe, and with `sound` every
+ * file the cue sheet and the bed play. Throws a message that says what to install or run.
+ */
+export function preflight({ sound = true, ffmpeg = FFMPEG, ffprobe = FFPROBE, dir = SOUNDS } = {}) {
+  for (const [name, bin] of [["ffmpeg", ffmpeg], ["ffprobe", ffprobe]]) {
+    const p = spawnSync(bin, ["-hide_banner", "-version"], { encoding: "utf8" });
+    if (p.error || p.status !== 0) {
+      throw new Error(`film: ${name} not found (tried ${bin}): install it (brew install ffmpeg) or set $${name.toUpperCase()}`);
+    }
+  }
+  const enc = spawnSync(ffmpeg, ["-hide_banner", "-encoders"], { encoding: "utf8", maxBuffer: 16 << 20 });
+  if (!/\blibx264\b/.test(enc.stdout ?? "")) throw new Error(`film: ${ffmpeg} has no libx264 encoder; install an ffmpeg built with it`);
+  if (sound) {
+    try {
+      checkSounds({ cues: cues(), music: bed(TOTAL / FPS), dir });
+    } catch (e) {
+      throw new Error(`film: ${e.message.replace(/^mix: /, "")} (or render without sound: --no-sound)`);
+    }
+  }
+}
 
 export async function film({
   size = FRAME, from = 0, to = TOTAL - 1, endLine, outDir = DEFAULT_OUT, url = DEFAULT_URL, sound = true, shoot = true,
@@ -33,6 +58,7 @@ export async function film({
   if (!(from >= 0 && to >= from && to < TOTAL)) throw new Error(`film: bad range ${from}-${to} (0-${TOTAL - 1})`);
   const full = size[0] === FRAME[0] && size[1] === FRAME[1];
   const out = join(outDir, full ? "teaser.mp4" : `teaser-${size.join("x")}.mp4`);
+  preflight({ sound });
   if (shoot && from === 0) for (const f of ["frames", "track.json", "cam.json"]) rmSync(join(outDir, f), { recursive: true, force: true });
 
   const last = Math.min(to, ENDCARD.from - 1); // the last frame that needs capturing
