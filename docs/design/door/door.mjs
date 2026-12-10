@@ -6,7 +6,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-const KIT = process.env.ANATOMY_KIT ?? join(homedir(), ".claude/skills/anatomy");
+export const KIT = process.env.ANATOMY_KIT ?? join(homedir(), ".claude/skills/anatomy");
 const k = await import(join(KIT, "kit/iso-kit.mjs"));
 const G = await import(join(KIT, "kit/lathe.mjs"));
 export const { kitScript } = await import(join(KIT, "scripts/inline-kit.mjs"));
