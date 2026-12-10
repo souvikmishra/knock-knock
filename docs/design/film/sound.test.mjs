@@ -263,15 +263,24 @@ describe("mix (synthetic cues)", () => {
 
 describe("compose and measure with audio", () => {
   it("muxes the film's audio for the composed range as AAC 192k 48 kHz stereo, and measure reports it", { timeout: 120_000 }, async () => {
-    // a film-length stand-in for the mix: compose must cut out [705, 734] (1 s) to match the end-card frames
+    // a film-length stand-in for the mix: compose must cut out [705, 734] (1 s) to match the end-card frames. A quiet
+    // sine, with a loud 50 ms marker starting on frame 705 (23.5 s), so the slice's offset is checked, not just its length
     const wav = join(dir, "film.wav");
-    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `sine=frequency=440:sample_rate=48000:d=${DURATION}`, "-af", "volume=-20dB", "-ac", "2", wav]);
+    const mark = sec(ENDCARD.from);
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i",
+      `aevalsrc='0.1*sin(2*PI*440*t)+if(between(t,${mark},${mark + 0.05}),0.8*sin(2*PI*1000*t),0)':s=48000:d=${DURATION}`, "-ac", "2", wav]);
     const out = join(dir, "card.mp4");
     await compose({ inDir: dir, out, size: [480, 270], from: ENDCARD.from, to: ENDCARD.from + 29, audio: wav, log: { warn() {} } });
     const a = probeAudio(out);
     expect(a).toMatchObject({ codec_name: "aac", sample_rate: "48000", channels: 2 });
     expect(Number(a.duration)).toBeCloseTo(1, 2);
     expect(Number(a.bit_rate)).toBeGreaterThan(100_000);
+    // the marker is the slice's first loud sample, at its very start (a wrong -ss would miss it or move it)
+    const raw = execFileSync("ffmpeg", ["-v", "error", "-i", out, "-map", "0:a:0", "-ac", "1", "-f", "f32le", "-"], { maxBuffer: 64 << 20 });
+    const x = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4);
+    const first = x.findIndex((v) => Math.abs(v) > 0.4);
+    expect(first).toBeGreaterThanOrEqual(0);
+    expect(first / 48000).toBeLessThan(0.01);
 
     const m = measure(out, { from: ENDCARD.from, log: {} });
     expect(m.audio).toMatchObject({ codec: "aac", rate: 48000, channels: 2 });
