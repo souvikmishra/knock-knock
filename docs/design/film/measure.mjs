@@ -9,13 +9,14 @@
 // boundaries carry the motion on, so a jump at a beat start is flagged like any other.
 //
 // Audio, if the video has any: the stream (codec, rate, channels, duration), its loudness (ebur128 integrated LUFS and
-// true peak), and waveform.png next to the video: showwavespic at 1920x240 (linear peaks, so the transients stand out
-// of the bed) with a full-height tick at each beat boundary (grey) and at the end-card cut (red), and short ticks along
-// the top at `marks` (film frames, e.g. the cue frames film.mjs passes), so the sync can be checked by eye.
+// true peak, checked against sound.mjs's TARGET: -18 LUFS +-1, true peak <= -1 dBTP), and waveform.png next to the
+// video: showwavespic at 1920x240 (linear peaks, so the transients stand out of the bed) with a full-height tick at each
+// beat boundary (grey) and at the end-card cut (red), and short ticks along the top at `marks` (film frames, e.g. the
+// cue frames film.mjs passes), so the sync can be checked by eye.
 import { execFileSync, spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { cues } from "./sound.mjs";
+import { TARGET, cues } from "./sound.mjs";
 import { BEATS, ENDCARD, FPS } from "./timeline.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -120,6 +121,11 @@ export function measure(file, { from = 0, contact = join(dirname(file), "contact
   return r;
 }
 
+/** Whether audioOf()'s loudness meets sound.mjs's TARGET: integrated within 1 LU, true peak at or under the ceiling. */
+export function loudnessOk(a) {
+  return Math.abs(a.lufs - TARGET.I) <= 1 && a.tp <= TARGET.TP;
+}
+
 /** A readable summary of measure()'s result. */
 export function summary(r) {
   const lines = [
@@ -131,6 +137,7 @@ export function summary(r) {
     `  contact sheet (frames ${r.contact.frames.join(", ")}): ${r.contact.file}`,
     r.audio
       ? `  audio: ${r.audio.codec} ${r.audio.rate} Hz, ${r.audio.channels} ch, ${r.audio.duration.toFixed(3)} s, ${r.audio.lufs} LUFS integrated, ${r.audio.tp} dBTP`
+        + ` (${loudnessOk(r.audio) ? "on" : "OFF"} target: ${TARGET.I} +-1 LUFS, <= ${TARGET.TP} dBTP)`
       : "  audio: none",
     ...(r.waveform ? [`  waveform: ${r.waveform}`] : []),
   ];

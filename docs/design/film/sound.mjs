@@ -14,11 +14,12 @@
 // The mix is one filter graph: each cue trimmed (on its input), faded, gained and delayed to `t`; all of them summed
 // by amix with normalize=0, so a cue's level never depends on how many others there are; the music bed faded in from
 // 0 and out into the end card, and ducked by sidechaincompress under the cues marked `duck` (the snap and the knock).
-// Then loudnorm in two passes to -16 LUFS integrated and -1 dBTP. A first measuring run sets a gain (a lookahead limiter
+// Then loudnorm in two passes to -18 LUFS integrated and -1 dBTP. A first measuring run sets a gain (a lookahead limiter
 // at -2 dBFS catches the few click and knock peaks it pushes over, by under 1 dB at the current gains); loudnorm then
-// measures that and applies its linear mode, a plain gain, so the balance and the transients are kept. The -16 LUFS is
-// mostly the bed's loudness (the effects are short), so the bed ends up near -16 short-term whatever its gain: the
-// manifest gains really set the effects against the bed.
+// measures that and applies its linear mode, a plain gain, so the balance and the transients are kept. The integrated
+// loudness is mostly the bed's (the effects are short), so the manifest gains really set the effects against the bed.
+// -18 rather than -16 is the founder's call after the first listen: the bed sits about 4 dB lower against the effects,
+// so they lead, while the effects stay near the level they had at -16. Still a safe level for social video.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
@@ -40,7 +41,7 @@ const EDGE_IN = 0.002;
 const EDGE_OUT = 0.02;
 export const RATE = 48000;
 /** Loudness targets: integrated LUFS and true peak (dBTP). */
-export const TARGET = { I: -16, TP: -1 };
+export const TARGET = { I: -18, TP: -1 };
 /** The limiter between the gain and loudnorm, in dBFS sample peak: true peak lands under -1 dBTP after it. */
 const LIMIT = -2;
 /**
@@ -50,7 +51,7 @@ const LIMIT = -2;
 export const DUCK = { threshold: 0.01, ratio: 1.33, attack: 40, release: 400 };
 /**
  * The bed is carved a little where the clicks, clinks and snaps live (a 3 dB dip around 3 kHz), so they read over it
- * without being pushed up: the -16 LUFS target is mostly the bed's loudness, so every dB the effects gain on it is
+ * without being pushed up: the loudness target is mostly the bed's loudness, so every dB the effects gain on it is
  * a dB they don't have to be louder.
  */
 export const BED_EQ = "equalizer=f=3000:t=o:w=1.5:g=-3";

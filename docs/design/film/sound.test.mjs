@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { compose } from "./compose.mjs";
-import { measure } from "./measure.mjs";
-import { FADE_IN, FADE_OUT, KNOCK_AFTER, bed, cues, loadManifest, mix, mixGraph } from "./sound.mjs";
+import { loudnessOk, measure } from "./measure.mjs";
+import { FADE_IN, FADE_OUT, KNOCK_AFTER, TARGET, bed, cues, loadManifest, mix, mixGraph } from "./sound.mjs";
 import { BEATS, CLICK_PRESS, DRAG_HOLD, ENDCARD, FPS, TOTAL } from "./timeline.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "film-sound-"));
@@ -130,7 +130,7 @@ describe("mix (synthetic cues)", () => {
     expect(mixGraph({ cues: set, music: null, duration: 2 }).graph).not.toMatch(/asplit|sidechaincompress|\[key\]/);
   });
 
-  it("writes a 48 kHz stereo wav of exactly the duration at -16 LUFS and under -1 dBTP", { timeout: 60_000 }, async () => {
+  it("writes a 48 kHz stereo wav of exactly the duration at -18 LUFS and under -1 dBTP", { timeout: 60_000 }, async () => {
     const out = join(dir, "mix.wav");
     const r = await mix({ cues: set, music, out, duration: 2 });
     expect(r).toMatchObject({ out, linear: true }); // loudnorm applied a plain gain, not its dynamic mode
@@ -138,7 +138,8 @@ describe("mix (synthetic cues)", () => {
     expect(a).toMatchObject({ sample_rate: "48000", channels: 2 });
     expect(Number(a.duration)).toBeCloseTo(2, 3);
     const { I, TP } = loudness(out);
-    expect(Math.abs(I + 16)).toBeLessThanOrEqual(1);
+    expect(TARGET).toEqual({ I: -18, TP: -1 });
+    expect(Math.abs(I - TARGET.I)).toBeLessThanOrEqual(1);
     expect(TP).toBeLessThanOrEqual(-1);
 
     // in sync: the first tone starts at 0.2 s (the limiter and loudnorm add no delay); the bed is quieter before it
@@ -167,6 +168,11 @@ describe("compose and measure with audio", () => {
     expect(m.audio.duration).toBeCloseTo(1, 2);
     expect(m.audio.lufs).toBeLessThan(-15);
     expect(m.audio.tp).toBeLessThan(0);
+    // the quiet stand-in sine is far under the target, so it reads off target; a mix on target passes
+    expect(loudnessOk(m.audio)).toBe(false);
+    expect(loudnessOk({ lufs: -18.4, tp: -1.2 })).toBe(true);
+    expect(loudnessOk({ lufs: -16, tp: -2 })).toBe(false);
+    expect(loudnessOk({ lufs: -18, tp: -0.5 })).toBe(false);
     expect(existsSync(m.waveform)).toBe(true);
   });
 });
