@@ -16,6 +16,10 @@ const KK3D = (() => {
   const K = (v) => [v[0], v[2], v[1]];
   const W = 44, T_ = 14, HX = 44, HY = -14;
   // colours that don't come from the spec (the same as docs/design/blender/house.py)
+  // looking at your own door from your hall, the back and the roof are cut away (like a doll's house)
+  // inside the house it's lit by the hall lamp: these parts don't take the night's blue
+  const INDOOR = new Set(["lining", "hall", "hall back", "curtains"]);
+  const CUTAWAY = new Set(["back wall", "left wall", "back parapet", "left parapet", "roof deck", "chimney", "skylight", "roof planters", "hall back"]);
   const FIXED = { hall: "#d8cfc0", deck: "#6f6a64", cornice: "#f1ece1", chimney: "#a35f46", chimneypot: "#b07357", skylight: "#e9e4d8", planter: "#b06a46",
     leaf: "#5aa552", windowbox: "#7a5a43", postbox: "#8d2f27", slot: "#1d1a17", cat: "#3a3330", pot: "#9c6a4e", plant: "#4e9a47", paper: "#f6f1e6", tag: "#f4efe4" };
   const NIGHT = "#0d1226", INK_DAY = "#1d1a17", INK_NIGHT = "#efe5d3", GLASS_DAY = "#e8eef0", GLASS_CLOSED = "#2a2e3a";
@@ -84,12 +88,13 @@ const KK3D = (() => {
       if (u.lines) { p.lines = new T.LineSegments(lineGeo.get(o.name), lineMat()); o.add(p.lines); }
       pieces.push(p);
     });
-    const ring = [];
+    const ring = [], flaps = [];
     for (const p of pieces) {
       p.base = p.o.position.clone();
       if (p.part !== "door") continue;
       hinge.attach(p.o); p.base = p.o.position.clone(); // keeps its place, now turning with the door
       if (p.o.userData.anim === "knocker") ring.push(p);
+      if (p.o.userData.anim === "flap") flaps.push(p);
     }
     for (const p of ring) {
       const g = new T.Group(); g.position.set(...K(p.o.userData.pivot)).sub(hinge.position); hinge.add(g); g.attach(p.o); p.base = p.o.position.clone(); p.knock = g;
@@ -101,19 +106,31 @@ const KK3D = (() => {
       if (cond.includes(">=")) { const [k, n] = cond.split(">="); return (+get(k) || 0) >= +n; }
       const [k, vals] = cond.split("=");
       let cur = k === "@catnight" ? spec.prop === "cat" && !!st.night : get(k);
+      if (cur && typeof cur === "object") cur = true; // a state that's an object (the visitor) counts as on
       if (k === "details.pots") cur = (cur ?? 0) >= 2 ? 2 : cur ?? 0; // the kit draws pots from two
       return vals.split("|").includes(String(cur ?? false));
     });
     function colourOf(role) {
       const n = !!st.night, sw = (set, key) => SW[set][key] ?? key;
       if (role === "glow") return [hex(n ? sw("glow", spec.glow) : GLASS_DAY), n];
+      if (role === "visitorsign") { const v = st.visitor?.sign ?? { style: "board", color: "walnut" }; return [hex(v.style === "painted" ? "#efe7d6" : sw("sign", v.color)), false]; }
       if (role === "glass") return [hex(n ? (st.closed ? GLASS_CLOSED : sw("glow", spec.glow)) : GLASS_DAY), n && !st.closed];
       const c = { wall: sw("wall", spec.wall.color), door: sw("door", spec.leaf.color), frame: sw("frame", spec.frame.color), stone: sw("stone", spec.porch.color),
         plinth: SW.stone.grey, sign: sw("sign", spec.sign.color), finish: sw("finish", spec.finish), mat: sw("mat", spec.mat), rug: sw("rug", spec.rug) }[role] ?? FIXED[role] ?? "#cccccc";
       return [hex(c), false];
     }
     const signWidth = () => Math.max(24, (spec.name || "Home").slice(0, 10).length * 4.3 + 12);
+    const visitorWidth = () => Math.min(40, Math.max(24, (st.visitor?.name || "").slice(0, 10).length * 4.3 + 12));
     function paint(p) {
+      if (p.text.kind === "visitor") {
+        // the visitor's calling card: their name on their board colour, readable from inside your door
+        const v = st.visitor ?? {}, board = v.sign?.style === "painted" ? "#efe7d6" : SW.sign[v.sign?.color] ?? "#5a3d2b", bc = hex(board);
+        const colour = 0.299 * bc.r + 0.587 * bc.g + 0.114 * bc.b > 0.59 ? "#1d1a17" : "#f4efe4", words = (v.name || "").slice(0, 10), key = "visitor" + words + colour;
+        if (key === p.text.last) return; p.text.last = key;
+        const cv = p.text.canvas, x = cv.getContext("2d"); x.clearRect(0, 0, cv.width, cv.height);
+        x.fillStyle = colour; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "600 76px Inter, system-ui, sans-serif";
+        x.fillText(words, cv.width / 2, cv.height / 2 + 4); p.text.tex.needsUpdate = true; return;
+      }
       const style = spec.sign.style, words = p.text.kind === "tag" ? st.backAt ?? "Back soon" : (spec.name || "Home").slice(0, 10);
       const ink = SW.sign[spec.sign.color] ?? spec.sign.color;
       const c = hex(ink), lum = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
@@ -128,18 +145,19 @@ const KK3D = (() => {
     function apply() {
       if (!spec) return;
       const night = !!st.night, ink = hex(night ? INK_NIGHT : INK_DAY), dark = hex(NIGHT), accent = hex(look.accent);
-      const sw2 = signWidth(), dx = (sw2 - 24) / 2;
+      const sw2 = signWidth(), dx = (sw2 - 24) / 2, vw2 = visitorWidth(), vdx = (vw2 - 24) / 2;
       for (const p of pieces) {
-        const on = shows(p.variant) && (!look.isolate || !look.sel || p.part === look.sel);
+        const on = shows(p.variant) && (!look.isolate || !look.sel || p.part === look.sel) && !(look.cutaway && CUTAWAY.has(p.part));
         p.o.visible = on; if (!on) continue;
         const pos = p.base.clone();
         if (p.part !== "door") pos.addScaledVector(p.explode, look.explode);
         if (p.sign === "board") { p.o.scale.x = sw2 / 24; pos.x += 22 * (1 - sw2 / 24); } else if (p.sign === "left") pos.x -= dx; else if (p.sign === "right") pos.x += dx;
+        else if (p.sign === "vboard") { p.o.scale.x = vw2 / 24; pos.x += 22 * (1 - vw2 / 24); } else if (p.sign === "vleft") pos.x -= vdx; else if (p.sign === "vright") pos.x += vdx;
         p.o.position.copy(pos);
         const dim = (look.sel && !look.isolate && p.part !== look.sel ? 0.18 : 1) * look.fade;
         const hl = p.part === look.sel || (p.part === look.hover && look.hover !== look.sel);
         if (p.text) { paint(p); p.o.material.opacity = dim; continue; }
-        const [c, emit] = colourOf(p.role), col = night && !emit ? c.clone().lerp(dark, 0.48) : c; // the kit's night: toward the night sky
+        const [c, emit] = colourOf(p.role), col = night && !emit && !INDOOR.has(p.part) ? c.clone().lerp(dark, 0.48) : c; // the kit's night: toward the night sky
         if (p.mesh) {
           const u = p.mesh.material.uniforms; u.uColor.value.copy(col); u.uEmit.value = emit ? 1 : 0; u.uOpacity.value = dim;
           p.mesh.material.depthWrite = dim > 0.98;
@@ -165,7 +183,10 @@ const KK3D = (() => {
         return house;
       },
       // the door open by theta (radians, into the hall) and the knocker lifted by knock
-      door(theta = 0, knockAmt = 0) { hinge.rotation.y = -theta; for (const p of ring) p.knock.rotation.x = -knockAmt; },
+      door(theta = 0, knockAmt = 0) {
+        hinge.rotation.y = -theta; for (const p of ring) p.knock.rotation.x = -knockAmt;
+        for (const p of flaps) p.o.position.set(p.base.x, p.base.y, p.base.z - knockAmt * 1.1); // the inner flap lifts into the hall
+      },
       // the world's light: kit direction (-sin 65, cos 65), i.e. (x, z, y) in three.js. It doesn't follow the camera.
       light() { const a = (LIGHT_DEG * Math.PI) / 180, L = new T.Vector3(-Math.sin(a), 0, Math.cos(a)); for (const m of materials) m.uniforms.uL.value.copy(L); },
       get spec() { return spec; }, get state() { return st; },
