@@ -82,7 +82,7 @@ describe("cues", () => {
       }
     }
     expect(n).toBeGreaterThan(5);
-    for (const key of ["whoosh-long", "swoosh", "clatter", "clink", "snap"]) expect(all.some((c) => c.key === key), key).toBe(true);
+    for (const key of ["whoosh-long", "swoosh", "rush", "lift", "clink", "snap"]) expect(all.some((c) => c.key === key), key).toBe(true);
   });
   it("knocks three times on the end card, the first rap between frames 705 and 720, in order", () => {
     const knock = all.filter((c) => c.key === "knock");

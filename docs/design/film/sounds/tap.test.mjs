@@ -28,11 +28,11 @@ describe("setRaps", () => {
   it("rewrites only the knock's raps in the real manifest", () => {
     const out = setRaps(text, [0, 0.231, 0.47]);
     expect(knock(out).raps).toEqual([0, 0.231, 0.47]);
-    // everything else is as it was, byte for byte, apart from that one array
-    const strip = (t) => t.replace(/"raps": \[[^\]]*\]/, "RAPS");
+    // everything else is as it was, byte for byte, apart from that one array (other sounds may have raps too)
+    const strip = (t) => t.replace(/"raps": \[[^\]]*\]/g, "RAPS");
     expect(strip(out)).toBe(strip(text));
-    const withoutRaps = (t) => JSON.parse(t).sounds.map((s) => ({ ...s, raps: undefined }));
-    expect(withoutRaps(out)).toEqual(withoutRaps(text));
+    const others = (t) => JSON.parse(t).sounds.map((s) => (s.key === "knock" ? { ...s, raps: undefined } : s));
+    expect(others(out)).toEqual(others(text));
   });
 
   it("adds raps to an entry without them, on a line of its own, and refuses an unknown key", () => {

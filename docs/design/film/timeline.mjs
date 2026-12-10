@@ -51,7 +51,7 @@ export function glide(t) {
  *   { at, sfx }                         sound only: capture skips it
  * Any action may also carry `sfx: [{ sound, offset?, gain? }]`: a sound from sounds/manifest.json whose hit lands
  * `offset` frames after `at` (gain in dB, on top of the manifest's). sound.mjs adds the mouse and key sounds itself from
- * the click, drag and key actions, so `sfx` holds only what the picture does: a blend landing, parts separating, a snap.
+ * the click, drag and key actions, so `sfx` holds only what the picture does: a blend landing, parts lifting apart, a snap.
  * Setup and key actions may sit on negative frames: capture plays them as a pre-roll that is never shot, so the
  * film opens on a settled bench. Mouse actions start at frame 0 or later.
  *
@@ -126,7 +126,8 @@ export const BEATS = [
     // a drag across the stage turns it from straight on (90°, 7°) to three-quarter (40°, 28°): 0.35°/px and 0.3°/px
     id: "tilt", from: 180, to: 285,
     actions: [
-      { at: 192, drag: { from: STAGE, by: [143, 70], frames: 72 }, sfx: [{ sound: "air", offset: 36 }] }, // mid-turn
+      // no whoosh under the turn: the drag's press and release are enough (an air whoosh here didn't earn its place)
+      { at: 192, drag: { from: STAGE, by: [143, 70], frames: 72 } },
     ],
     cam: [
       { frame: 262, zoom: 1.3, focus: STAGE },
@@ -151,8 +152,8 @@ export const BEATS = [
     // a real drag on the Apart thumb, 0 -> 100: the parts separate, then the labels stagger in from 55%
     id: "apart", from: 435, to: 525,
     actions: [
-      // the parts start to move 6 frames into the drag and are fully apart by ~505
-      { at: 458, drag: { from: THUMB, by: [84, 0], frames: 50 }, sfx: [{ sound: "clatter", offset: 6 }] },
+      // the parts start to move 6 frames into the drag and are fully apart by ~505: three soft wooden lifts, rising
+      { at: 458, drag: { from: THUMB, by: [84, 0], frames: 50 }, sfx: [{ sound: "lift", offset: 6 }] },
     ],
     cam: [
       { frame: 455, ...WHOLE_STAGE },
