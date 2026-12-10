@@ -4,8 +4,12 @@
 // Writes <out>/teaser.mp4 and teaser-web.mp4 (CRF 22) at 1920x1080, or <out>/teaser-960x540.mp4 for a preview, plus
 // <out>/contact.png and, with sound, <out>/teaser.wav and <out>/waveform.png. A range (--from/--to short of the whole
 // film) gets its own names, teaser-<from>-<to>[-WxH].mp4 with -contact.png and -waveform.png, so it never overwrites the
-// master (see outputs()). <out> defaults to docs/design/film/out (gitignored). Starts `next dev` on :3200 if nothing answers there (capture.mjs). Needs ffmpeg with libx264 and
-// ffprobe on PATH: preflight() checks them, and the sound files when sound is on, before the capture starts.
+// master (see outputs()). <out> defaults to docs/design/film/out (gitignored). Starts `next dev` on :3200 if nothing
+// answers there (capture.mjs). Needs ffmpeg with libx264 and ffprobe on PATH: preflight() checks them, and the sound
+// files when sound is on, before the capture starts.
+//
+// A whole-film render fails (exit 1, the files kept) when measure flags a jump away from the planned cuts or the
+// loudness is off target (-18 +-1 LUFS, <= -1 dBTP); a range only reports them.
 //
 // A full run (--from 0) clears <out>/frames and the old track first, so no frame from an earlier run can leak in. Before
 // the real capture it captures frames 0-10 into a temp dir to warm the dev server: on a cold server the first compile
@@ -23,7 +27,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_OUT, DEFAULT_URL, capture, ensureServer } from "./capture.mjs";
 import { compose, parseSize } from "./compose.mjs";
-import { measure, summary } from "./measure.mjs";
+import { loudnessOk, measure, summary } from "./measure.mjs";
 import { SOUNDS, bed, checkSounds, cues, mix } from "./sound.mjs";
 import { ENDCARD, FPS, FRAME, TOTAL } from "./timeline.mjs";
 
@@ -68,6 +72,15 @@ export function preflight({ sound = true, ffmpeg = FFMPEG, ffprobe = FFPROBE, di
       throw new Error(`film: ${e.message.replace(/^mix: /, "")} (or render without sound: --no-sound)`);
     }
   }
+}
+
+/** What a whole-film render's measurements fail on: jumps away from the planned cuts, loudness off target. */
+export function failures(m, { sound = true } = {}) {
+  const out = [];
+  if (m.flagged.length) out.push(`${m.flagged.length} jump(s) away from the planned cuts (${m.flagged.map((c) => `${c.kind} at ${c.frame}`).join(", ")})`);
+  if (sound && !m.audio) out.push("no audio stream");
+  if (m.audio && !loudnessOk(m.audio)) out.push(`loudness ${m.audio.lufs} LUFS, ${m.audio.tp} dBTP is off target`);
+  return out;
 }
 
 export async function film({
@@ -117,6 +130,8 @@ export async function film({
   console.log(`film: measured in ${secs(t0)}\n${summary(m)}`);
   const expected = to - from + 1;
   if (m.frames !== expected) throw new Error(`film: expected ${expected} frames, the video has ${m.frames}`);
+  const failed = o.whole ? failures(m, { sound }) : [];
+  if (failed.length) throw new Error(`film: FAILED CHECKS: ${failed.join("; ")}. The files are kept for a look.`);
   return { ...c, measure: m };
 }
 

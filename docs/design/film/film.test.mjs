@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { outputs, preflight } from "./film.mjs";
+import { failures, outputs, preflight } from "./film.mjs";
 import { TOTAL } from "./timeline.mjs";
 
 const empty = mkdtempSync(join(tmpdir(), "film-nosounds-"));
@@ -34,5 +34,19 @@ describe("outputs", () => {
     });
     expect(at(outputs({ outDir: "/o", from: 0, to: 100, size: [960, 540] }))).toMatchObject({ video: "teaser-0-100-960x540.mp4" });
     expect(outputs({ outDir: "/o", from: 0, to: TOTAL - 1 }).master).toBe(true);
+  });
+});
+
+describe("failures", () => {
+  const good = { flagged: [], audio: { lufs: -17.9, tp: -1.9 } };
+  it("passes a whole film on target with nothing flagged", () => {
+    expect(failures(good)).toEqual([]);
+    expect(failures({ ...good, audio: null }, { sound: false })).toEqual([]);
+  });
+  it("fails on a jump away from the planned cuts, loudness off target or missing audio", () => {
+    expect(failures({ ...good, flagged: [{ frame: 300, kind: "luma", value: 5 }] })).toEqual([expect.stringMatching(/1 jump\(s\).*luma at 300/)]);
+    expect(failures({ ...good, audio: { lufs: -15.5, tp: -1.5 } })).toEqual([expect.stringMatching(/loudness -15\.5 LUFS.*off target/)]);
+    expect(failures({ ...good, audio: { lufs: -18, tp: -0.4 } })).toHaveLength(1);
+    expect(failures({ ...good, audio: null })).toEqual(["no audio stream"]);
   });
 });
