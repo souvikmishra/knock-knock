@@ -20,8 +20,9 @@ npm run bench:export  # writes web/public/bench/{kit.js,kit.css,house.glb} from 
 npm run film    # renders the 29 s bench teaser to docs/design/film/out/teaser.mp4 (+ teaser-web.mp4, contact.png): captures
                 #   /bench?film=1 frame by frame (starts next dev on :3200 if needed), mixes the sound, composes, encodes,
                 #   measures (+ waveform.png). Needs ffmpeg (libx264) and ffprobe. `-- --size 960x540` for a preview,
-                #   `--from/--to` for a range, `--endline "..."` for the end card's line, `--no-capture` to reuse out/frames,
-                #   `--no-sound` for a silent cut. Sound is Pixabay audio kept out of git: run
+                #   `--from/--to` for a range (written to its own teaser-<from>-<to>[-WxH].mp4, never over the master),
+                #   `--endline "..."` for the end card's line, `--no-capture` to reuse out/frames, `--no-sound` for a
+                #   silent cut. Sound is Pixabay audio kept out of git: run
                 #   `node docs/design/film/sounds/fetch.mjs` once to download it into docs/design/film/sounds/ (local only);
                 #   the credits, trims and gains live in docs/design/film/sounds/manifest.json.
                 #   `node docs/design/film/sounds/tap.mjs` sets the end-card knock's timing: tap space three times.

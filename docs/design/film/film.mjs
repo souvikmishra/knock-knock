@@ -2,8 +2,9 @@
 //   node docs/design/film/film.mjs [--size 1920x1080|960x540] [--from N] [--to N] [--endline "..."] [--out DIR] [--url URL]
 //                                  [--no-sound] [--no-capture]
 // Writes <out>/teaser.mp4 and teaser-web.mp4 (CRF 22) at 1920x1080, or <out>/teaser-960x540.mp4 for a preview, plus
-// <out>/contact.png and, with sound, <out>/teaser.wav and <out>/waveform.png. <out> defaults to docs/design/film/out
-// (gitignored). Starts `next dev` on :3200 if nothing answers there (capture.mjs). Needs ffmpeg with libx264 and
+// <out>/contact.png and, with sound, <out>/teaser.wav and <out>/waveform.png. A range (--from/--to short of the whole
+// film) gets its own names, teaser-<from>-<to>[-WxH].mp4 with -contact.png and -waveform.png, so it never overwrites the
+// master (see outputs()). <out> defaults to docs/design/film/out (gitignored). Starts `next dev` on :3200 if nothing answers there (capture.mjs). Needs ffmpeg with libx264 and
 // ffprobe on PATH: preflight() checks them, and the sound files when sound is on, before the capture starts.
 //
 // A full run (--from 0) clears <out>/frames and the old track first, so no frame from an earlier run can leak in. Before
@@ -31,6 +32,23 @@ const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
 const FFPROBE = process.env.FFPROBE ?? "ffprobe";
 
 /**
+ * The files a render of frames [from, to] at `size` writes. The whole film at 1920x1080 is the master (teaser.mp4, and
+ * the only one with a -web.mp4); the whole film smaller is teaser-WxH.mp4; a range is teaser-<from>-<to>[-WxH].mp4 with
+ * its own contact sheet and waveform, so a range never overwrites the master or its measurements.
+ */
+export function outputs({ size = FRAME, from = 0, to = TOTAL - 1, outDir = DEFAULT_OUT } = {}) {
+  const fullSize = size[0] === FRAME[0] && size[1] === FRAME[1];
+  const whole = from === 0 && to === TOTAL - 1;
+  const base = ["teaser", ...(whole ? [] : [`${from}-${to}`]), ...(fullSize ? [] : [size.join("x")])].join("-");
+  return {
+    fullSize, whole, master: fullSize && whole,
+    video: join(outDir, `${base}.mp4`),
+    contact: join(outDir, whole ? "contact.png" : `${base}-contact.png`),
+    wave: join(outDir, whole ? "waveform.png" : `${base}-waveform.png`),
+  };
+}
+
+/**
  * Check what the render needs before the (minutes-long) capture: ffmpeg with libx264, ffprobe, and with `sound` every
  * file the cue sheet and the bed play. Throws a message that says what to install or run.
  */
@@ -56,8 +74,7 @@ export async function film({
   size = FRAME, from = 0, to = TOTAL - 1, endLine, outDir = DEFAULT_OUT, url = DEFAULT_URL, sound = true, shoot = true,
 } = {}) {
   if (!(from >= 0 && to >= from && to < TOTAL)) throw new Error(`film: bad range ${from}-${to} (0-${TOTAL - 1})`);
-  const full = size[0] === FRAME[0] && size[1] === FRAME[1];
-  const out = join(outDir, full ? "teaser.mp4" : `teaser-${size.join("x")}.mp4`);
+  const o = outputs({ size, from, to, outDir });
   preflight({ sound });
   if (shoot && from === 0) for (const f of ["frames", "track.json", "cam.json"]) rmSync(join(outDir, f), { recursive: true, force: true });
 
@@ -91,12 +108,12 @@ export async function film({
     audio = s.out;
   }
   t0 = Date.now();
-  // the master must carry Geist on its end card; a preview may fall back to the system font
-  const c = await compose({ inDir: outDir, out, size, from, to, endLine, web: full, strictFonts: full, audio });
+  // a full-size render must carry Geist on its end card; a preview may fall back to the system font
+  const c = await compose({ inDir: outDir, out: o.video, size, from, to, endLine, web: o.master, strictFonts: o.fullSize, audio });
   console.log(`film: composed ${c.frames} frames in ${secs(t0)} -> ${c.out}${c.web ? ` and ${c.web}` : ""}`);
   t0 = Date.now();
   const marks = sheet.map((q) => Math.round(q.at * FPS));
-  const m = measure(c.out, { from, marks, log: {} });
+  const m = measure(c.out, { from, marks, contact: o.contact, wave: o.wave, log: {} });
   console.log(`film: measured in ${secs(t0)}\n${summary(m)}`);
   const expected = to - from + 1;
   if (m.frames !== expected) throw new Error(`film: expected ${expected} frames, the video has ${m.frames}`);
