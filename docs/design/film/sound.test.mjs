@@ -149,6 +149,25 @@ describe("mix (synthetic cues)", () => {
     const onset = x.findIndex((v, i) => i > 4800 && Math.abs(v) > peak / 2);
     expect(Math.abs(onset / 48000 - 0.2)).toBeLessThan(0.003);
   });
+
+  it("cuts a cue from the decoded mp3, so a transient just after trimIn survives (an input seek drops it)", { timeout: 60_000 }, () => {
+    // a 4 ms click at 1.0 s over low noise, as a 64k mp3: seeking to 0.99 s decodes the click's frame without its bit
+    // reservoir and the click comes out near silent
+    const mp3 = join(dir, "click.mp3");
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "aevalsrc='0.05*(random(0)-0.5)+if(between(t,1.0,1.004),0.9,0)':s=44100:d=2",
+      "-c:a", "libmp3lame", "-b:a", "64k", mp3]);
+    const c = { key: "x", file: mp3, t: 0.49, at: 0.5, hit: 0.01, trimIn: 0.99, trimOut: 1.09, gain: 0 };
+    const { args, graph } = mixGraph({ cues: [c], music: null, duration: 1 });
+    expect(args).not.toContain("-ss");
+    expect(graph).toMatch(/atrim=start=0\.99:duration=0\.1,asetpts=PTS-STARTPTS/);
+    const raw = execFileSync("ffmpeg", ["-v", "error", ...args, "-filter_complex", graph, "-map", "[pre]", "-ac", "1", "-f", "f32le", "-"], { maxBuffer: 64 << 20 });
+    const x = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4);
+    let peak = 0;
+    let at = 0;
+    x.forEach((v, i) => { if (Math.abs(v) > peak) { peak = Math.abs(v); at = i; } });
+    expect(20 * Math.log10(peak)).toBeGreaterThan(-6); // the click, whole
+    expect(Math.abs(at / 48000 - 0.5)).toBeLessThan(0.005); // and on its frame
+  });
 });
 
 describe("compose and measure with audio", () => {

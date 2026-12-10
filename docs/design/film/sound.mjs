@@ -11,7 +11,7 @@
 // A cue is { key, file, at, t, hit, trimIn, trimOut, gain, fadeIn?, fadeOut?, duck? }: `at` is when its hit is heard,
 // `t = at - hit` when it starts, both in seconds of film time.
 //
-// The mix is one filter graph: each cue trimmed (on its input), faded, gained and delayed to `t`; all of them summed
+// The mix is one filter graph: each cue cut from its decoded file, faded, gained and delayed to `t`; all of them summed
 // by amix with normalize=0, so a cue's level never depends on how many others there are; the music bed faded in from
 // 0 and out into the end card, and ducked by sidechaincompress under the cues marked `duck` (the snap and the knock).
 // Then loudnorm in two passes to -18 LUFS integrated and -1 dBTP. A first measuring run sets a gain (a lookahead limiter
@@ -108,6 +108,17 @@ const num = (x) => Number(x.toFixed(6));
 const fades = (len, fadeIn = 0, fadeOut = 0) =>
   `afade=t=in:st=0:d=${num(Math.max(fadeIn, EDGE_IN))},afade=t=out:st=${num(len - Math.max(fadeOut, EDGE_OUT))}:d=${num(Math.max(fadeOut, EDGE_OUT))}`;
 const FORMAT = `aresample=${RATE},aformat=sample_fmts=fltp:sample_rates=${RATE}:channel_layouts=stereo`;
+/**
+ * A cue's slice of its file, cut from the decoded audio. Never `-ss` on the input: an mp3 seek lands on a frame and
+ * the first frame or so after it decodes without its bit reservoir, so a transient a few ms after trimIn comes out
+ * damaged or silent (a click 10 ms in came out 46 dB down in a test). Decoding from 0 costs nothing at these lengths.
+ */
+const cut = (trimIn, len) => `atrim=start=${num(trimIn)}:duration=${num(len)},asetpts=PTS-STARTPTS`;
+/**
+ * Timestamps from the sample count. adelay pads with silence but leaves the delayed audio's timestamps where they were,
+ * so a later timestamp-based filter (the final atrim) would put a lone cue back at its undelayed time.
+ */
+const RESTAMP = "asetpts=N/SR/TB";
 
 /**
  * The premix as ffmpeg input args and one filter graph ending in [pre]: `duration` seconds of 48 kHz stereo.
@@ -122,10 +133,10 @@ export function mixGraph({ cues: list, music, duration, dir = SOUNDS }) {
   const ducking = !!music && list.some((c) => c.duck); // the duck cues key the bed's compressor; no bed, no key
   list.forEach((c, i) => {
     const len = c.trimOut - c.trimIn;
-    args.push("-ss", String(num(c.trimIn)), "-t", String(num(len)), "-i", path(c.file));
-    const delay = `adelay=delays=${Math.round(c.t * RATE)}S:all=1`;
+    args.push("-i", path(c.file));
+    const delay = `adelay=delays=${Math.round(c.t * RATE)}S:all=1,${RESTAMP}`;
     const key = ducking && c.duck;
-    chains.push(`[${i}:a]${FORMAT},volume=${num(c.gain)}dB,${fades(len, c.fadeIn, c.fadeOut)},${delay}${key ? `,asplit=2[c${i}][k${i}]` : `[c${i}]`}`);
+    chains.push(`[${i}:a]${cut(c.trimIn, len)},${FORMAT},volume=${num(c.gain)}dB,${fades(len, c.fadeIn, c.fadeOut)},${delay}${key ? `,asplit=2[c${i}][k${i}]` : `[c${i}]`}`);
     fx.push(`[c${i}]`);
     if (key) keys.push(`[k${i}]`);
   });
@@ -137,9 +148,9 @@ export function mixGraph({ cues: list, music, duration, dir = SOUNDS }) {
   if (music) {
     const m = list.length;
     const len = music.end - music.t;
-    args.push("-ss", String(num(music.trimIn)), "-t", String(num(len)), "-i", path(music.file));
-    const delay = music.t > 0 ? `,adelay=delays=${Math.round(music.t * RATE)}S:all=1` : "";
-    const raw = `[${m}:a]${FORMAT},${BED_EQ},volume=${num(music.gain)}dB,${fades(len, music.fadeIn, music.fadeOut)}${delay},apad=whole_dur=${D}`;
+    args.push("-i", path(music.file));
+    const delay = music.t > 0 ? `,adelay=delays=${Math.round(music.t * RATE)}S:all=1,${RESTAMP}` : "";
+    const raw = `[${m}:a]${cut(music.trimIn, len)},${FORMAT},${BED_EQ},volume=${num(music.gain)}dB,${fades(len, music.fadeIn, music.fadeOut)}${delay},apad=whole_dur=${D}`;
     if (keys.length) {
       const d = DUCK;
       chains.push(`${raw}[bedraw]`);
