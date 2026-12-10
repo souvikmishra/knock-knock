@@ -7,9 +7,12 @@
 //   - a click action is a press CLICK_PRESS frames before `at` and a release on `at` (capture.mjs clicks the same way);
 //     a drag presses on `at` and releases DRAG_HOLD frames after it arrives; a key action is a key tap on `at`
 //   - an action's `sfx` puts a sound's hit `offset` frames after `at` (timeline.mjs); a sound-only action has just sfx
-//   - the knock lands KNOCK_AFTER frames into the end card
-// A cue is { key, file, at, t, hit, trimIn, trimOut, gain, fadeIn?, fadeOut?, duck? }: `at` is when its hit is heard,
-// `t = at - hit` when it starts, both in seconds of film time.
+//   - the knock's first rap lands KNOCK_AFTER frames into the end card
+// A sound with `raps` plays as a run of hits (the knock's "knock, knock, knock"): one cue per rap, `raps[i]` seconds
+// after the first, cut from `cuts[i]` (or from the sound's own trim), with `rapGains[i]` dB on top. Distinct cuts of one
+// recording keep each rap a little different. `node docs/design/film/sounds/tap.mjs` records the knock's timing.
+// A cue is { key, file, at, t, hit, trimIn, trimOut, gain, fadeIn?, fadeOut?, duck?, rap? }: `at` is when its hit is
+// heard, `t = at - hit` when it starts, both in seconds of film time.
 //
 // The mix is one filter graph: each cue cut from its decoded file, faded, gained and delayed to `t`; all of them summed
 // by amix with normalize=0, so a cue's level never depends on how many others there are; the music bed faded in from
@@ -70,17 +73,35 @@ const lookup = (manifest) => {
   };
 };
 
+/**
+ * A sound's hits: one at 0 with its own trim, or with `raps` one per rap at its offset (s) from the first, cut from
+ * `cuts[i]` (cycled; default the sound's trim) with the cut's and `rapGains[i]` dB added.
+ */
+export function hits(s) {
+  if (!s.raps) return [{ offset: 0, trimIn: s.trimIn, trimOut: s.trimOut, gain: 0 }];
+  s.raps.forEach((r, i) => {
+    if (!(Number.isFinite(r) && (i === 0 ? r === 0 : r > s.raps[i - 1]))) throw new Error(`sound: "${s.key}" raps must start at 0 and rise: ${s.raps}`);
+  });
+  return s.raps.map((offset, i) => {
+    const c = s.cuts?.length ? s.cuts[i % s.cuts.length] : s;
+    return { offset, rap: i, trimIn: c.trimIn, trimOut: c.trimOut, gain: (s.cuts?.length ? c.gain ?? 0 : 0) + (s.rapGains?.[i] ?? 0) };
+  });
+}
+
 /** The cue sheet: every sound with its hit on its frame, sorted by start. */
 export function cues(beats = BEATS, endcard = ENDCARD, manifest = loadManifest()) {
   const sound = lookup(manifest);
   const out = [];
   const add = (key, frame, gain = 0) => {
     const s = sound(key);
-    const at = frame / FPS;
-    out.push({
-      key, file: s.file, at, t: at - s.hit, hit: s.hit, trimIn: s.trimIn, trimOut: s.trimOut, gain: s.gain + gain,
-      ...(s.fadeIn ? { fadeIn: s.fadeIn } : {}), ...(s.fadeOut ? { fadeOut: s.fadeOut } : {}), ...(s.duck ? { duck: true } : {}),
-    });
+    for (const h of hits(s)) {
+      const at = frame / FPS + h.offset;
+      out.push({
+        key, file: s.file, at, t: at - s.hit, hit: s.hit, trimIn: h.trimIn, trimOut: h.trimOut, gain: s.gain + gain + h.gain,
+        ...(s.fadeIn ? { fadeIn: s.fadeIn } : {}), ...(s.fadeOut ? { fadeOut: s.fadeOut } : {}), ...(s.duck ? { duck: true } : {}),
+        ...(h.rap !== undefined ? { rap: h.rap } : {}),
+      });
+    }
   };
   for (const a of beats.flatMap((b) => b.actions)) {
     if (a.click) {
@@ -205,7 +226,10 @@ async function main() {
   const i = args.indexOf("--out");
   const out = resolve(i >= 0 ? args[i + 1] : join(HERE, "out", "teaser.wav"));
   const list = cues();
-  for (const c of list) console.log(`${String(Math.round(c.at * FPS)).padStart(4)}  ${c.at.toFixed(3).padStart(7)} s  ${c.key.padEnd(12)} ${c.gain} dB`);
+  for (const c of list) {
+    const name = c.rap === undefined ? c.key : `${c.key} ${c.rap + 1}`;
+    console.log(`${String(Math.round(c.at * FPS)).padStart(4)}  ${c.at.toFixed(3).padStart(7)} s  ${name.padEnd(12)} ${num(c.gain)} dB`);
+  }
   const r = await mix({ cues: list, music: bed(), out });
   console.log(`sound: ${r.out}  gain ${r.gain} dB, ${r.I} LUFS, ${r.TP} dBTP, ${r.linear ? "linear" : "DYNAMIC"}`);
 }

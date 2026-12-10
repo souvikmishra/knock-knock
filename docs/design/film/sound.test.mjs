@@ -84,13 +84,34 @@ describe("cues", () => {
     expect(n).toBeGreaterThan(5);
     for (const key of ["whoosh-long", "swoosh", "clatter", "clink", "snap"]) expect(all.some((c) => c.key === key), key).toBe(true);
   });
-  it("knocks between frames 705 and 720, as the end card shows", () => {
+  it("knocks three times on the end card, the first rap between frames 705 and 720, in order", () => {
     const knock = all.filter((c) => c.key === "knock");
-    expect(knock).toHaveLength(1);
+    const entry = manifest.find((s) => s.key === "knock");
+    expect(knock).toHaveLength(3);
+    expect(knock.map((c) => c.rap)).toEqual([0, 1, 2]);
     expect(knock[0].at).toBeCloseTo(sec(ENDCARD.from + KNOCK_AFTER), 9);
     expect(knock[0].at).toBeGreaterThanOrEqual(sec(705));
     expect(knock[0].at).toBeLessThanOrEqual(sec(720));
-    expect(knock[0].duck).toBe(true);
+    for (const [i, c] of knock.entries()) {
+      expect(c.at - knock[0].at).toBeCloseTo(entry.raps[i], 9);
+      if (i) expect(c.at).toBeGreaterThan(knock[i - 1].at);
+      expect(c.t).toBeGreaterThanOrEqual(sec(ENDCARD.from)); // all on the end card, tails included
+      expect(c.t + c.trimOut - c.trimIn).toBeLessThanOrEqual(DURATION);
+      expect(c.duck).toBe(true);
+    }
+    // three distinct raps of the recording, evened out, then the take's own accents
+    expect(new Set(knock.map((c) => c.trimIn)).size).toBe(3);
+    expect(knock.map((c) => c.gain)).toEqual(entry.cuts.map((cut, i) => entry.gain + cut.gain + entry.rapGains[i]));
+  });
+  it("plays a sound with raps as one hit per rap, cycling its cuts, and refuses raps that don't rise from 0", () => {
+    const s = { key: "k", file: "k.mp3", trimIn: 1, trimOut: 2, hit: 0.01, gain: -3, raps: [0, 0.25, 0.5], cuts: [{ trimIn: 1, trimOut: 1.2, gain: 2 }, { trimIn: 3, trimOut: 3.5 }] };
+    const beats = [{ id: "x", from: 0, to: 30, actions: [{ at: 30, sfx: [{ sound: "k" }] }], cam: [] }];
+    const out = cues(beats, { from: 60 }, [...manifest, s]).filter((c) => c.key === "k");
+    expect(out.map((c) => [c.at, c.trimIn, c.gain])).toEqual([[1, 1, -1], [1.25, 3, -3], [1.5, 1, -1]]);
+    const plain = cues(beats, { from: 60 }, [...manifest, { ...s, cuts: undefined, rapGains: [0, -1, -2] }]).filter((c) => c.key === "k");
+    expect(plain.map((c) => [c.trimIn, c.gain])).toEqual([[1, -3], [1, -4], [1, -5]]);
+    expect(() => cues(beats, { from: 60 }, [...manifest, { ...s, raps: [0.1, 0.3] }])).toThrow(/raps/);
+    expect(() => cues(beats, { from: 60 }, [...manifest, { ...s, raps: [0, 0.3, 0.2] }])).toThrow(/raps/);
   });
   it("throws on an sfx naming a sound the manifest doesn't have", () => {
     const beats = [{ id: "x", from: 0, to: 30, actions: [{ at: 5, sfx: [{ sound: "nope" }] }], cam: [] }];

@@ -1,5 +1,5 @@
 {
-  "about": "Sounds for the bench teaser (sound.mjs). The mp3s are local only: run `node docs/design/film/sounds/fetch.mjs` to download them from `cdn`. trimIn/trimOut are seconds into the file; hit is the sync point, in seconds after trimIn, that lands on the cue's frame; gain is dB on the trimmed file before the mix is normalised (the music runs from trimIn to the end card; its trimOut is a note). Swap a sound by changing its entry and re-running fetch.mjs.",
+  "about": "Sounds for the bench teaser (sound.mjs). The mp3s are local only: run `node docs/design/film/sounds/fetch.mjs` to download them from `cdn`. trimIn/trimOut are seconds into the file; hit is the sync point, in seconds after trimIn, that lands on the cue's frame; gain is dB on the trimmed file before the mix is normalised (the music runs from trimIn to the end card; its trimOut is a note). A sound with raps plays as a run of hits: raps are seconds after the first hit, cuts (optional) give each hit its own trimIn/trimOut/gain from the same file (the knock's three raps evened out), rapGains add dB per hit; `node docs/design/film/sounds/tap.mjs` records the knock's raps by tapping. Swap a sound by changing its entry and re-running fetch.mjs.",
   "sounds": [
     {
       "key": "click-down", "title": "Mouse Click", "author": "Universfield",
@@ -83,7 +83,13 @@
       "page": "https://pixabay.com/sound-effects/household-wooden-door-knock-102902/",
       "cdn": "https://cdn.pixabay.com/download/audio/2022/03/24/audio_e679465974.mp3",
       "licence": "Pixabay Content License", "file": "wooden-door-knock-102902.mp3",
-      "trimIn": 2.31, "trimOut": 3.1, "hit": 0.015, "duck": true, "gain": 0.4
+      "trimIn": 2.5478, "trimOut": 3.1, "hit": 0.014, "duck": true, "gain": -2,
+      "cuts": [
+        { "trimIn": 2.0755, "trimOut": 2.322, "gain": 5.5 },
+        { "trimIn": 2.3151, "trimOut": 2.555, "gain": 3.5 },
+        { "trimIn": 2.5478, "trimOut": 3.1, "gain": 0 }
+      ],
+      "raps": [0, 0.215, 0.405], "rapGains": [0, -0.5, -2]
     },
     {
       "key": "music", "title": "Lofi Study Session", "author": "alex-morgan",

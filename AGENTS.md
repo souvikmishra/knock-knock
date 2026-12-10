@@ -20,6 +20,7 @@ npm run film    # renders the bench teaser to docs/design/film/out/teaser.mp4 (+
                 #   `--no-sound` for a silent cut. Sound is Pixabay audio kept out of git: run
                 #   `node docs/design/film/sounds/fetch.mjs` once to download it into docs/design/film/sounds/ (local only);
                 #   the credits, trims and gains live in docs/design/film/sounds/manifest.json.
+                #   `node docs/design/film/sounds/tap.mjs` sets the end-card knock's timing: tap space three times.
 ```
 - Stop `npm run dev` before `npm run smoke` or `npm test`; emulator ports can't be shared.
 - The functions emulator warns that Node 22 doesn't match the host's Node 24. Expected locally; Cloud Functions
@@ -68,7 +69,7 @@ docs/design/         step 2 design: mockups (step-2-looks-v*.html, built by look
                      models/house.glb + house.blend), research and handoff notes
 docs/design/film/    the teaser pipeline (npm run film): timeline.mjs (beats, camera), capture.mjs (fake-clock capture),
                      compose.html + compose.mjs (window, camera, cursor, end card -> h264 + AAC), sound.mjs (cue sheet
-                     from the timeline, ffmpeg mix), sounds/ (manifest.json + fetch.mjs; the mp3s are ignored),
+                     from the timeline, ffmpeg mix), sounds/ (manifest.json, fetch.mjs, tap.mjs; the mp3s are ignored),
                      measure.mjs, film.mjs; out/ ignored
 ```
 `apphosting.yaml` (step 5) and `firestore.indexes.json` do not exist yet.
