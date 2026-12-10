@@ -14,7 +14,9 @@ npm run check   # tsc --noEmit + ESLint for root tests/configs (tests/, e2e/, *.
                 #   (web runs `next typegen` first so it works in a fresh checkout)
 npm run smoke   # builds functions, then Playwright (WebKit iPhone 15 + Chromium) under the emulators:
                 #   loads the home page, which signs in anonymously and shows "connected".
-                #   Step 2 extends it to the real knock -> open -> tel: flow.
+                #   Step 2 extends it to the real knock -> open -> tel: flow. Also runs e2e/bench.spec.ts on Chromium
+                #   (/bench: 12 tests; fails on page errors and console errors or warnings). Alone, without the
+                #   emulators: `npx playwright test e2e/bench.spec.ts --project chromium`.
 npm run bench:export  # writes web/public/bench/{kit.js,kit.css,house.glb} from docs/design (the /bench route's house kit); rerun after
                 #   changing door-kit.js, kk3d.js, door.css or house.glb. Needs the anatomy kit (~/.claude/skills/anatomy).
 npm run film    # renders the 29 s bench teaser to docs/design/film/out/teaser.mp4 (+ teaser-web.mp4, contact.png): captures

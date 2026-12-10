@@ -2,7 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Port the asset bench to a polished `/bench` route (shadcn/ui + motion/react) and render a 26 s, 1920×1080 teaser film of it, frame by frame.
+**Goal:** Port the asset bench to a polished `/bench` route (shadcn/ui + motion/react) and render a 29 s, 1920×1080 teaser film of it, frame by frame.
+
+> **Changed after review (founder, 2026-12-10).** The approved film is 29 s (870 frames) with sound: a music
+> bed and effects from Pixabay (`docs/design/film/sounds/manifest.json`), AAC 48 kHz stereo at -18 ±1 LUFS and a
+> true peak of -1 dBTP or lower. The end card is dark (`#0A0A0A`, a light title and a grey line) and holds for
+> 5.5 s while the knock plays. The numbers below are updated to match; the 26 s / 780 frames / silent / `#FAFAFA`
+> end card of the first draft are superseded.
 
 **Architecture:**
 - **Bench route.** A dev-only Next route reuses the existing plain-JS house kit (`door-kit.js`, `kk3d.js`, the anatomy kit), which is exported into `web/public/bench/` by a script.
@@ -46,12 +52,12 @@
 - `kk-bench-v1` localStorage (keys `kk-bench-v1`, `-open`, `-mode`) keeps the old format.
 
 **Film**
-- 1920×1080, 30 fps, 780 frames (26.0 s), H.264 `yuv420p` CRF 16 preset slow `+faststart`, no audio track. A web copy
-  at CRF 22.
+- 1920×1080, 30 fps, 870 frames (29.0 s), H.264 `yuv420p` CRF 16 preset slow `+faststart`, AAC 192k 48 kHz stereo
+  (-18 ±1 LUFS, ≤ -1 dBTP). A web copy at CRF 22.
 - Capture viewport 1440×810 CSS px at deviceScaleFactor 2. The window sits at 1600×900 px, centred on a `#FAFAFA`
   backdrop, with an 8 px radius and a 1 px `#EAEAEA` hairline.
 - End card: "Knock Knock" and one line. Placeholder: "Coming soon"; the founder gives the final wording at the preview
-  checkpoint. Use Geist, `#171717` on `#FAFAFA`, held 2.5 s.
+  checkpoint. Use Geist, `#EDEDED` title and `#A1A1A1` line on `#0A0A0A`, held 5.5 s (frames 705–869).
 - Output goes in `docs/design/film/out/` (gitignored).
 
 **Docs**
@@ -144,7 +150,7 @@
   - `kit.css` contains a rule from `door.css` (its first selector).
   - `house.glb` bytes equal the source.
   - Running it twice gives identical output.
-- [ ] **Step 2:** Run `npx vitest run --project unit docs/design/bench`. Expect FAIL (module missing).
+- [ ] **Step 2:** Run `npx vitest run --config vitest.film.config.ts docs/design/bench`. Expect FAIL (module missing).
 - [ ] **Step 3:** Implement `exportWeb`. The CLI entry writes to `web/public/bench/`. It needs the anatomy kit at
   `~/.claude/skills/anatomy`, which `door.mjs` already resolves.
 - [ ] **Step 4:** Run the test (PASS), then `npm run bench:export`.
@@ -383,9 +389,9 @@ Runs in parallel with Tasks 3–6. It needs only the contract above.
 
 **Interfaces:**
 - Produces:
-  - `FPS = 30`, `TOTAL = 780`.
+  - `FPS = 30`, `TOTAL = 870`.
   - `BEATS`: an array of `{ id, from, to, actions, cam }`. Frames are taken from the spec's shot list: 0–105, 105–180,
-    180–285, 285–435, 435–525, 525–630, 630–705, 705–780.
+    180–285, 285–435, 435–525, 525–630, 630–705, 705–870.
   - `glide(t)`: eases in over the first quarter, then holds a constant speed, and is continuous in value and slope.
   - `land(t)`: easeInOutCubic, used only where a beat ends on a hold.
   - `cameraAt(keys, frame)`: interpolates `{ zoom, cx, cy }` in window px. It clamps so the visible rect stays inside
@@ -402,8 +408,8 @@ Steps:
   - `cameraAt` at a key's frame equals that key.
   - Between keys, no frame-to-frame change in zoom exceeds 0.03.
   - The visible rect never leaves 0..1920 × 0..1080.
-  - `BEATS` cover 0..780 with no gaps or overlaps.
-- [ ] **Step 2:** Run `npx vitest run --project unit docs/design/film`. Expect FAIL.
+  - `BEATS` cover 0..870 with no gaps or overlaps.
+- [ ] **Step 2:** Run `npx vitest run --config vitest.film.config.ts docs/design/film`. Expect FAIL.
 - [ ] **Step 3:** Implement. Beat actions are data, e.g. `{ at: 120, click: '[data-mode-toggle="gl"]' }`,
   `{ at: 190, drag: { from: "stage:center", by: [-260, 90], frames: 70 } }`, `{ at: 440, key: "e" }`. Targets are
   resolved through `rect()` at capture time.
@@ -531,15 +537,15 @@ Steps:
 - [ ] **Step 1:** Run `npm run film` at 1920×1080 with the founder's end-card line. Also write the CRF 22 web copy
   (`teaser-web.mp4`).
 - [ ] **Step 2:** Check `measure.mjs`:
-  - 780 frames, 26.0 s, 30 fps
+  - 870 frames, 29.0 s, 30 fps; audio AAC 48 kHz stereo, -18 ±1 LUFS, ≤ -1 dBTP
   - no luma blinks; tblend spikes only at the end-card cut
 
   Read `contact.png` and watch the mp4 at full size.
-- [ ] **Step 3:** Run `npm run check` and `npx vitest run --project unit --project web`. Confirm
+- [ ] **Step 3:** Run `npm run check`, `npx vitest run --project unit --project web` and `npm run test:film`. Confirm
   `git log design/step-2-handoff..HEAD --format=%G?` is all `G`.
 - [ ] **Step 4:** Report to the founder:
   - the path, size, length and codec
   - the shot list as rendered
-  - the approximations: drawn cursor, synthetic window strip, no motion blur, silent
+  - the approximations: drawn cursor, synthetic window strip, no motion blur
 
   Then ask how they want the branch brought back into `design/step-2-handoff` (merge vs leave).

@@ -10,8 +10,15 @@ Decisions made with the founder:
 - **Port the bench to a dev route in `web/` (`/bench`)** built with real shadcn/ui components and `motion/react`.
   It reuses `door-kit.js` and `kk3d.js` as they are.
 - **Film style:** the bench in a clean window on a flat backdrop, a real cursor and smooth camera zooms into each action.
-- **Format:** 16:9, 1920×1080, 30 fps, about 26 s, silent.
+- **Format:** 16:9, 1920×1080, 30 fps, 29 s (870 frames), with sound (AAC 48 kHz stereo, -18 ±1 LUFS, true peak
+  ≤ -1 dBTP).
 - **Text:** an end card only ("Knock Knock" and one line, wording from the founder; placeholder "Coming soon").
+
+> **Changed after review (founder, 2026-12-10).** The approved film is 29 s (870 frames) with sound: a music
+> bed and effects from Pixabay (`docs/design/film/sounds/manifest.json`), AAC 48 kHz stereo at -18 ±1 LUFS and a
+> true peak of -1 dBTP or lower. The end card is dark (`#0A0A0A`, a light title and a grey line) and holds for
+> 5.5 s while the knock plays. The numbers below are updated to match; the 26 s / 780 frames / silent / `#FAFAFA`
+> end card of the first draft are superseded.
 
 Design principles applied (from `docs/design/research/ideology.md`, benji.org/family-values and vercel.com/design.md):
 - **Nothing teleports.** View changes, the Both → 3D switch, taking the house apart and the inspector swap all move
@@ -97,11 +104,11 @@ Playwright + ffmpeg pattern from `docs/design/door/check-move.mjs`.
 3. **Encode:** H.264, CRF 16, preset slow, yuv420p, `+faststart`, 30 fps → `out/teaser.mp4`. Also a web copy at CRF 22.
    `docs/design/film/out/` is gitignored. Root script: `npm run film`.
 4. **Measure** (from filming-software §8):
-   - `ffprobe` shows 780 frames at 30 fps.
+   - `ffprobe` shows 870 frames at 30 fps, and an AAC 48 kHz stereo track at -18 ±1 LUFS, ≤ -1 dBTP.
    - Luma stats and a `tblend` difference show no blinks or stray jumps away from planned cuts.
    - A contact sheet of each beat's middle frame plus the frames around cuts.
 
-## Shot list (26 s, 780 frames)
+## Shot list (29 s, 870 frames)
 | # | Time | Beat | Camera | Action on the bench |
 |---|---|---|---|---|
 | 1 | 0–3.5 | The promise: one house, drawn and built | Opens at 1.8× on the stage seam between the two houses, then pulls out to the whole window | Riya's house, day, Street view (90°, 7°), **Both** |
@@ -111,7 +118,7 @@ Playwright + ffmpeg pattern from `docs/design/door/check-move.mjs`.
 | 5 | 14.5–17.5 | Every part | Pulls out to the whole stage | Cursor drags **Apart** to 100%; parts separate, then labels and leaders stagger in |
 | 6 | 17.5–21 | Change one small thing | Pushes in on the lantern and inspector | Click the **Lantern** label, then pick **Globe**; the lantern swaps while the house is still apart |
 | 7 | 21–23.5 | Back together | Pulls out to the whole window, lands still | Drag Apart to 0; parts return; the house settles at three-quarter |
-| 8 | 23.5–26 | End card | — | Hard cut to "Knock Knock" and one line on #FAFAFA, held for 2.5 s |
+| 8 | 23.5–29 | End card | — | Hard cut to "Knock Knock" and one line on a near-black card (#0A0A0A), held for 5.5 s; the knock plays just after the cut |
 
 The colours and finishes picked in beat 4 are my call. The founder sees them in the preview contact sheet before the
 final render.
