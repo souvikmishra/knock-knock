@@ -86,11 +86,11 @@
       "trimIn": 2.31, "trimOut": 3.1, "hit": 0.015, "duck": true, "gain": 0.4
     },
     {
-      "key": "music", "title": "Calm Minimal", "author": "Kulakovka",
-      "page": "https://pixabay.com/music/upbeat-calm-minimal-275611/",
-      "cdn": "https://cdn.pixabay.com/download/audio/2024/12/19/audio_66e765fbae.mp3",
-      "licence": "Pixabay Content License", "file": "calm-minimal-275611.mp3",
-      "trimIn": 0, "trimOut": 23.5, "hit": 0, "gain": -15.3
+      "key": "music", "title": "Lofi Study Session", "author": "alex-morgan",
+      "page": "https://pixabay.com/music/lofi-lofi-study-session-568160/",
+      "cdn": "https://cdn.pixabay.com/download/audio/2026/07/15/audio_6b51a3af77.mp3",
+      "licence": "Pixabay Content License", "file": "lofi-study-session-568160.mp3",
+      "trimIn": 0, "trimOut": 23.5, "hit": 0, "gain": -14.4
     }
   ]
 }
