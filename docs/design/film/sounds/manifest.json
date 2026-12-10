@@ -6,56 +6,56 @@
       "page": "https://pixabay.com/sound-effects/technology-macbook-pro-touchpad-clicking-90343/",
       "cdn": "https://cdn.pixabay.com/download/audio/2022/03/15/audio_d2e5f6f833.mp3",
       "licence": "Pixabay Content License", "file": "macbook-touchpad-clicking-90343.mp3",
-      "trimIn": 0.9587, "trimOut": 1.04, "hit": 0.008, "gain": -17.9
+      "trimIn": 0.9587, "trimOut": 1.04, "hit": 0.008, "gain": -14.2
     },
     {
       "key": "click-up", "title": "MacBook Pro touchpad clicking", "author": "freesound_community",
       "page": "https://pixabay.com/sound-effects/technology-macbook-pro-touchpad-clicking-90343/",
       "cdn": "https://cdn.pixabay.com/download/audio/2022/03/15/audio_d2e5f6f833.mp3",
       "licence": "Pixabay Content License", "file": "macbook-touchpad-clicking-90343.mp3",
-      "trimIn": 1.0941, "trimOut": 1.17, "hit": 0.008, "gain": -17.2
+      "trimIn": 1.0941, "trimOut": 1.17, "hit": 0.008, "gain": -11.5
     },
     {
       "key": "key", "title": "Keyboard Press", "author": "KoiRoylers",
       "page": "https://pixabay.com/sound-effects/film-special-effects-keyboard-press-351952/",
       "cdn": "https://cdn.pixabay.com/download/audio/2025/05/30/audio_d630548649.mp3",
       "licence": "Pixabay Content License", "file": "keyboard-press-351952.mp3",
-      "trimIn": 0.07, "trimOut": 0.45, "hit": 0.01, "gain": -12
+      "trimIn": 0.07, "trimOut": 0.45, "hit": 0.01, "gain": -9.4
     },
     {
       "key": "whoosh-long", "title": "Light Transition", "author": "KoiRoylers",
       "page": "https://pixabay.com/sound-effects/film-special-effects-light-transition-351939/",
       "cdn": "https://cdn.pixabay.com/download/audio/2025/05/30/audio_a797e8f549.mp3",
       "licence": "Pixabay Content License", "file": "light-transition-351939.mp3",
-      "trimIn": 0.5, "trimOut": 4.3, "hit": 1.9, "gain": -22.5
+      "trimIn": 0.5, "trimOut": 4.3, "hit": 1.9, "gain": -22.3
     },
     {
       "key": "swoosh", "title": "subtle transition", "author": "KoiRoylers",
       "page": "https://pixabay.com/sound-effects/film-special-effects-subtle-transition-356008/",
       "cdn": "https://cdn.pixabay.com/download/audio/2025/06/06/audio_b7cd25f2ce.mp3",
       "licence": "Pixabay Content License", "file": "subtle-transition-356008.mp3",
-      "trimIn": 0.2, "trimOut": 1.9, "hit": 0.75, "gain": -18.1
+      "trimIn": 0.2, "trimOut": 1.9, "hit": 0.75, "gain": -17.9
     },
     {
       "key": "rush", "title": "subtle transition", "author": "KoiRoylers",
       "page": "https://pixabay.com/sound-effects/film-special-effects-subtle-transition-356008/",
       "cdn": "https://cdn.pixabay.com/download/audio/2025/06/06/audio_b7cd25f2ce.mp3",
       "licence": "Pixabay Content License", "file": "subtle-transition-356008.mp3",
-      "trimIn": 0.2, "trimOut": 1.9, "hit": 0.75, "gain": -17.1
+      "trimIn": 0.2, "trimOut": 1.9, "hit": 0.75, "gain": -16.9
     },
     {
       "key": "pop", "title": "soft subtle ui pop sfx", "author": "abhicreates",
       "page": "https://pixabay.com/sound-effects/film-special-effects-soft-subtle-ui-pop-sfx-348820/",
       "cdn": "https://cdn.pixabay.com/download/audio/2025/05/26/audio_b47c09e343.mp3",
       "licence": "Pixabay Content License", "file": "soft-ui-pop-348820.mp3",
-      "trimIn": 0.04, "trimOut": 0.55, "hit": 0.015, "gain": -15.3
+      "trimIn": 0.04, "trimOut": 0.55, "hit": 0.015, "gain": -13.3
     },
     {
       "key": "lift", "title": "Domino pieces 2", "author": "freesound_community",
       "page": "https://pixabay.com/sound-effects/film-special-effects-domino-pieces-2-103468/",
       "cdn": "https://cdn.pixabay.com/download/audio/2022/03/24/audio_05fb78453a.mp3",
       "licence": "Pixabay Content License", "file": "domino-pieces-2-103468.mp3",
-      "trimIn": 7.668, "trimOut": 7.83, "hit": 0.005, "gain": 3.3,
+      "trimIn": 7.668, "trimOut": 7.83, "hit": 0.005, "gain": 5.2,
       "cuts": [
         { "trimIn": 6.3256, "trimOut": 6.47, "gain": 5 },
         { "trimIn": 5.5448, "trimOut": 5.7, "gain": 1 },
@@ -68,21 +68,21 @@
       "page": "https://pixabay.com/sound-effects/film-special-effects-glass-clink-6-188126/",
       "cdn": "https://cdn.pixabay.com/download/audio/2024/01/25/audio_c363a549a4.mp3",
       "licence": "Pixabay Content License", "file": "glass-clink-6-188126.mp3",
-      "trimIn": 0.01, "trimOut": 0.5, "hit": 0.02, "gain": -14.3
+      "trimIn": 0.01, "trimOut": 0.5, "hit": 0.02, "gain": -12.3
     },
     {
       "key": "snap", "title": "UI Click Wooden", "author": "Chisper",
       "page": "https://pixabay.com/sound-effects/film-special-effects-ui-click-wooden-634791/",
       "cdn": "https://cdn.pixabay.com/download/audio/2026/11/10/audio_995b2b567a.mp3",
       "licence": "Pixabay Content License", "file": "ui-click-wooden-634791.mp3",
-      "trimIn": 0.012, "trimOut": 0.25, "hit": 0.008, "duck": true, "gain": -6.9
+      "trimIn": 0.012, "trimOut": 0.25, "hit": 0.008, "duck": true, "gain": -4.9
     },
     {
       "key": "knock", "title": "Wooden Door Knock", "author": "freesound_community",
       "page": "https://pixabay.com/sound-effects/household-wooden-door-knock-102902/",
       "cdn": "https://cdn.pixabay.com/download/audio/2022/03/24/audio_e679465974.mp3",
       "licence": "Pixabay Content License", "file": "wooden-door-knock-102902.mp3",
-      "trimIn": 2.5478, "trimOut": 3.1, "hit": 0.014, "duck": true, "gain": -0.4,
+      "trimIn": 2.5478, "trimOut": 3.1, "hit": 0.014, "duck": true, "gain": 1.5,
       "cuts": [
         { "trimIn": 2.0755, "trimOut": 2.322, "gain": 5.5 },
         { "trimIn": 2.3151, "trimOut": 2.555, "gain": 3.5 },

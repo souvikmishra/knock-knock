@@ -20,11 +20,14 @@
 // 0, playing on under the end card and fading out to silence on the last frame, and ducked by sidechaincompress under
 // the cues marked `duck` (the snap and the knock's raps).
 // Then loudnorm in two passes to -18 LUFS integrated and -1 dBTP. A first measuring run sets a gain (a lookahead limiter
-// at -2 dBFS catches the few click and knock peaks it pushes over, by under 1 dB at the current gains); loudnorm then
-// measures that and applies its linear mode, a plain gain, so the balance and the transients are kept. The integrated
-// loudness is mostly the bed's (the effects are short), so the manifest gains really set the effects against the bed.
-// -18 rather than -16 is the founder's call after the first listen: the bed sits about 4 dB lower against the effects,
-// so they lead, while the effects stay near the level they had at -16. Still a safe level for social video.
+// at -2 dBFS catches the few peaks it pushes over: the snap's first millisecond by about 3 dB and the knock's raps by
+// 1-2 dB at the current gains); loudnorm then measures that and applies its linear mode, a plain gain, so the balance
+// and the transients are kept. The integrated loudness is mostly the bed's (the effects are short), so the manifest
+// gains really set the effects against the bed.
+// -18 rather than -16 is the founder's call after the first listen, with the effects leading the bed by about 4 dB more:
+// against the first cut the bed is about 2.3 dB lower and the kept effects (pop, clink, snap, knock) about 1.8 dB louder;
+// the clicks are new sounds, set so each leads the bed's drums above 1 kHz by 5 dB or more; the whooshes stay subtle.
+// Still a safe level for social video.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
