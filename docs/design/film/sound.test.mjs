@@ -11,7 +11,7 @@ import { BEATS, CLICK_PRESS, DRAG_HOLD, ENDCARD, FPS, TOTAL } from "./timeline.m
 const dir = mkdtempSync(join(tmpdir(), "film-sound-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-const DURATION = TOTAL / FPS; // 26 s
+const DURATION = TOTAL / FPS; // 29 s
 const sec = (frame) => frame / FPS;
 const manifest = loadManifest();
 const all = cues(BEATS, ENDCARD, manifest);
@@ -50,7 +50,7 @@ describe("manifest", () => {
 });
 
 describe("cues", () => {
-  it("keeps every cue inside the 26 s film", () => {
+  it("keeps every cue inside the film", () => {
     expect(all.length).toBeGreaterThan(10);
     for (const c of all) {
       expect(c.t).toBeGreaterThanOrEqual(0);
@@ -137,14 +137,31 @@ describe("cues", () => {
 });
 
 describe("bed", () => {
-  it("fades in over 0.6 s from 0 and is silent by the end card", () => {
-    const b = bed(ENDCARD, manifest);
+  it("fades in over 0.6 s from 0, plays through the end card and fades to silence on the last frame", () => {
+    const b = bed(DURATION, manifest);
+    expect(bed(undefined, manifest)).toEqual(b); // the film's length by default
     expect(FADE_IN).toBe(0.6);
-    expect(FADE_OUT).toBe(0.5);
+    expect(FADE_OUT).toBe(2);
     expect(b.t).toBe(0);
     expect(b.fadeIn).toBe(0.6);
-    expect(b.end).toBeLessThanOrEqual(sec(705));
-    expect(b.end - b.fadeOut).toBeCloseTo(sec(705) - 0.5, 9);
+    expect(DURATION).toBe(29);
+    expect(b.end).toBe(DURATION);
+    expect(b.end - b.fadeOut).toBe(27); // full level under the whole knock and well into the end card
+    const knock = all.filter((c) => c.key === "knock");
+    for (const c of knock) expect(c.t + c.trimOut - c.trimIn).toBeLessThan(b.end - b.fadeOut);
+    expect(knock.every((c) => c.duck)).toBe(true); // and ducked under every rap
+  });
+
+  it("renders the bed up to its end and to silence on it", { timeout: 60_000 }, () => {
+    const pad = synth("bedpad.wav", "anoisesrc=color=pink:amplitude=0.2:sample_rate=48000:seed=3", 4);
+    const music = { key: "music", file: pad, t: 0, trimIn: 0, gain: 0, fadeIn: 0.3, fadeOut: 1, end: 3 };
+    const { args, graph } = mixGraph({ cues: [], music, duration: 3 });
+    const raw = execFileSync("ffmpeg", ["-v", "error", ...args, "-filter_complex", graph, "-map", "[pre]", "-ac", "1", "-f", "f32le", "-"], { maxBuffer: 64 << 20 });
+    const x = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4);
+    expect(x.length).toBe(3 * 48000);
+    const peak = (a, b) => 20 * Math.log10(Math.max(...x.subarray(Math.round(a * 48000), Math.round(b * 48000)).map(Math.abs)) + 1e-9);
+    expect(peak(1.5, 2)).toBeGreaterThan(-30); // still playing before the fade
+    expect(peak(2.995, 3)).toBeLessThan(-50); // silent on the last frame
   });
 });
 
@@ -237,9 +254,9 @@ describe("mix (synthetic cues)", () => {
 
 describe("compose and measure with audio", () => {
   it("muxes the film's audio for the composed range as AAC 192k 48 kHz stereo, and measure reports it", { timeout: 120_000 }, async () => {
-    // a 26 s stand-in for the film's mix: compose must cut out [705, 734] (1 s) to match the end-card frames
+    // a film-length stand-in for the mix: compose must cut out [705, 734] (1 s) to match the end-card frames
     const wav = join(dir, "film.wav");
-    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:d=26", "-af", "volume=-20dB", "-ac", "2", wav]);
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", `sine=frequency=440:sample_rate=48000:d=${DURATION}`, "-af", "volume=-20dB", "-ac", "2", wav]);
     const out = join(dir, "card.mp4");
     await compose({ inDir: dir, out, size: [480, 270], from: ENDCARD.from, to: ENDCARD.from + 29, audio: wav, log: { warn() {} } });
     const a = probeAudio(out);

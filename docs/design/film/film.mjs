@@ -12,7 +12,7 @@
 // --no-capture skips all of that and composes the frames and track.json already in <out> (to re-mix the sound or
 // re-encode without re-shooting).
 //
-// Sound is on by default (--no-sound turns it off): sound.mjs mixes the whole 26 s from the timeline's cues and the
+// Sound is on by default (--no-sound turns it off): sound.mjs mixes the whole film (29 s) from the timeline's cues and the
 // Pixabay files in sounds/ (run `node docs/design/film/sounds/fetch.mjs` once to download them) into <out>/teaser.wav,
 // and compose muxes the range's slice of it into every video it writes.
 import { mkdtempSync, rmSync } from "node:fs";
@@ -59,7 +59,7 @@ export async function film({
   const sheet = sound ? cues() : [];
   let audio;
   if (sound) {
-    const s = await mix({ cues: sheet, music: bed(), out: join(outDir, "teaser.wav"), duration: TOTAL / FPS });
+    const s = await mix({ cues: sheet, music: bed(TOTAL / FPS), out: join(outDir, "teaser.wav"), duration: TOTAL / FPS });
     if (!s.linear) console.warn("film: loudnorm fell back to its dynamic mode; the mix's balance may pump");
     console.log(`film: mixed ${sheet.length} cues and the bed in ${secs(t0)} -> ${s.out} (${s.I} LUFS, ${s.TP} dBTP)`);
     audio = s.out;

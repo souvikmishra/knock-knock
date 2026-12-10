@@ -1,5 +1,5 @@
 // The teaser's sound (Task S): a cue sheet from the timeline, and one ffmpeg mix of it under a music bed.
-//   node docs/design/film/sound.mjs [--out FILE]     writes the 26 s mix (default out/teaser.wav) and prints the cues
+//   node docs/design/film/sound.mjs [--out FILE]     writes the film-length mix (29 s) (default out/teaser.wav) and prints the cues
 // The sounds are Pixabay files listed in sounds/manifest.json (title, author, page, licence, trim, hit, gain). They are
 // local only: `node docs/design/film/sounds/fetch.mjs` downloads them. Swap a sound by editing its manifest entry.
 //
@@ -17,7 +17,8 @@
 //
 // The mix is one filter graph: each cue cut from its decoded file, faded, gained and delayed to `t`; all of them summed
 // by amix with normalize=0, so a cue's level never depends on how many others there are; the music bed faded in from
-// 0 and out into the end card, and ducked by sidechaincompress under the cues marked `duck` (the snap and the knock).
+// 0, playing on under the end card and fading out to silence on the last frame, and ducked by sidechaincompress under
+// the cues marked `duck` (the snap and the knock's raps).
 // Then loudnorm in two passes to -18 LUFS integrated and -1 dBTP. A first measuring run sets a gain (a lookahead limiter
 // at -2 dBFS catches the few click and knock peaks it pushes over, by under 1 dB at the current gains); loudnorm then
 // measures that and applies its linear mode, a plain gain, so the balance and the transients are kept. The integrated
@@ -37,9 +38,9 @@ const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
 
 /** Frames into the end card that the knock's first rap lands: just after the title shows. */
 export const KNOCK_AFTER = 6;
-/** The music bed's fade in from frame 0 and its fade out, which ends on the cut to the end card (s). */
+/** The music bed's fade in from frame 0 and its fade out, which ends on the film's last frame (s). */
 export const FADE_IN = 0.6;
-export const FADE_OUT = 0.5;
+export const FADE_OUT = 2;
 /** Every cue gets at least these fades (s), so a trim never clicks. */
 const EDGE_IN = 0.002;
 const EDGE_OUT = 0.02;
@@ -137,10 +138,13 @@ export function cues(beats = BEATS, endcard = ENDCARD, manifest = loadManifest()
   return out.sort((a, b) => a.t - b.t);
 }
 
-/** The music bed: from 0, fading in over FADE_IN, and out over FADE_OUT to silence on the end card's first frame. */
-export function bed(endcard = ENDCARD, manifest = loadManifest()) {
+/**
+ * The music bed: from 0, fading in over FADE_IN, playing on under the end card (ducked under the knock) and fading out
+ * over FADE_OUT to silence at `end`, the film's last frame.
+ */
+export function bed(end = TOTAL / FPS, manifest = loadManifest()) {
   const s = lookup(manifest)("music");
-  return { key: s.key, file: s.file, t: 0, trimIn: s.trimIn, gain: s.gain, fadeIn: FADE_IN, fadeOut: FADE_OUT, end: endcard.from / FPS };
+  return { key: s.key, file: s.file, t: 0, trimIn: s.trimIn, gain: s.gain, fadeIn: FADE_IN, fadeOut: FADE_OUT, end };
 }
 
 const num = (x) => Number(x.toFixed(6));
@@ -157,7 +161,7 @@ const cut = (trimIn, len) => `atrim=start=${num(trimIn)}:duration=${num(len)},as
  * Timestamps from the sample count. adelay pads with silence but leaves the delayed audio's timestamps where they were,
  * so a later timestamp-based filter (the final atrim) would put a lone cue back at its undelayed time. amix's output
  * timestamps can run ahead of its samples the same way (seen with a knock rap and its spliced tail: apad thought the
- * 26 s were done and the fx bus came out 24.24 s long), so its output is restamped too.
+ * film was done and the fx bus came out 24.24 s of 26 s long), so its output is restamped too.
  */
 const RESTAMP = "asetpts=N/SR/TB";
 

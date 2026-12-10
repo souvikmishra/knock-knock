@@ -12,7 +12,7 @@ const visible = (c) => ({
 describe("constants", () => {
   it("has the geometry", () => {
     expect(FPS).toBe(30);
-    expect(TOTAL).toBe(780);
+    expect(TOTAL).toBe(870);
     expect(FRAME).toEqual([1920, 1080]);
     expect(WINDOW).toEqual({ x: 160, y: 76, w: 1600, h: 928, strip: 28 });
     expect(CONTENT).toEqual({ x: 160, y: 104, w: 1600, h: 900 });
@@ -26,7 +26,7 @@ describe("constants", () => {
 });
 
 describe("BEATS", () => {
-  it("covers 0..780 with no gaps or overlaps", () => {
+  it("covers 0..870 with no gaps or overlaps", () => {
     expect(BEATS.map((b) => b.id)).toEqual([
       "promise", "into3d", "tilt", "customise", "apart", "onething", "together", "endcard",
     ]);

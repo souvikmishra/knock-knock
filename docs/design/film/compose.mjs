@@ -3,7 +3,7 @@
 //                                     [--endline "..."] [--web] [--strict-fonts] [--audio FILE]
 // Reads <in>/frames/%05d.png, <in>/track.json and <in>/cam.json (capture.mjs) and writes <out> (default
 // <in>/teaser.mp4); with --web also <out>-web.mp4 at CRF 22. Needs ffmpeg with libx264 on PATH (or $FFMPEG).
-// --audio is the film's 26 s mix (sound.mjs): the composed range's slice of it is muxed as AAC 192k, 48 kHz stereo, so
+// --audio is the film's whole mix (sound.mjs): the composed range's slice of it is muxed as AAC 192k, 48 kHz stereo, so
 // the audio runs exactly as long as the frames; without it the video has no audio stream.
 //
 // compose.html draws each frame on a canvas in 1920x1080 composition units scaled to the output size: the #FAFAFA

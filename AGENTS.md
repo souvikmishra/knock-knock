@@ -13,7 +13,7 @@ npm run smoke   # builds functions, then Playwright (WebKit iPhone 15 + Chromium
                 #   Step 2 extends it to the real knock -> open -> tel: flow.
 npm run bench:export  # writes web/public/bench/{kit.js,kit.css,house.glb} from docs/design (the /bench route's house kit); rerun after
                 #   changing door-kit.js, kk3d.js, door.css or house.glb. Needs the anatomy kit (~/.claude/skills/anatomy).
-npm run film    # renders the bench teaser to docs/design/film/out/teaser.mp4 (+ teaser-web.mp4, contact.png): captures
+npm run film    # renders the 29 s bench teaser to docs/design/film/out/teaser.mp4 (+ teaser-web.mp4, contact.png): captures
                 #   /bench?film=1 frame by frame (starts next dev on :3200 if needed), mixes the sound, composes, encodes,
                 #   measures (+ waveform.png). Needs ffmpeg (libx264) and ffprobe. `-- --size 960x540` for a preview,
                 #   `--from/--to` for a range, `--endline "..."` for the end card's line, `--no-capture` to reuse out/frames,

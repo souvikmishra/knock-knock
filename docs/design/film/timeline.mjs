@@ -1,8 +1,8 @@
-// Timeline and camera maths for the 26 s bench teaser. Pure, deterministic, no dependencies.
+// Timeline and camera maths for the 29 s bench teaser. Pure, deterministic, no dependencies.
 // Task 8 (capture) resolves beat actions and camera specs; Task 9 (compose) uses cameraAt and cursorAt.
 
 export const FPS = 30;
-export const TOTAL = 780;
+export const TOTAL = 870;
 
 /** Where the cursor rests at frame 0, in page px: out of the opening shot, over the inspector's empty lower part. */
 export const CURSOR_START = [1290, 700];
@@ -186,7 +186,8 @@ export const BEATS = [
     ],
   },
   {
-    id: "endcard", from: 705, to: 780,
+    // the end card holds 5.5 s (the founder asked for 3 s more than the first cut): the knock, then the music plays out
+    id: "endcard", from: 705, to: 870,
     actions: [],
     cam: [], // drawn by compose, no capture
   },
