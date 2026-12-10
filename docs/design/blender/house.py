@@ -36,6 +36,7 @@ FIXED = {
     "deck": "#6f6a64", "cornice": "#f1ece1", "chimney": "#a35f46", "chimneypot": "#b07357", "skylight": "#e9e4d8",
     "planter": "#b06a46", "leaf": "#5aa552", "windowbox": "#7a5a43", "postbox": "#8d2f27", "slot": "#1d1a17",
     "cat": "#3a3330", "pot": "#9c6a4e", "plant": "#4e9a47", "paper": "#f6f1e6", "tag": "#f4efe4",
+    "roof": "#c45a3d", "ridge": "#6f747b", "gutter": "#2d3036",
 }
 EXPLODE = {
     "lining": (0, -30, 0), "curtains": (-14, -40, 0), "hall back": (0, -60, 0), "visitor": (0, 60, 0),
@@ -391,25 +392,55 @@ for frame_style, edge in (("classic", 6), ("plain", 2)):
 box("side wall", "wall", WALL_R - 4, -T - D, 4, D, 0, WALL_TOP)
 box("left wall", "wall", WALL_L, -T - D, 4, D, 0, WALL_TOP)
 box("back wall", "wall", WALL_L + 4, -T - D, WALL_R - WALL_L - 8, 4, 0, WALL_TOP)
-box("roof deck", "deck", WALL_L, -T - D, WALL_R - WALL_L - 4, D, WALL_TOP - 1, 1)
-box("back parapet", "wall", WALL_L, -T - D, WALL_R - WALL_L, 4, WALL_TOP, 16)
-box("left parapet", "wall", WALL_L, -T - D, 4, D + T, WALL_TOP, 16)
-box("right parapet", "wall", WALL_R - 4, -T - D, 4, D, WALL_TOP, 16)
-box("chimney", "chimney", WALL_R - 26, -T - 30, 12, 9, WALL_TOP, 30, bevel=0.4)
-box("chimney", "chimney", WALL_R - 26.8, -T - 30.8, 13.6, 10.6, WALL_TOP + 30, 1.8, bevel=0.4)
-cyl("chimney", "chimneypot", WALL_R - 22.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 4.2, segs=10)
-cyl("chimney", "chimneypot", WALL_R - 17.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 3.4, segs=10)
-box("skylight", "skylight", 6, -T - 32, 22, 14, WALL_TOP, 5, bevel=0.4)
-box("skylight", "glow", 8, -T - 30, 18, 10, WALL_TOP + 5, 1.4)
+FLAT = "roofStyle=parapet"
+box("roof deck", "deck", WALL_L, -T - D, WALL_R - WALL_L - 4, D, WALL_TOP - 1, 1, variant=FLAT)
+box("back parapet", "wall", WALL_L, -T - D, WALL_R - WALL_L, 4, WALL_TOP, 16, variant=FLAT)
+box("left parapet", "wall", WALL_L, -T - D, 4, D + T, WALL_TOP, 16, variant=FLAT)
+box("right parapet", "wall", WALL_R - 4, -T - D, 4, D, WALL_TOP, 16, variant=FLAT)
+box("chimney", "chimney", WALL_R - 26, -T - 30, 12, 9, WALL_TOP, 30, bevel=0.4, variant=FLAT)
+box("chimney", "chimney", WALL_R - 26.8, -T - 30.8, 13.6, 10.6, WALL_TOP + 30, 1.8, bevel=0.4, variant=FLAT)
+cyl("chimney", "chimneypot", WALL_R - 22.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 4.2, segs=10, variant=FLAT)
+cyl("chimney", "chimneypot", WALL_R - 17.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 3.4, segs=10, variant=FLAT)
+box("skylight", "skylight", 6, -T - 32, 22, 14, WALL_TOP, 5, bevel=0.4, variant=FLAT)
+box("skylight", "glow", 8, -T - 30, 18, 10, WALL_TOP + 5, 1.4, variant=FLAT)
 for px, py in ((-14, -T - 12), (40, -T - 38)):
-    box("roof planters", "planter", px, py, 12, 6, WALL_TOP, 6, bevel=0.3)
-    ball("roof planters", "leaf", (px + 3, py + 3, WALL_TOP + 9), 3.4)
-    ball("roof planters", "leaf", (px + 8, py + 3, WALL_TOP + 10), 3.8)
+    box("roof planters", "planter", px, py, 12, 6, WALL_TOP, 6, bevel=0.3, variant=FLAT)
+    ball("roof planters", "leaf", (px + 3, py + 3, WALL_TOP + 9), 3.4, variant=FLAT)
+    ball("roof planters", "leaf", (px + 8, py + 3, WALL_TOP + 10), 3.8, variant=FLAT)
 L, R = WALL_L - 4, WALL_R + 4
-box("parapet", "wall", L + 4, -5, R - L - 8, 5, WALL_TOP, 16)
-box("cornice", "cornice", L + 2, -T - 1, R - L - 4, T + 4.6, WALL_TOP - 3, 4.4, bevel=0.6)
-box("cornice", "cornice", L + 2.6, -T + 3, R - L - 5.2, T - 0.6, WALL_TOP - 5.2, 2.2, bevel=0.4)
-box("cornice", "cornice", L + 3, -6, R - L - 6, 7.6, WALL_TOP + 16, 2.6, bevel=0.6)
+box("parapet", "wall", L + 4, -5, R - L - 8, 5, WALL_TOP, 16, variant=FLAT)
+box("cornice", "cornice", L + 2, -T - 1, R - L - 4, T + 4.6, WALL_TOP - 3, 4.4, bevel=0.6, variant=FLAT)
+box("cornice", "cornice", L + 2.6, -T + 3, R - L - 5.2, T - 0.6, WALL_TOP - 5.2, 2.2, bevel=0.4, variant=FLAT)
+box("cornice", "cornice", L + 3, -6, R - L - 6, 7.6, WALL_TOP + 16, 2.6, bevel=0.6, variant=FLAT)
+
+# ---------------- pitched roofs (round 6.5): clay tiles or slate, over the whole house ----------------
+# Courses of tiles stepped in from both eaves up to a ridge, as the SVG kit drew them, but spanning the house's full
+# depth; gable ends close the triangles over the side walls; a gutter runs along the front eave; the chimney stands
+# on the ridge. Colour role "roof" (the spec's roof colour).
+for style, n, H, gap in (("tiles", 8, 40, 9), ("slate", 11, 36, 7)):
+    v = f"roofStyle={style}"
+    zE, yF, yB = WALL_TOP + 2.4, 4.5, -T - D - 4.5
+    yR, dz = (yF + yB) / 2, H / n
+    step = (yF - yR) / n
+    for k in range(n):
+        y0, y1, z = yB + step * k, yF - step * k, zE + dz * k
+        box("roof", "roof", L, y0, R - L, y1 - y0, z, dz * 1.02, bevel=0 if style == "slate" else 0.35, variant=v)
+        # joints on the front face of each course, offset every other course
+        segs, x = [], L + (gap / 2 if k % 2 else gap)
+        while x < R - 1:
+            segs.append(((x, y1 + 0.05, z + 0.2), (x, y1 + 0.05, z + dz)))
+            x += gap
+        lines("roof", "roof", segs, variant=v, tone="lo")
+        # the gable ends: the side walls carried up under each course
+        for gx in (WALL_L, WALL_R - 4):
+            box("roof", "wall", gx, y0 + 4.5, 4, max(0.1, (y1 - y0) - 9), z - 2.4, dz * 1.02, variant=v)
+    box("roof", "ridge" if style == "slate" else "roof", L, yR - 2, R - L, 4, zE + H, 2.6, bevel=0.5, variant=v)
+    box("roof", "gutter", L - 0.6, yF - 0.2, R - L + 1.2, 1.8, zE - 2.6, 2.4, variant=v)
+    cx_ = WALL_R - 20
+    box("chimney", "chimney", cx_, yR - 4, 9, 8, zE + H - 2, 18, bevel=0.4, variant=v)
+    box("chimney", "chimney", cx_ - 0.8, yR - 4.8, 10.6, 9.6, zE + H + 16, 1.6, bevel=0.4, variant=v)
+    cyl("chimney", "chimneypot", cx_ + 2.6, yR, 1.3, zE + H + 17.6, 4.2, segs=10, variant=v)
+    cyl("chimney", "chimneypot", cx_ + 6.4, yR, 1.3, zE + H + 17.6, 3.4, segs=10, variant=v)
 
 # ---------------- the window ----------------
 wv = "details.window=true"

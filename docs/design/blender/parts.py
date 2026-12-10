@@ -84,6 +84,19 @@ class Maker:
         bmesh.ops.transform(bm, matrix=Matrix.Translation((a + b) / 2) @ rot, verts=bm.verts)
         return self.emit(bm, name, role, smooth=True, **extra)
 
+    def plane_y(self, name, role, x0, x1, y, z0, z1, **extra):
+        """A flat rectangle facing the street, with texture coordinates, for words the app paints on (extra: text=...)."""
+        bm = bmesh.new()
+        f = bm.faces.new([bm.verts.new(p) for p in [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)]])
+        f.normal_update()
+        if f.normal.y < 0:
+            f.normal_flip()
+        uv = bm.loops.layers.uv.new()
+        for loop in f.loops:
+            co = loop.vert.co
+            loop[uv].uv = ((co.x - x0) / (x1 - x0), (co.z - z0) / (z1 - z0))
+        return self.emit(bm, name, role, **extra)
+
     def torus(self, name, role, c, axis_u, axis_v, R, r, n=32, m=10, **extra):
         bm = bmesh.new()
         u, v = Vector(axis_u), Vector(axis_v)

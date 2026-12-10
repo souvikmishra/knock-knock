@@ -20,6 +20,7 @@ COLOURS = {
     "leaf": "#5aa552", "leafdark": "#3f8a4a", "leafdeep": "#2f6e43", "conifer": "#2f6b4c", "trunk": "#6b4c36",
     "hedge": "#4e9a47", "fence": "#ece6da", "iron": "#2d3036", "wood": "#7a5a43", "postbox": "#9c2b24", "slot": "#1d1a17",
     "planter": "#b06a46", "lampglass": "#e8eef0", "stone": "#c9c3b8", "tyre": "#2d3036", "frame": "#3f6fb6",
+    "streetsign": "#1f3b2f", "newbrick": "#b4644a", "pole": "#8b8f96", "board": "#c9a46a", "notice": "#f2ece1",
 }
 parts.reset()
 M = parts.Maker("kind", COLOURS)
@@ -115,6 +116,25 @@ M.rod("bike", "iron", st, (st[0] - 1.5 * s, 0, 49 * s), 0.5)
 M.box("bike", "iron", st[0] - 6 * s, -1.5, 10 * s, 3, 49 * s, 1.4)
 M.rod("bike", "iron", hd, (hd[0] + 2 * s, 0, 52 * s), 0.5)
 M.rod("bike", "iron", (hd[0] - 3 * s, -6, 52 * s), (hd[0] - 3 * s, 6, 52 * s), 0.5)
+
+# ---------------- the ends of the street (round 6.5) ----------------
+# the street sign at the start: a post and a green plate; the app paints the street's name on it
+M.cyl("signpost", "iron", 0, 30, 0.8, 0, 78, segs=8)
+M.box("signpost", "streetsign", -22, 30.8, 44, 1, 64, 11, bevel=0.4)
+M.plane_y("signpost", "streetsign", -20, 20, 31.85, 65.5, 73.5, text="streetname")
+# a plot being built on at the far end: a low new wall, scaffold poles, boards and rails, and a notice
+M.box("plot", "newbrick", -44, -14, 88, 12, 0, 26)
+for dx in (-40, -14, 12, 38):
+    for py, role in ((6, "pole"), (-10, "pole")):
+        M.cyl("plot", role, dx, py, 0.8, 0, 118, segs=8)
+for z in (38, 78, 116):
+    M.box("plot", "board", -44, -12, 88, 20, z, 1.2, bevel=0.3)
+for z in (46, 86):
+    M.box("plot", "pole", -44, 7.4, 88, 0.6, z, 0.8)
+for dx in (-12, 12):
+    M.cyl("plot", "iron", dx, 11, 0.6, 0, 30, segs=6)
+M.box("plot", "notice", -16, 10, 32, 1, 30, 14, bevel=0.4)
+M.plane_y("plot", "notice", -15, 15, 11.05, 31, 43, text="plotnotice")
 
 parts.export(OUT, BLEND)
 print(f"wrote {OUT}")
