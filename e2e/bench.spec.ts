@@ -5,13 +5,29 @@ import type {} from "../web/src/app/bench/_lib/kit.js"; // window.__benchKitGlob
 // The asset bench (/bench): a dev tool, checked on desktop Chromium only.
 test.skip(({ browserName }) => browserName !== "chromium", "the bench is checked on desktop Chromium");
 
-let errors: Error[] = [];
+// Uncaught errors, console errors and console warnings all fail a test: the bench's fallbacks (no 3D, the house didn't
+// load) only warn, so a broken house.glb would otherwise pass on the drawing.
+// Known noise, matched narrowly:
+// - Chrome's GL driver notice when a test reads the canvas back (readPixels): a performance hint, not a fault.
+// - Motion's dev-only notice that the OS asks for reduced motion, which "reduced motion jumps" emulates on purpose.
+// - Next dev's notice that a navigation bypassed its server caches (seen once, on a slow load).
+const BENIGN = [
+  /^console\.warning: .*Route \/bench is rendering with server caches disabled\. .*nextjs\.org\/docs\/messages\/cache-bypass-in-dev/,
+  /^console\.warning: \[\.WebGL-0x[0-9a-f]+\]GL Driver Message \(OpenGL, Performance, [A-Z_]+, High\): GPU stall due to ReadPixels/,
+  /^console\.warning: You have Reduced Motion enabled on your device\. .*motion\.dev\/troubleshooting\/reduced-motion-disabled$/,
+];
+let errors: string[] = [];
 test.beforeEach(({ page }) => {
   errors = [];
-  page.on("pageerror", (e) => errors.push(e));
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() !== "error" && m.type() !== "warning") return;
+    const line = `console.${m.type()}: ${m.text()}`;
+    if (!BENIGN.some((re) => re.test(line))) errors.push(line);
+  });
 });
 test.afterEach(() => {
-  expect(errors.map((e) => e.message)).toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 async function openBench(page: Page) {
