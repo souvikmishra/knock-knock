@@ -5,7 +5,11 @@
 npm run dev     # Firebase emulators (Auth 9099, Firestore 8080, Functions 5001, UI 4000; project demo-knock-knock)
                 #   + next dev on :3000 (smoke uses :3100) pointed at them. Builds functions first; needs Java 21.
 npm test        # Vitest under the Auth + Firestore emulators: unit, Firestore rules and web config tests.
-                #   The functions emulator isn't started yet (step 2 extends this).
+                #   The functions emulator isn't started yet (step 2 extends this). The docs/design tests aren't in it.
+npm run test:film  # Vitest for the design tooling (vitest.film.config.ts): the bench kit export and the teaser pipeline
+                #   (docs/design/**/*.test.mjs). No emulators; needs ffmpeg + ffprobe, Playwright's Chromium (pretest:film
+                #   installs it), the anatomy kit (~/.claude/skills/anatomy) and the network (compose loads Geist from Google
+                #   Fonts). Runs one file at a time: under parallel load capture.test.mjs's frame 0 sometimes differed.
 npm run check   # tsc --noEmit + ESLint for root tests/configs (tests/, e2e/, *.config.ts), web/ and functions/
                 #   (web runs `next typegen` first so it works in a fresh checkout)
 npm run smoke   # builds functions, then Playwright (WebKit iPhone 15 + Chromium) under the emulators:
@@ -61,9 +65,9 @@ functions/src/rules/ pure knock rules (cooldown, one live knock, door, transitio
 scripts/             helper scripts (require-java.mjs)
 tests/rules/         Firestore security rules tests
 e2e/                 Playwright smoke test; bench.spec.ts (the /bench route, Chromium only)
-vitest.config.ts  playwright.config.ts  firebase.json  .firebaserc  firestore.rules
+vitest.config.ts  vitest.film.config.ts  playwright.config.ts  firebase.json  .firebaserc  firestore.rules
 tsconfig.json  eslint.config.mjs   root type-check/lint for tests/, e2e/ and the root configs (web/ and functions/ have their own)
-package.json         root scripts: dev, test, check, smoke, bench:export, film
+package.json         root scripts: dev, test, test:film, check, smoke, bench:export, film
 docs/design/         step 2 design: mockups (step-2-looks-v*.html, built by looks/build.mjs), the SVG door kit (door/),
                      the old asset bench (asset-bench.html + bench/bench.mjs, frozen), the 3D house (blender/house.py ->
                      models/house.glb + house.blend), research and handoff notes
