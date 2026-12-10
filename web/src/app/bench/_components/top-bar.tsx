@@ -36,7 +36,7 @@ export function TopBar({ assetName, mode, can3d, onMode, night, onNight, closed,
   const ready = mode !== null;
   return (
     <header className="col-span-full flex h-14 min-w-0 items-center gap-3 border-b bg-background px-4 max-[900px]:h-auto max-[900px]:flex-wrap max-[900px]:py-2">
-      <h1 className="m-0 text-[15px] font-medium tracking-tight">Asset bench</h1>
+      <h1 className="m-0 text-[15px] font-medium tracking-tight text-balance">Asset bench</h1>
       {assetName && <span className="truncate text-sm text-muted-foreground max-[900px]:hidden">{assetName}</span>}
       <span className="flex-1" />
       <Segmented

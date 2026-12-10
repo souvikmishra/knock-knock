@@ -88,7 +88,7 @@ function Content({ asset, spec, st, sel, SW, notes, onChange, onNote, onDone }: 
         {asset.kind === "house" && (
           <>
             <Separator className="my-5" />
-            <h3 className="m-0 mb-4 text-sm font-medium">Whole house</h3>
+            <h3 className="m-0 mb-4 text-sm font-medium text-balance">Whole house</h3>
             {fields(WHOLE_HOUSE)}
           </>
         )}
@@ -111,7 +111,7 @@ function Content({ asset, spec, st, sel, SW, notes, onChange, onNote, onDone }: 
   );
 }
 
-const Title = ({ children }: { children: ReactNode }) => <h2 className="m-0 mb-1 text-lg leading-snug font-semibold tracking-tight">{children}</h2>;
+const Title = ({ children }: { children: ReactNode }) => <h2 className="m-0 mb-1 text-lg leading-snug font-semibold tracking-tight text-balance">{children}</h2>;
 const About = ({ children }: { children: ReactNode }) => <p className="m-0 mb-5 text-sm text-muted-foreground text-pretty">{children}</p>;
 const LABEL = "mb-2 block text-[13px] font-medium text-muted-foreground";
 
@@ -210,7 +210,7 @@ function NoteField({ part, kind, text, onNote }: { part: string; kind: Asset["ki
         className="min-h-21 resize-y rounded-[6px] text-sm"
         onChange={(e) => onNote(part, e.target.value)}
       />
-      <p id={id + "-hint"} className="m-0 mt-2 text-[13px] text-muted-foreground">Saved as you type. Copy changes takes every note.</p>
+      <p id={id + "-hint"} className="m-0 mt-2 text-[13px] text-muted-foreground text-pretty">Saved as you type. Copy changes takes every note.</p>
     </div>
   );
 }

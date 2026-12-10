@@ -15,7 +15,7 @@ export function CopyBox({ text, onClose }: { text: string; onClose(): void }) {
     <div
       role="region"
       aria-label="Changes to copy"
-      className="fixed right-4 bottom-4 z-50 w-[min(460px,calc(100%-32px))] rounded-[8px] border bg-background p-4"
+      className="fixed right-4 bottom-4 z-50 mr-[env(safe-area-inset-right)] mb-[env(safe-area-inset-bottom)] w-[min(460px,calc(100%-32px))] rounded-[8px] border bg-background p-4"
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
         e.stopPropagation();
@@ -23,7 +23,7 @@ export function CopyBox({ text, onClose }: { text: string; onClose(): void }) {
         onClose();
       }}
     >
-      <p className="m-0 mb-2 text-[13px] text-muted-foreground">Copy this and paste it into the chat:</p>
+      <p className="m-0 mb-2 text-[13px] text-muted-foreground text-pretty">Copy this and paste it into the chat:</p>
       <Textarea
         ref={area}
         readOnly

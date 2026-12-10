@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { useId } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { label, type Asset } from "../_lib/bench-data";
@@ -23,7 +24,7 @@ export interface AssetListProps {
 
 const ITEM =
   "flex h-8 w-full items-center gap-2 rounded-[6px] px-2 text-left text-sm outline-none transition-colors duration-150 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 aria-[current=true]:bg-muted aria-[current=true]:font-medium motion-reduce:transition-none";
-const HEADING = "m-0 px-2 pb-2 text-[13px] font-medium text-muted-foreground";
+const HEADING = "m-0 px-2 pb-2 text-[13px] font-medium text-balance text-muted-foreground";
 
 // The assets, grouped as on the street, then the parts of the one on the bench.
 export function AssetList({ assets, saved, SW, current, onOpen, parts, shownParts, sel, onSelect, onHover }: AssetListProps) {
@@ -66,7 +67,7 @@ export function AssetList({ assets, saved, SW, current, onOpen, parts, shownPart
                   <li key={p}>
                     <button
                       type="button"
-                      className={`${ITEM} ${off ? "text-muted-foreground" : ""}`}
+                      className={cn(ITEM, off && "text-muted-foreground")}
                       aria-label={label(p)}
                       aria-describedby={describedBy}
                       aria-current={p === sel}
