@@ -349,7 +349,7 @@ export function Bench() {
         for (const [mv, to] of moves) {
           if (to === undefined) continue;
           mv.stop();
-          if (o?.animate) animate(mv, to, PRESET);
+          if (o?.animate && !still()) animate(mv, to, PRESET);
           else mv.jump(to);
         }
       },

@@ -57,7 +57,7 @@ export function ControlBar({ views, view, onView, apart, parted, onApart, isolat
                 </span>
                 <Slider data-apart aria-labelledby={id} value={[pct]} min={0} max={100} format={PERCENT} onValueChange={(v) => onApart((Array.isArray(v) ? v[0] : (v as number)) / 100)} className="data-horizontal:w-24" />
               </TooltipTrigger>
-              <TooltipContent>
+              <TooltipContent className="motion-reduce:animate-none">
                 Take it apart <Kbd>E</Kbd>
               </TooltipContent>
             </Tooltip>
@@ -74,7 +74,7 @@ export function ControlBar({ views, view, onView, apart, parted, onApart, isolat
               >
                 Isolate
               </TooltipTrigger>
-              <TooltipContent>
+              <TooltipContent className="motion-reduce:animate-none">
                 Show only the selected part <Kbd>I</Kbd>
               </TooltipContent>
             </Tooltip>

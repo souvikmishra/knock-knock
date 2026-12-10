@@ -108,7 +108,7 @@ export function Segmented<T extends string>({ label, pill, options, value, isDis
           {...itemProps?.(v)}
           disabled={isDisabled(v)}
           className={cn(
-            "relative h-6 rounded-[6px] px-3 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-transparent hover:text-foreground aria-pressed:bg-transparent aria-pressed:text-foreground",
+            "relative h-6 rounded-[6px] px-3 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:bg-transparent hover:text-foreground aria-pressed:bg-transparent aria-pressed:text-foreground motion-reduce:transition-none",
             itemClassName,
           )}
         >
