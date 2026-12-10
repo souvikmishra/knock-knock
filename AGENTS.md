@@ -62,7 +62,8 @@ don't, they're not around. See `README.md` for the pitch.
 ```
 web/                 Next.js app (src/app, src/lib/firebase/, src/components/); web/AGENTS.md has Next 16 agent
                      notes: read it before writing Next-specific code
-web/src/app/bench/   dev-only route /bench: the asset bench (shadcn + Motion + three; 404 in production)
+web/src/app/bench/   dev-only route /bench: the asset bench (shadcn + Motion + three). The page 404s in production, but
+                     its kit in web/public/bench/ (kit.js, kit.css, house.glb) is static and still served there
 functions/           Cloud Functions (TypeScript, builds to functions/lib/): callables, expiry task, push sender
 functions/src/rules/ pure knock rules (cooldown, one live knock, door, transitions), unit-tested (only the window helpers so far)
 scripts/             helper scripts (require-java.mjs)
