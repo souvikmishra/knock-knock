@@ -211,3 +211,22 @@ test("the film's targets: inspector chips and swatches by path and value, and th
   await page.mouse.up();
   expect((await state(page)).apart).toBe(1);
 });
+
+test("the page theme: System follows the OS, a pick is kept, the film stays light", async ({ page }) => {
+  const dark = () => page.evaluate(() => document.documentElement.classList.contains("dark"));
+  const theme = page.getByRole("group", { name: "Page theme" });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openBench(page);
+  await expect(theme.getByRole("button", { name: "System" })).toHaveAttribute("aria-pressed", "true");
+  expect(await dark()).toBe(true);
+  await theme.getByRole("button", { name: "Light" }).click();
+  expect(await dark()).toBe(false);
+  await page.reload();
+  expect(await dark()).toBe(false); // before hydration too: the <head> script read the pick
+  await theme.getByRole("button", { name: "Dark" }).click();
+  await page.emulateMedia({ colorScheme: "light" });
+  expect(await dark()).toBe(true);
+  await page.goto("/bench?film=1");
+  expect(await dark()).toBe(false);
+  await expect(theme).toHaveCount(0);
+});

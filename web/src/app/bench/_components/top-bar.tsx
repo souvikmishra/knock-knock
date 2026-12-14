@@ -6,11 +6,13 @@ import type { Ref } from "react";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { Mode } from "../_lib/film-api";
+import type { Theme } from "../_lib/theme";
 
 const UI_EASE = [0.23, 1, 0.32, 1] as const;
 const MODES: [Mode, string][] = [["svg", "Drawing"], ["gl", "3D"], ["both", "Both"]];
 const TIMES: ["day" | "night", string][] = [["day", "Day"], ["night", "Night"]];
 const DOORS: ["open" | "closed", string][] = [["open", "Open"], ["closed", "Closed"]];
+const THEMES: [Theme, string][] = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
 
 export interface TopBarProps {
   /** The asset on the bench, once the kit has loaded. */
@@ -30,9 +32,12 @@ export interface TopBarProps {
   onReset(): void;
   onCopy(): void;
   copyRef?: Ref<HTMLButtonElement>;
+  /** The page's own light or dark: null until read from storage; undefined hides the switch (the film is always light). */
+  theme?: Theme | null;
+  onTheme(t: Theme): void;
 }
 
-export function TopBar({ assetName, mode, can3d, onMode, night, onNight, closed, canClose, onClosed, onReset, onCopy, copyRef }: TopBarProps) {
+export function TopBar({ assetName, mode, can3d, onMode, night, onNight, closed, canClose, onClosed, onReset, onCopy, copyRef, theme, onTheme }: TopBarProps) {
   const ready = mode !== null;
   return (
     <header className="col-span-full flex h-14 min-w-0 items-center gap-3 border-b bg-background px-4 max-[900px]:h-auto max-[900px]:flex-wrap max-[900px]:py-2">
@@ -65,6 +70,17 @@ export function TopBar({ assetName, mode, can3d, onMode, night, onNight, closed,
         onChange={(d) => onClosed(d === "closed")}
       />
       <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+      {theme !== undefined && (
+      <Segmented
+        label="Page theme"
+        pill="theme-pill"
+        options={THEMES}
+        value={theme}
+        isDisabled={() => theme === null}
+        className="max-[900px]:order-last"
+        onChange={onTheme}
+      />
+      )}
       <Button variant="outline" className="h-8 rounded-[6px] px-3 text-[13px]" disabled={!ready} onClick={onReset}>
         Reset
       </Button>

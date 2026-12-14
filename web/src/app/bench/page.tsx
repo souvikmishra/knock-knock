@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Bench } from "./_components/bench";
+import { THEME_SCRIPT } from "./_lib/theme";
 
 export const metadata: Metadata = {
   title: "Asset bench · Knock Knock",
@@ -11,5 +12,11 @@ export const metadata: Metadata = {
 // A dev tool: the asset bench is never part of a production build.
 export default function BenchPage() {
   if (process.env.NODE_ENV === "production") notFound();
-  return <Bench />;
+  return (
+    <>
+      {/* sets the dark class before first paint, so a dark pick never flashes light */}
+      <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      <Bench />
+    </>
+  );
 }

@@ -8,6 +8,7 @@ import { changesText, KEY, loadSaved, save, type Saved } from "../_lib/changes";
 import type { Mode } from "../_lib/film-api";
 import { loadKit, type Kit } from "../_lib/kit";
 import type { Spec } from "../_lib/kit-types";
+import { isDark, isTheme, THEME_KEY, type Theme } from "../_lib/theme";
 import { AssetList } from "./asset-list";
 import { ControlBar } from "./control-bar";
 import { CopyBox } from "./copy-box";
@@ -65,6 +66,21 @@ const FILM_CSS = `*, *::before, *::after { transition: none !important; animatio
 [data-film-hide], nextjs-portal { display: none !important; }`;
 
 const noSubscribe = () => () => {};
+
+// the theme pick, read from storage: this tab's changes and other tabs' (the storage event)
+const themeListeners = new Set<() => void>();
+const readTheme = (): Theme => {
+  const t = readStored(THEME_KEY);
+  return isTheme(t) ? t : "system";
+};
+function subscribeTheme(l: () => void) {
+  themeListeners.add(l);
+  window.addEventListener("storage", l);
+  return () => {
+    themeListeners.delete(l);
+    window.removeEventListener("storage", l);
+  };
+}
 const filmFromUrl = () => new URLSearchParams(window.location.search).get("film") === "1";
 
 function deferred() {
@@ -367,6 +383,28 @@ export function Bench() {
     };
   });
   const film = useSyncExternalStore(noSubscribe, filmFromUrl, () => false);
+
+  // page chrome only: System follows the OS; the <head> script set the class before first paint
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, () => null);
+  useEffect(() => {
+    if (!theme) return;
+    const html = document.documentElement;
+    const apply = () => html.classList.toggle("dark", isDark(theme, film));
+    apply();
+    const os = matchMedia("(prefers-color-scheme: dark)");
+    os.addEventListener("change", apply);
+    return () => os.removeEventListener("change", apply);
+  }, [theme, film]);
+  // leaving the bench: the rest of the app has no dark mode yet
+  useEffect(() => () => document.documentElement.classList.remove("dark"), []);
+  const chooseTheme = (t: Theme) => {
+    if (t === "system") {
+      try {
+        localStorage.removeItem(THEME_KEY);
+      } catch {}
+    } else store(THEME_KEY, t);
+    themeListeners.forEach((l) => l());
+  };
   useFilm(getState, ready, filmActions, stage);
   useFilmClock(film);
 
@@ -387,6 +425,8 @@ export function Bench() {
         onReset={reset}
         onCopy={copy}
         copyRef={copyButton}
+        theme={film ? undefined : theme}
+        onTheme={chooseTheme}
       />
       <nav aria-label="Assets and parts" className="flex min-h-0 flex-col border-r bg-background max-[900px]:max-h-[40vh] max-[900px]:border-r-0 max-[900px]:border-b">
         {loaded && on && (
