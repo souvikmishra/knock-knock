@@ -15,7 +15,7 @@ npm run check   # tsc --noEmit + ESLint for root tests/configs (tests/, e2e/, *.
 npm run smoke   # builds functions, then Playwright (WebKit iPhone 15 + Chromium) under the emulators:
                 #   loads the home page, which signs in anonymously and shows "connected".
                 #   Step 2 extends it to the real knock -> open -> tel: flow. Also runs e2e/bench.spec.ts on Chromium
-                #   (/bench: 12 tests; fails on page errors and console errors or warnings). Alone, without the
+                #   (/bench: 14 tests; fails on page errors and console errors or warnings). Alone, without the
                 #   emulators: `npx playwright test e2e/bench.spec.ts --project chromium`.
 npm run bench:export  # writes web/public/bench/{kit.js,kit.css,house.glb} from docs/design (the /bench route's house kit); rerun after
                 #   changing door-kit.js, kk3d.js, door.css or house.glb. Needs the anatomy kit (~/.claude/skills/anatomy).
@@ -36,11 +36,12 @@ npm run film    # renders the 29 s bench teaser to docs/design/film/out/teaser.m
 Product idea: instead of texting "hi" and waiting, you **knock**. If they open, you're talking right away. If they
 don't, they're not around. See `README.md` for the pitch.
 
-## Stage: step 1 done (scaffold + feedback loop); next: step 2 design, then step 2
-- **Start here if you're picking this up:** `docs/handoff/2026-11-28-step-2-design.md` (where things stand, founder
-  preferences on costs/merging/signed commits, and the design work in progress).
-- The v0 spec is in `docs/spec-v0.md`. Every decision behind it is in `docs/decisions/` (0001–0016). Read
-  both before building. If code and spec disagree, raise it; don't silently pick one.
+## Stage: step 2 design locked (decisions 0001–0024, round 6.6 / v20); next: plan and build step 2
+- **Start here if you're picking this up:** `docs/spec-v0.md` and `docs/decisions/` (0001–0024) are locked from the
+  approved round 6.6 mockups (`docs/design/step-2-looks-v20.html`). See `docs/handoff/2026-11-28-step-2-design.md` for
+  founder preferences on costs, merging, and GPG-signed commits.
+- Read `docs/spec-v0.md` and `docs/decisions/` (0001–0024) before building. If code and spec disagree, raise it; don't
+  silently pick one.
 - New product decisions get a new `docs/decisions/NNNN-title.md` (context, decision, alternatives, principle check).
 
 ## Stack ([0012](docs/decisions/0012-stack.md))
@@ -95,9 +96,12 @@ non-interactive shells (agents, scripts) need `export PATH="/opt/homebrew/opt/op
    `firebase init` (Firestore, Functions in TS, Emulators; App Hosting waits for step 5, it needs a real project), `shadcn init` in `web/`, port
    friendlyeats' `lib/firebase` setup to TS. Add Vitest and Playwright. `dev`, `test`, `check` and `smoke` all pass on an empty app (smoke can
    just load the home page at this point). Commit.
-2. **Smallest knock → open, end to end.** Two emulator users made neighbours by a seed script; `knock()` and
-   `open()` callables with the rules in transactions; Doors screen, knock sheet, full-screen door, Door's open
-   screen, live via `onSnapshot`. No push. Turn the smoke test into the real knock → open → `tel:` check.
+2. **Smallest knock → open, end to end.** Two emulator users made neighbours by a seed script; `knock(to)` (fixed
+   10-min window, no pre-knock sheet, [0018](docs/decisions/0018-knock-model.md)) and `open(id)` callables with the
+   rules in transactions; 3D Street screen with walk-up + frosted-glass door dock ([0022](docs/decisions/0022-street-navigation-search-arrange-and-sky.md)),
+   inside-hall answer screen ([0024](docs/decisions/0024-answering-from-inside.md)), and immediate hand-off
+   ([0021](docs/decisions/0021-ways-in-and-handoff.md)), live via `onSnapshot`. No push. Turn the smoke test into the
+   real knock → open → hand-off check.
    Carry-overs from the step 1 review:
    - `npm run dev` should also watch-build functions (today it builds once in `predev`).
    - `npm test` needs the functions emulator and a functions build, and `fileParallelism: false` for the rules
@@ -110,30 +114,32 @@ non-interactive shells (agents, scripts) need `export PATH="/opt/homebrew/opt/op
 5. **First deploy and a real iPhone.** **Ask the founder first** ([0015](docs/decisions/0015-setup-and-deploys.md));
    they create the project and repo. Then add App Hosting (`firebase init apphosting`, `apphosting.yaml`). Check the pre-test list in spec §8 items 1–4 on real iPhones. If delivery
    or the invite hand-over fails, stop and report before building further.
-6. **Expiry and the quiet outcomes.** Expiry task + fade push + faint line + knock back; Not now (+ later today);
-   take it back; cooldown; the 5-minute "reach out when you can" fallback.
-7. **Door and settings.** Open/closed with auto-reopen; settings (phone, FaceTime handle, ways in, invite reset,
-   remove neighbour).
+6. **Expiry and the quiet outcomes.** Expiry task + fade push + structured Notes on the mat ([0019](docs/decisions/0019-notes-on-the-mat.md))
+   + knock back; Not now (+ later today); take it back; cooldown; the 5-minute "reach out when you can" fallback.
+7. **Door, My knock, and settings.** Open/closed with auto-reopen; Build your door ([0020](docs/decisions/0020-customisable-houses-and-doors.md)),
+   3-style My knock ([0023](docs/decisions/0023-your-knock-rhythm-and-styles.md)), Arrange your street, and settings
+   (phone, FaceTime, Telegram, ways in, invite reset, remove neighbour).
 8. **Ready for the test.** Delivery-metric logging, `handoffTappedAt`, onboarding polish, the full spec §8
    checklist on real iPhones, the tester data notice ([0014](docs/decisions/0014-data-kept-during-test.md)).
 
-## Design, motion and sound ([0016](docs/decisions/0016-look-motion-and-sound.md))
+## Design, motion and sound ([0016](docs/decisions/0016-look-motion-and-sound.md)–[0024](docs/decisions/0024-answering-from-inside.md))
 - **Ideology:** [Family values](https://benji.org/family-values),
   [Rauno: interaction design, frequency & novelty](https://rauno.me/craft/interaction-design#frequency-novelty),
   [UX Language](https://www.uxlanguage.com/overview). Distilled into 12 rules in `docs/design/research/ideology.md`.
 - **Mood:** [Inspora](https://www.inspora.design/) for direction only. Never copy a specific creator's work.
-- **Icons:** the `draw-icons` skill ([skills.ronykax.com/draw-icons](https://skills.ronykax.com/draw-icons)), after
-  the palette is chosen. **Design-system lint:** [`@shadcn/lint`](https://github.com/shadcn-ui/lint).
-- Research notes for all of these: `docs/design/research/`. Mockups: `docs/design/step-2-looks.html`.
+- **Icons:** the `draw-icons` skill ([skills.ronykax.com/draw-icons](https://skills.ronykax.com/draw-icons)).
+  **Design-system lint:** [`@shadcn/lint`](https://github.com/shadcn-ui/lint).
+- Research notes: `docs/design/research/`. Locked mockups: `docs/design/step-2-looks-v20.html` (round 6.6).
 - **Components:** [Arc UI](https://uiarc.dev/), [Pin UI](https://www.pinui.xyz/#components),
-  [Bencho](https://bencho.dev/), installed through the shadcn CLI and restyled to one theme.
-- **Illustrations:** [Linejig](https://linejig.com/) (engine MIT, 12 free figures) or the `anatomy` skill.
-- **Houses** are the 3D model ([0017](docs/decisions/0017-3d-houses.md)): one model in every view (no part may depend
-  on the camera), checked in the asset bench: `npm run dev -w web`, then `/bench` (turn, take apart, tweak).
-  `docs/design/asset-bench.html` and `bench/bench.mjs` are frozen; `/bench` is the live bench. Check camera
-  moves frame by frame (`node docs/design/door/check-move.mjs`), not by feel.
-- **Sounds:** [sensory-ui](https://www.sensory-ui.com/) for UI cues; [Bencho](https://bencho.dev/) sounds (Knock,
-  Rap) for the knock, once its licence is checked.
+  [Bencho](https://bencho.dev/), installed through the shadcn CLI and restyled to one frosted-glass & Inter theme ([0022](docs/decisions/0022-street-navigation-search-arrange-and-sky.md)).
+- **Houses & street** are real 3D ([0017](docs/decisions/0017-3d-houses.md), [0020](docs/decisions/0020-customisable-houses-and-doors.md), [0024](docs/decisions/0024-answering-from-inside.md)): one model in every view (no part may depend
+  on the camera; hall interior verified clear of door swing at export), checked in the asset bench: `npm run dev -w web`,
+  then `/bench` (Outside/Inside, turn, take apart, tweak, System/Light/Dark). `docs/design/asset-bench.html` and
+  `bench/bench.mjs` are frozen; `/bench` is the live bench. Check camera moves frame by frame
+  (`node docs/design/door/check-move.mjs --page v20`), not by feel.
+- **Sounds:** all door timbres (8 materials), brass ring knocker, doorbell chime, and door-open cues are synthesized
+  live in Web Audio — user's 3-style knock patterns × the house owner's door ([0023](docs/decisions/0023-your-knock-rhythm-and-styles.md)).
+  [sensory-ui](https://www.sensory-ui.com/) for subtle UI cues where helpful.
 - **Motion review:** use the `web-animation-design` skill (Emil Kowalski's animations.dev) for every piece of
   motion before calling it done.
 - Motion never delays the hand-off. No error sounds or red for "not now"/"not in". Nothing that looks like online
