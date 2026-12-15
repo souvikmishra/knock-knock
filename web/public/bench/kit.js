@@ -1535,7 +1535,7 @@ const DK = (() => {
 //
 //   const view = KK3D.makeView(canvas);            view.place({ az, el, k, w, h, focus, at }); view.render();
 //   const house = KK3D.makeHouse(spec, state);      view.add(house); house.update(spec, state);
-//   house.set({ explode, fade, sel, dim, hover, isolate, x });  house.door(theta, knock)
+//   house.set({ explode, fade, sel, dim, hover, isolate, only, x });  (only: an array of part names to draw, or null)  house.door(theta, knock)
 //     (with sel, the other parts fade to 0.18 opacity; dim 0..1 eases that, 1 by default)
 //   house.update(spec2, state2, { blend: true }); house.mix(t)   // t 0..1 eases the colours from what was shown to the new ones
 //
@@ -1551,6 +1551,20 @@ const KK3D = (() => {
   // colours that don't come from the spec (the same as docs/design/blender/house.py)
   // looking at your own door from your hall, the back and the roof are cut away (like a doll's house)
   // inside the house it's lit by the hall lamp: these parts don't take the night's blue
+  // round 6.6: a painted sign is lettering on a cream board; ink is picked for contrast (WCAG ratio)
+  const PAINTED_BOARD = "#efe7d6";
+  function relLum(hexStr) {
+    const n = parseInt(String(hexStr).replace("#", "").slice(0, 6), 16), ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  }
+  const contrast = (a, b) => { const [l1, l2] = [relLum(a), relLum(b)].sort((u, v) => v - u); return (l1 + 0.05) / (l2 + 0.05); };
+  const bestInk = (board) => (contrast("#1d1a17", board) >= contrast("#f8f4ea", board) ? "#1d1a17" : "#f8f4ea");
+  // a text plane's width over its height, as drawn now (its geometry, stretched by the sign's length)
+  function planeAspect(p) {
+    const g = p.o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+    const b = g.boundingBox, w = (b.max.x - b.min.x) * Math.abs(p.o.scale.x), h = Math.max(b.max.y - b.min.y, b.max.z - b.min.z) * Math.abs(p.o.scale.y || 1);
+    return w > 0 && h > 0 ? w / h : 4;
+  }
   const INDOOR = new Set(["lining", "hall", "hall back", "curtains"]);
   const CUTAWAY = new Set(["back wall", "left wall", "back parapet", "left parapet", "roof deck", "chimney", "skylight", "roof planters", "hall back"]);
   const FIXED = { ridge: "#6f747b", gutter: "#2d3036", hall: "#d8cfc0", deck: "#6f6a64", cornice: "#f1ece1", chimney: "#a35f46", chimneypot: "#b07357", skylight: "#e9e4d8", planter: "#b06a46",
@@ -1608,8 +1622,9 @@ const KK3D = (() => {
       const p = { o, part: u.part, role: u.role, variant: u.variant ?? "", explode: new T.Vector3(...K(u.explode ?? [0, 0, 0])), sign: u.sign, tone: u.tone ?? "edge" };
       if (o.isMesh) {
         if (u.text) {
-          const cv = document.createElement("canvas"); cv.width = 512; cv.height = 128;
+          const cv = document.createElement("canvas"); cv.width = 1024; cv.height = 256;
           const tex = new T.CanvasTexture(cv); tex.flipY = false; // glTF texture coordinates run top to bottom
+          tex.minFilter = T.LinearMipmapLinearFilter; tex.magFilter = T.LinearFilter;
           p.text = { kind: u.text, canvas: cv, tex, last: "" };
           o.material = new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
           o.renderOrder = 2;
@@ -1654,30 +1669,55 @@ const KK3D = (() => {
       if (role === "glass") return [hex(n ? (st.closed ? GLASS_CLOSED : sw("glow", spec.glow)) : GLASS_DAY), n && !st.closed];
       if (role === "roof") return [hex(sw("roof", spec.roof ?? (spec.roofStyle === "slate" ? "slate" : "terracotta"))), false];
       const c = { wall: sw("wall", spec.wall.color), door: sw("door", spec.leaf.color), frame: sw("frame", spec.frame.color), stone: sw("stone", spec.porch.color),
-        plinth: SW.stone.grey, sign: sw("sign", spec.sign.color), finish: sw("finish", spec.finish), mat: sw("mat", spec.mat), rug: sw("rug", spec.rug) }[role] ?? FIXED[role] ?? "#cccccc";
+        plinth: SW.stone.grey, sign: spec.sign.style === "painted" ? PAINTED_BOARD : sw("sign", spec.sign.color), finish: sw("finish", spec.finish), mat: sw("mat", spec.mat), rug: sw("rug", spec.rug) }[role] ?? FIXED[role] ?? "#cccccc";
       return [hex(c), false];
     }
-    const signWidth = () => Math.max(24, (spec.name || "Home").slice(0, 10).length * 4.3 + 12);
+    const signWidth = () => Math.min(58, Math.max(26, (spec.name || "Home").slice(0, 10).length * 5 + 14));
     const visitorWidth = () => Math.min(40, Math.max(24, (st.visitor?.name || "").slice(0, 10).length * 4.3 + 12));
     function paint(p) {
+      const night = !!st.night, dark = hex(NIGHT), black = new T.Color(0, 0, 0);
+      // exact shaded colour of a front-facing (+Y in kit, +Z in three.js) flat face under LIGHT_DEG = 65 (k = 0.11)
+      const frontShade = (c, isNight) => (isNight ? c.clone().lerp(dark, 0.48) : c.clone()).lerp(black, 0.11);
       if (p.text.kind === "visitor") {
         // the visitor's calling card: their name on their board colour, readable from inside your door
-        const v = st.visitor ?? {}, board = v.sign?.style === "painted" ? "#efe7d6" : SW.sign[v.sign?.color] ?? "#5a3d2b", bc = hex(board);
-        const colour = 0.299 * bc.r + 0.587 * bc.g + 0.114 * bc.b > 0.59 ? "#1d1a17" : "#f4efe4", words = (v.name || "").slice(0, 10), key = "visitor" + words + colour;
+        const v = st.visitor ?? {}, board = v.sign?.style === "painted" ? PAINTED_BOARD : SW.sign[v.sign?.color] ?? "#5a3d2b";
+        const bg = "#" + hex(board).lerp(black, 0.18).getHexString();
+        const colour = bestInk(bg), words = (v.name || "").slice(0, 10), key = "visitor" + words + colour + bg;
         if (key === p.text.last) return; p.text.last = key;
-        const cv = p.text.canvas, x = cv.getContext("2d"); x.clearRect(0, 0, cv.width, cv.height);
-        x.fillStyle = colour; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "600 76px Inter, system-ui, sans-serif";
-        x.fillText(words, cv.width / 2, cv.height / 2 + 4); p.text.tex.needsUpdate = true; return;
+        const cv = p.text.canvas, x = cv.getContext("2d");
+        x.fillStyle = bg; x.fillRect(0, 0, cv.width, cv.height);
+        x.fillStyle = colour; x.textAlign = "center"; x.textBaseline = "middle"; x.font = "600 132px Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif";
+        x.fillText(words, cv.width / 2, cv.height / 2 + 6); p.text.tex.needsUpdate = true; return;
       }
-      const style = spec.sign.style, words = p.text.kind === "tag" ? st.backAt ?? "Back soon" : (spec.name || "Home").slice(0, 10);
-      const ink = SW.sign[spec.sign.color] ?? spec.sign.color;
-      const c = hex(ink), lum = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b;
-      const colour = p.text.kind === "tag" ? "#2b2a29" : style === "painted" ? ink : lum > 0.59 ? "#1d1a17" : "#f4efe4";
-      const key = words + colour + style + p.text.kind; if (key === p.text.last) return; p.text.last = key;
-      const cv = p.text.canvas, x = cv.getContext("2d"); x.clearRect(0, 0, cv.width, cv.height);
+      // Crisp architectural plaque: opaque front-face-matched background (eliminates WebGL alpha-edge haze), subtle
+      // inset hairline border on board/painted styles, and WCAG contrast-checked Inter Semibold lettering.
+      const style = spec.sign.style, tag = p.text.kind === "tag", words = tag ? st.backAt ?? "Back soon" : (spec.name || "Home").slice(0, 10);
+      const baseBoard = tag ? FIXED.tag : style === "painted" ? PAINTED_BOARD : SW.sign[spec.sign.color] ?? spec.sign.color;
+      const shaded = frontShade(hex(baseBoard), night), bg = "#" + shaded.getHexString();
+      const own = SW.sign[spec.sign.color] ?? spec.sign.color;
+      const ownShaded = "#" + frontShade(hex(own), night).getHexString();
+      let colour = tag ? "#242220" : style === "painted" && contrast(ownShaded, bg) >= 4.5 ? ownShaded : bestInk(bg);
+      if (!tag && night && colour === "#f8f4ea") colour = "#efe8da";
+      const aspect = planeAspect(p);
+      const key = words + colour + bg + style + aspect.toFixed(2) + p.text.kind; if (key === p.text.last) return; p.text.last = key;
+      const cv = p.text.canvas, x = cv.getContext("2d");
+      x.fillStyle = bg; x.fillRect(0, 0, cv.width, cv.height);
+      // the canvas is stretched onto the plane: widen x by what the plane squeezes, so letters and borders keep true proportion
+      const sx = cv.width / cv.height / aspect, uw = cv.width / sx, uh = cv.height;
+      x.save(); x.scale(sx, 1);
+      if (!tag && style !== "plate") {
+        // clean architectural inset hairline matching the house's crisp illustrated edge weight
+        const pad = 16;
+        x.strokeStyle = "#" + shaded.clone().lerp(hex(night ? INK_NIGHT : INK_DAY), 0.34).getHexString();
+        x.lineWidth = 4;
+        x.strokeRect(pad, pad, uw - pad * 2, uh - pad * 2);
+      }
+      let px = uh * (tag ? 0.56 : 0.54);
+      x.font = `600 ${px}px Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif`;
+      const room = uw * (tag ? 0.88 : 0.82), w = x.measureText(words).width;
+      if (w > room) { px *= room / w; x.font = `600 ${px}px Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif`; }
       x.fillStyle = colour; x.textAlign = "center"; x.textBaseline = "middle";
-      x.font = `600 ${p.text.kind === "tag" ? 64 : style === "painted" ? 84 : 76}px Inter, system-ui, sans-serif`;
-      x.fillText(words, cv.width / 2, cv.height / 2 + 4); p.text.tex.needsUpdate = true;
+      x.fillText(words, uw / 2, uh / 2 + px * 0.04); x.restore(); p.text.tex.needsUpdate = true;
     }
     // apply the spec, the state and the look (taken apart, faded, selected) to every piece
     function apply() {
@@ -1685,7 +1725,7 @@ const KK3D = (() => {
       const night = !!st.night, ink = hex(night ? INK_NIGHT : INK_DAY), dark = hex(NIGHT), accent = hex(look.accent);
       const sw2 = signWidth(), dx = (sw2 - 24) / 2, vw2 = visitorWidth(), vdx = (vw2 - 24) / 2;
       for (const p of pieces) {
-        const on = shows(p.variant) && (!look.isolate || !look.sel || p.part === look.sel) && !(look.cutaway && CUTAWAY.has(p.part));
+        const on = shows(p.variant) && (!look.isolate || !look.sel || p.part === look.sel) && !(look.cutaway && CUTAWAY.has(p.part)) && (!look.only || look.only.includes(p.part));
         p.o.visible = on; if (!on) continue;
         const pos = p.base.clone();
         if (p.part !== "door") pos.addScaledVector(p.explode, look.explode);
@@ -1769,7 +1809,12 @@ const KK3D = (() => {
     let size = [1, 1], az = 90;
     const view = {
       renderer, scene, camera, houses,
-      add(h) { houses.push(h); scene.add(h.root); return h; },
+      add(h) {
+        houses.push(h); scene.add(h.root);
+        const aniso = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+        if (h.pieces) for (const p of h.pieces) if (p.text) { p.text.tex.anisotropy = aniso; p.text.tex.needsUpdate = true; }
+        return h;
+      },
       remove(h) { const i = houses.indexOf(h); if (i >= 0) houses.splice(i, 1); scene.remove(h.root); },
       // look from (az, el) at k px per unit, with kit point `focus` at canvas pixel `at` (default: the middle)
       place({ az: a, el, k, w, h, focus, at = [w / 2, h / 2] }) {

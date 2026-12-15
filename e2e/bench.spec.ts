@@ -230,3 +230,21 @@ test("the page theme: System follows the OS, a pick is kept, the film stays ligh
   expect(await dark()).toBe(false);
   await expect(theme).toHaveCount(0);
 });
+
+test("a house has an outside and an inside that share its colours", async ({ page }) => {
+  await openBench(page);
+  const spec = () => page.evaluate(() => window.__bench!.film.state.spec as { leaf: { color: string } });
+  await page.evaluate(() => window.__bench!.film.change("leaf.color", "sage"));
+  const id = await page.evaluate(() => window.__bench!.film.state.asset);
+  await page.locator('[data-side-toggle="inside"]').click();
+  await expect(page.locator('[data-side-toggle="inside"]')).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => window.__bench!.film.state.asset)).toBe(id);
+  expect((await spec()).leaf.color).toBe("sage"); // the green door stays green inside
+  await page.locator('[data-mode-toggle="gl"]').click();
+  await expect(page.locator("#v-gl canvas")).toBeVisible();
+  await page.locator('[data-side-toggle="outside"]').click();
+  expect((await spec()).leaf.color).toBe("sage");
+  await page.reload();
+  await page.waitForFunction(() => !!window.__bench?.film);
+  await expect(page.locator('[data-side-toggle="outside"]')).toHaveAttribute("aria-pressed", "true");
+});

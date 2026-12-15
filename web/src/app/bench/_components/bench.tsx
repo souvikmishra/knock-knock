@@ -2,7 +2,7 @@
 
 import { animate, useMotionValue, useReducedMotion, type AnimationPlaybackControls } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { isSwatchPath, makeAssets, partsHere, VIEWS, type Asset } from "../_lib/bench-data";
+import { insideOf, isSwatchPath, makeAssets, partsHere, VIEWS, type Asset } from "../_lib/bench-data";
 import { shortestTurn } from "../_lib/camera";
 import { changesText, KEY, loadSaved, save, type Saved } from "../_lib/changes";
 import type { Mode } from "../_lib/film-api";
@@ -23,7 +23,7 @@ const wrap360 = (a: number) => ((a % 360) + 360) % 360;
 const UI_EASE = [0.23, 1, 0.32, 1] as const;
 // presets turn the camera on a spring that settles in about half a second, without overshoot
 const PRESET = { type: "spring", visualDuration: 0.5, bounce: 0 } as const;
-const MODE_KEY = KEY + "-mode", OPEN_KEY = KEY + "-open";
+const MODE_KEY = KEY + "-mode", OPEN_KEY = KEY + "-open", SIDE_KEY = KEY + "-side";
 // read when a move starts, so it follows the setting even if it changes while the bench is open
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -114,6 +114,9 @@ export function Bench() {
 
   // the latest bench and saved changes, for handlers that run twice before React renders (the film calls them back to back)
   const onRef = useRef<OnBench | null>(null), savedRef = useRef(saved);
+  // a house's outside or inside: the same asset and spec, from the street or from the hall
+  // (the film is always the outside, as approved)
+  const sideRef = useRef<"outside" | "inside">(typeof window !== "undefined" && !filmFromUrl() && readStored(SIDE_KEY) === "inside" ? "inside" : "outside");
   // where apart is heading, and the camera turn that goes with taking it apart from straight on
   const apartTo = useRef(0), apartTurn = useRef<AnimationPlaybackControls[]>([]);
   const setOn = useCallback((next: OnBench) => {
@@ -128,8 +131,9 @@ export function Bench() {
 
   const open = useCallback(
     (l: Loaded, id: string) => {
-      const a = l.data.byId[id] ?? l.data.ASSETS[0], s = savedRef.current;
-      // always a copy: the inside asset shares Arjun's spec object
+      const base = l.data.byId[id] ?? l.data.ASSETS[0], s = savedRef.current;
+      const a = sideRef.current === "inside" ? insideOf(base) : base;
+      // always a copy: saved changes are kept by asset id, so a house's outside and inside share them
       const spec = a.spec ? (clone(s.specs[a.id] ? merge(a.spec, s.specs[a.id]) : a.spec) as Spec) : null;
       setOn({ asset: a, spec, st: { ...clone(a.st), ...clone(s.st[a.id] ?? {}) } });
       setSel(null);
@@ -145,6 +149,27 @@ export function Bench() {
     },
     [apart, az, el, zoom, setOn],
   );
+
+  // Outside / Inside: keep the spec, the state and the selection's colours; only the camera and what's drawn change
+  const chooseSide = (side: "outside" | "inside") => {
+    const cur = onRef.current;
+    if (!loaded || !cur || side === sideRef.current) return;
+    sideRef.current = side;
+    store(SIDE_KEY, side);
+    const base = loaded.data.byId[cur.asset.id];
+    if (!base || base.kind === "furniture") return;
+    const asset = side === "inside" ? insideOf(base) : base;
+    setOn({ ...cur, asset, st: side === "inside" ? { ...cur.st, theta: 0 } : cur.st });
+    setSel(null);
+    setHover(null);
+    setIsolate(false);
+    const v = VIEWS[asset.kind][0];
+    apartTo.current = 0;
+    apart.jump(0);
+    az.jump(v[1]);
+    el.jump(v[2]);
+    zoom.jump(1);
+  };
 
   useEffect(() => {
     let live = true;
@@ -168,10 +193,10 @@ export function Bench() {
     };
   }, [open]);
 
-  // only houses are built in Blender so far, and 3D needs WebGL
-  const can3d = glOk && on?.asset.kind === "house";
+  // only houses (outside and inside) are built in Blender so far, and 3D needs WebGL
+  const can3d = glOk && !!on && on.asset.kind !== "furniture";
   const shown: Mode = can3d ? mode : "svg";
-  const note = !loaded ? null : !glOk ? "3D needs WebGL" : on && on.asset.kind !== "house" ? "3D: houses only so far" : null;
+  const note = !loaded ? null : !glOk ? "3D needs WebGL" : on && on.asset.kind === "furniture" ? "3D: houses only so far" : null;
 
   const chooseMode = (m: Mode) => {
     setMode(m);
@@ -420,7 +445,9 @@ export function Bench() {
         night={on ? !!on.st.night : null}
         onNight={(night) => changeSt({ night })}
         closed={!!on?.st.closed}
-        canClose={on?.asset.kind === "house"}
+        canClose={on?.asset.kind === "house" || on?.asset.kind === "inside"}
+        side={on && on.asset.kind !== "furniture" ? (on.asset.kind === "inside" ? "inside" : "outside") : null}
+        onSide={chooseSide}
         onClosed={(closed) => changeSt({ closed, backAt: closed ? "Back 7 am" : undefined })}
         onReset={reset}
         onCopy={copy}

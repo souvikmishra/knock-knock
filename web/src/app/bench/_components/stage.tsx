@@ -218,7 +218,7 @@ function mountStage(els: Els, get: () => Drawn, placer: LabelPlacer, onLabels: (
     // Both: the drawing takes split/2 of the stage, from the side of the view that stays when it goes back to one
     const s = P.split.get(), svgFrac = single === "svg" ? 1 - s / 2 : s / 2;
     const svgW = Math.round(W * svgFrac), glW = W - svgW;
-    panes = { svg: svgW, gl: P.asset.kind === "house" && gl ? glW : 0 };
+    panes = { svg: svgW, gl: P.asset.kind !== "furniture" && gl ? glW : 0 };
     vSvg.style.width = svgW + "px";
     vSvg.style.visibility = svgW > 0 ? "" : "hidden";
     vGl.style.left = svgW + "px";
@@ -355,12 +355,12 @@ function mountStage(els: Els, get: () => Drawn, placer: LabelPlacer, onLabels: (
         });
       }
     }
-    const look: Look = { explode: apart, sel: dimSel, dim: dimT, hover, isolate, accent }, key = JSON.stringify(look);
+    const look: Look = { explode: apart, sel: dimSel, dim: dimT, hover, isolate, accent, cutaway: P.asset.kind === "inside" }, key = JSON.stringify(look);
     if (key !== gl.look) {
       gl.house.set(look);
       gl.look = key;
     }
-    const cam = camFor("house", { az: wrap360(P.az.get()), el: P.el.get(), zoom: P.zoom.get(), apart }, w, h);
+    const cam = camFor(P.asset.kind, { az: wrap360(P.az.get()), el: P.el.get(), zoom: P.zoom.get(), apart }, w, h);
     let focus = cam.focus, k = cam.scale * Math.sqrt(1.6);
     if (isolate && sel) {
       const b = gl.house.bounds(sel);

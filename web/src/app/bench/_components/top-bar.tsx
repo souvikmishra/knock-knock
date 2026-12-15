@@ -12,6 +12,7 @@ const UI_EASE = [0.23, 1, 0.32, 1] as const;
 const MODES: [Mode, string][] = [["svg", "Drawing"], ["gl", "3D"], ["both", "Both"]];
 const TIMES: ["day" | "night", string][] = [["day", "Day"], ["night", "Night"]];
 const DOORS: ["open" | "closed", string][] = [["open", "Open"], ["closed", "Closed"]];
+const SIDES: ["outside" | "inside", string][] = [["outside", "Outside"], ["inside", "Inside"]];
 const THEMES: [Theme, string][] = [["system", "System"], ["light", "Light"], ["dark", "Dark"]];
 
 export interface TopBarProps {
@@ -29,6 +30,9 @@ export interface TopBarProps {
   /** Open / Closed only applies to houses. */
   canClose: boolean;
   onClosed(closed: boolean): void;
+  /** A house's outside or inside; null for street pieces (and until the bench has loaded). */
+  side: "outside" | "inside" | null;
+  onSide(side: "outside" | "inside"): void;
   onReset(): void;
   onCopy(): void;
   copyRef?: Ref<HTMLButtonElement>;
@@ -37,13 +41,22 @@ export interface TopBarProps {
   onTheme(t: Theme): void;
 }
 
-export function TopBar({ assetName, mode, can3d, onMode, night, onNight, closed, canClose, onClosed, onReset, onCopy, copyRef, theme, onTheme }: TopBarProps) {
+export function TopBar({ assetName, mode, can3d, onMode, night, onNight, closed, canClose, onClosed, side, onSide, onReset, onCopy, copyRef, theme, onTheme }: TopBarProps) {
   const ready = mode !== null;
   return (
     <header className="col-span-full flex h-14 min-w-0 items-center gap-3 border-b bg-background px-4 max-[900px]:h-auto max-[900px]:flex-wrap max-[900px]:py-2">
       <h1 className="m-0 text-[15px] font-medium tracking-tight text-balance">Asset bench</h1>
       {assetName && <span className="truncate text-sm text-muted-foreground max-[900px]:hidden">{assetName}</span>}
       <span className="flex-1" />
+      <Segmented
+        label="Side of the house"
+        pill="side-pill"
+        options={SIDES}
+        value={side}
+        isDisabled={() => side === null}
+        itemProps={(s) => ({ "data-side-toggle": s })}
+        onChange={onSide}
+      />
       <Segmented
         label="How it's drawn"
         pill="mode-pill"

@@ -21,7 +21,8 @@ const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o));
 export function makeAssets(DK: DoorKit): { HOUSES: HouseRow[]; ASSETS: Asset[]; byId: Record<string, Asset> } {
   const T = DK.TEMPLATES;
   const spec = (tpl: string, over: Spec): Spec => Object.assign(clone(T[tpl]), { roofStyle: "parapet" }, over);
-  // the neighbours on the street (round 5.7 specs and colours), the three templates, the inside of a door, the street pieces
+  // the neighbours on the street (round 5.7 specs and colours), the three templates, the street pieces (every house has an
+  // inside too: the bench shows it as the house's Inside side, see insideOf)
   const HOUSES: HouseRow[] = [
     ["riya", "Riya", spec("porch", { name: "Riya", wall: { style: "brick", color: "terracotta" }, leaf: { style: "panel4", color: "emerald" }, material: "oak", knocker: "none", sign: { style: "board", color: "walnut" } }), { night: true }],
     ["meera", "Meera", spec("front", { name: "Meera", wall: { style: "siding", color: "mint" }, leaf: { style: "panel4", color: "coral" } }), { night: true }],
@@ -37,7 +38,6 @@ export function makeAssets(DK: DoorKit): { HOUSES: HouseRow[]; ASSETS: Asset[]; 
   const ASSETS: Asset[] = [
     ...HOUSES.map(([id, name, s, st]): Asset => ({ id, name, group: "Houses", kind: "house", spec: s, st })),
     ...["porch", "front", "bell"].map((tpl): Asset => ({ id: "tpl-" + tpl, name: T[tpl].label, group: "Templates", kind: "house", spec: spec(tpl, { name: "" }), st: { night: false } })),
-    { id: "inside", name: "Arjun's door, from the hall", group: "Inside", kind: "inside", spec: HOUSES[7][2], st: { night: true, visitor: HOUSES[0][2], theta: 0 } },
     ...furniture.map(([id, name]): Asset => ({ id, name, group: "Street", kind: "furniture", st: { night: false } })),
   ];
   const byId: Record<string, Asset> = Object.fromEntries(ASSETS.map((a) => [a.id, a]));
@@ -110,7 +110,7 @@ export const VIEWS: Record<Kind, [name: string, az: number, el: number][]> = {
   inside: [["From the hall", 242, 16], ["Low", 250, 4], ["High", 230, 42], ["Street side", 62, 22]],
   furniture: [["Street", 90, 7], ["Three-quarter", 45, 30], ["Back", 270, 22], ["Top", 90, 88]],
 };
-export const FOCUS: Record<Kind, Vec3> = { house: [28, -16, 74], inside: [28, -30, 58], furniture: [22, 22, 48] };
+export const FOCUS: Record<Kind, Vec3> = { house: [28, -26, 74], inside: [28, -36, 58], furniture: [22, 22, 48] };
 
 const FLAT_ONLY = ["side wall", "left wall", "back wall", "roof deck", "back parapet", "left parapet", "right parapet", "skylight", "roof planters", "parapet", "cornice"];
 /** The parts the inspector lists for an asset (the kit's part lists are passed in rather than read from a global). */
@@ -119,4 +119,9 @@ export function partsHere(asset: Pick<Asset, "kind">, aspec: Spec | null | undef
   if (asset.kind === "inside") return DK.INSIDE_PARTS.filter((p) => PART[p]);
   const flat = (aspec?.roofStyle ?? "tiles") === "parapet";
   return DK.OUTSIDE_PARTS.filter((p) => PART[p] && (flat ? p !== "roof" : !FLAT_ONLY.includes(p)));
+}
+
+/** A house's inside: the same asset, spec and saved changes, seen from the hall (so colours and details carry over). */
+export function insideOf(a: Asset): Asset {
+  return a.kind === "house" ? { ...a, kind: "inside", st: { ...a.st, theta: 0 } } : a;
 }
