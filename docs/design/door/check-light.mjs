@@ -14,7 +14,8 @@ const PAGE = "file://" + join(HERE, "..", `step-2-looks-${opt("--page", "v19")}.
 const keys = args.length ? args : ["ishaan", "nisha"];
 const GPU = process.platform === "darwin" ? ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 // points on the model, in the house's own (kit) coordinates: x right, y toward the street, z up
-// (the sign point is the board's left end, clear of the lettering; a painted sign reads the wall there)
+// (the sign point is on the sign's own face, in its left margin clear of the lettering; round 6.6 signs grow with the
+// name, and every style but a plate is a board)
 const POINTS = { wall: [68, 0.2, 70], door: [12, -10.4, 80], sign: [4, 1.85, 119], plinth: [70, 24, 0.1] };
 
 const browser = await chromium.launch({ args: GPU });
@@ -32,7 +33,11 @@ const sample = (where) => page.evaluate(([where, POINTS]) => {
   const canvas = v.renderer.domElement, gl = v.renderer.getContext(), x0 = house.root.position.x;
   v.render();
   const out = {}, cr = canvas.getBoundingClientRect();
-  for (const [name, [x, y, z]] of Object.entries(POINTS)) {
+  // the sign stretches with the name (kk3d's signWidth): sample its left margin, clear of the lettering, on its own face
+  const spec = __kk.who(key).spec, sc = Math.min(58, Math.max(26, (spec.name || "Home").slice(0, 10).length * 5 + 14)) / 24;
+  const st = spec.sign.style, sy = st === "plate" ? 0.74 : st === "painted" ? 0.54 : 1.44;
+  const here = { ...POINTS, sign: [22 - 9.2 * sc, sy, 119.7] };
+  for (const [name, [x, y, z]] of Object.entries(here)) {
     const p = v.point(new (v.camera.position.constructor)(x + x0, z, y)); // a kit point (x, y, z) is (x, z, y) in three.js
     const px = new Uint8Array(4), dpr = canvas.width / canvas.clientWidth;
     gl.readPixels(Math.round(p.x * dpr), Math.round(canvas.height - p.y * dpr), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);

@@ -23,7 +23,7 @@ from mathutils import Matrix, Vector
 W, H, T, t, Z0, WALL_TOP, WALL_L, WALL_R = 44, 96, 14, 3.4, 10, 130, -26, 82
 DOOR_TOP = Z0 + H
 HX, HY = W, -T
-D = 46  # how far the house runs back from the front wall
+D = 76  # how far the house runs back from the front wall (deep enough for grounded 3/4 views and clear hall swing)
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = argv[0] if argv else "house.glb"
@@ -215,7 +215,7 @@ def plane_y(part, role, x0, x1, y, z0, z1, variant="", facing=1, **extra):
 
 
 # ---------------- the plinth and the steps ----------------
-box("plinth", "plinth", -30, -18, 116, 54, -7, 7, bevel=1.2)
+box("plinth", "plinth", -30, -T - D, 116, T + D + 36, -7, 7, bevel=1.2)
 lines("plinth", "plinth", [((x, 0, 0.05), (x, 36, 0.05)) for x in (-18, -6, 62, 74)] +
       [((x, 30, 0.05), (x, 36, 0.05)) for x in (6, 18, 30, 42, 50)] + [((-30, 30, 0.05), (86, 30, 0.05))])
 box("threshold", "stone", 0, -T, W, T, 0, Z0)
@@ -238,9 +238,10 @@ lines("hall", "hall", [((x, -T - D + 4, Z0 + 0.05), (x, -T, Z0 + 0.05)) for x in
 # the back wall's inside face and a picture on it (behind you when you stand in the hall, so cut away then)
 box("hall back", "hall", WALL_L + 4, -T - D + 4, WALL_R - WALL_L - 8, 0.6, Z0, WALL_TOP - 1 - Z0)
 box("hall back", "windowbox", 12, -T - D + 4.6, 22, 1, 58, 28)
-box("hall", "rug", 9, -54, W - 18, 30, Z0, 0.6)
-cyl("hall", "glow", 38, -55, 4.4, Z0 + 36, 6, segs=20)
-cyl("hall", "hall", 38, -55, 0.5, Z0, 36, segs=8)
+box("hall", "rug", 9, -62, W - 18, 38, Z0, 0.35)
+# floor lamp placed past the console and coats on the right hall wall, completely clear of the door's inward swing
+cyl("hall", "glow", 66, -60, 4.4, Z0 + 36, 6, segs=20)
+cyl("hall", "hall", 66, -60, 0.5, Z0, 36, segs=8)
 
 # ---------------- the door ----------------
 LAYOUT = {
@@ -251,7 +252,7 @@ LAYOUT = {
 }
 X = lambda u: HX - u  # noqa: E731  (the leaf's own u runs from the hinge side)
 FACE = HY + t  # the leaf's outer face, y = -10.6
-box("door", "door", 0, HY, W, t, Z0, H)
+box("door", "door", 0, HY, W, t, Z0 + 0.45, H - 0.45)
 for style, lay in LAYOUT.items():
     v = f"leaf.style={style}"
     for u0, u1, z0, z1 in lay.get("panels", []):
@@ -326,9 +327,9 @@ ball("hall", "leaf", (60, -T - 5, 46.5), 3.4)
 for zc, yc, c in ((84, -34, "rug"), (84, -44, "finish")):
     box("hall", "frame", WALL_R - 6, yc - 0.5, 1.4, 1, zc + 2, 1.6)
     box("hall", c, WALL_R - 9, yc - 3.5, 3.6, 7, zc - 30, 32, bevel=1)
-cyl("hall", "windowbox", -6, -T - 6, 2.6, Z0, 14, segs=14)
+cyl("hall", "windowbox", -10, -T - 6, 2.6, Z0, 14, segs=14)
 for dx_ in (-0.8, 0.8):
-    cyl("hall", "finish", -6 + dx_, -T - 6, 0.35, Z0 + 8, 14, segs=6)
+    cyl("hall", "finish", -10 + dx_, -T - 6, 0.35, Z0 + 8, 14, segs=6)
 # the door's inside: knob, thumb turn, and the letterbox's inner flap (it lifts when someone knocks)
 INNER = HY  # the leaf's inside face, y = -14
 box("door", "finish", X(40.8), INNER - 0.7, 3.6, 0.7, 49.4, 4.2)
@@ -397,13 +398,13 @@ box("roof deck", "deck", WALL_L, -T - D, WALL_R - WALL_L - 4, D, WALL_TOP - 1, 1
 box("back parapet", "wall", WALL_L, -T - D, WALL_R - WALL_L, 4, WALL_TOP, 16, variant=FLAT)
 box("left parapet", "wall", WALL_L, -T - D, 4, D + T, WALL_TOP, 16, variant=FLAT)
 box("right parapet", "wall", WALL_R - 4, -T - D, 4, D, WALL_TOP, 16, variant=FLAT)
-box("chimney", "chimney", WALL_R - 26, -T - 30, 12, 9, WALL_TOP, 30, bevel=0.4, variant=FLAT)
-box("chimney", "chimney", WALL_R - 26.8, -T - 30.8, 13.6, 10.6, WALL_TOP + 30, 1.8, bevel=0.4, variant=FLAT)
-cyl("chimney", "chimneypot", WALL_R - 22.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 4.2, segs=10, variant=FLAT)
-cyl("chimney", "chimneypot", WALL_R - 17.5, -T - 25.5, 1.4, WALL_TOP + 31.8, 3.4, segs=10, variant=FLAT)
-box("skylight", "skylight", 6, -T - 32, 22, 14, WALL_TOP, 5, bevel=0.4, variant=FLAT)
-box("skylight", "glow", 8, -T - 30, 18, 10, WALL_TOP + 5, 1.4, variant=FLAT)
-for px, py in ((-14, -T - 12), (40, -T - 38)):
+box("chimney", "chimney", WALL_R - 26, -T - 52, 12, 9, WALL_TOP, 30, bevel=0.4, variant=FLAT)
+box("chimney", "chimney", WALL_R - 26.8, -T - 52.8, 13.6, 10.6, WALL_TOP + 30, 1.8, bevel=0.4, variant=FLAT)
+cyl("chimney", "chimneypot", WALL_R - 22.5, -T - 47.5, 1.4, WALL_TOP + 31.8, 4.2, segs=10, variant=FLAT)
+cyl("chimney", "chimneypot", WALL_R - 17.5, -T - 47.5, 1.4, WALL_TOP + 31.8, 3.4, segs=10, variant=FLAT)
+box("skylight", "skylight", 6, -T - 50, 22, 18, WALL_TOP, 5, bevel=0.4, variant=FLAT)
+box("skylight", "glow", 8, -T - 48, 18, 14, WALL_TOP + 5, 1.4, variant=FLAT)
+for px, py in ((-14, -T - 14), (40, -T - 60)):
     box("roof planters", "planter", px, py, 12, 6, WALL_TOP, 6, bevel=0.3, variant=FLAT)
     ball("roof planters", "leaf", (px + 3, py + 3, WALL_TOP + 9), 3.4, variant=FLAT)
     ball("roof planters", "leaf", (px + 8, py + 3, WALL_TOP + 10), 3.8, variant=FLAT)
@@ -417,7 +418,7 @@ box("cornice", "cornice", L + 3, -6, R - L - 6, 7.6, WALL_TOP + 16, 2.6, bevel=0
 # Courses of tiles stepped in from both eaves up to a ridge, as the SVG kit drew them, but spanning the house's full
 # depth; gable ends close the triangles over the side walls; a gutter runs along the front eave; the chimney stands
 # on the ridge. Colour role "roof" (the spec's roof colour).
-for style, n, H, gap in (("tiles", 8, 40, 9), ("slate", 11, 36, 7)):
+for style, n, H, gap in (("tiles", 10, 42, 9), ("slate", 13, 38, 7)):
     v = f"roofStyle={style}"
     zE, yF, yB = WALL_TOP + 2.4, 4.5, -T - D - 4.5
     yR, dz = (yF + yB) / 2, H / n
@@ -474,18 +475,21 @@ box("architrave", "frame", W, 0, 2, 1.4, Z0, H + 2, bevel=0.3, variant=pv_)
 box("architrave", "frame", -2, 0, W + 4, 1.4, DOOR_TOP, 2, bevel=0.3, variant=pv_)
 
 # ---------------- the name sign: built 24 wide; the app stretches it to the name ----------------
-z0s, hs, ws = DOOR_TOP + 9.5, 11, 24
+# Nestled cleanly in the frieze band between the classic architrave top (114.6) and the cornice lower molding (124.8)
+z0s, hs, ws = 115.0, 9.4, 24
 x0s = W / 2 - ws / 2
-box("sign", "sign", x0s, 0, ws, 1.8, z0s, hs, bevel=0.5, variant="sign.style=board", sign="board")
-box("sign", "sign", x0s + 3, 1.8, 1.4, 0.6, z0s + 1, hs - 2, variant="sign.style=board", sign="left", role2="lo")
-box("sign", "sign", x0s + ws - 4.4, 1.8, 1.4, 0.6, z0s + 1, hs - 2, variant="sign.style=board", sign="right", role2="lo")
-plane_y("sign", "sign", x0s + 5, x0s + ws - 5, 1.85, z0s + 1.5, z0s + hs - 1.5, variant="sign.style=board", text="sign", sign="board")
-box("sign", "sign", x0s + 2, 0, ws - 4, 0.7, z0s + 1, hs - 2, bevel=0.4, variant="sign.style=plate", sign="board")
-for sx, sz in ((x0s + 4, z0s + hs - 2.6), (x0s + ws - 4, z0s + hs - 2.6), (x0s + 4, z0s + 2.6), (x0s + ws - 4, z0s + 2.6)):
-    o = ball("sign", "finish", (sx, 0.75, sz), 0.45, variant="sign.style=plate", segs=(8, 6))
+# board: clean solid architectural plaque (no bevel double-lines or bulky vertical battens)
+box("sign", "sign", x0s, 0, ws, 1.4, z0s, hs, bevel=0.0, variant="sign.style=board", sign="board")
+plane_y("sign", "sign", x0s + 0.5, x0s + ws - 0.5, 1.44, z0s + 0.45, z0s + hs - 0.45, variant="sign.style=board", text="sign", sign="board")
+# plate: sleek thin metal/enamel plaque with four subtle corner pins
+box("sign", "sign", x0s + 0.6, 0, ws - 1.2, 0.7, z0s + 0.3, hs - 0.6, bevel=0.0, variant="sign.style=plate", sign="board")
+for sx, sz in ((x0s + 2.0, z0s + hs - 1.6), (x0s + ws - 2.0, z0s + hs - 1.6), (x0s + 2.0, z0s + 1.6), (x0s + ws - 2.0, z0s + 1.6)):
+    o = ball("sign", "finish", (sx, 0.76, sz), 0.34, variant="sign.style=plate", segs=(8, 6))
     o["sign"] = "left" if sx < W / 2 else "right"
-plane_y("sign", "sign", x0s + 3, x0s + ws - 3, 0.75, z0s + 2, z0s + hs - 2, variant="sign.style=plate", text="sign", sign="board")
-plane_y("sign", "sign", x0s - 4, x0s + ws + 4, 0.05, z0s + 1, z0s + hs - 1, variant="sign.style=painted", text="sign", sign="board")
+plane_y("sign", "sign", x0s + 2.6, x0s + ws - 2.6, 0.74, z0s + 0.6, z0s + hs - 0.6, variant="sign.style=plate", text="sign", sign="board")
+# painted: flush cream/plaster architectural plaque with crisp ink lettering
+box("sign", "sign", x0s + 0.6, 0, ws - 1.2, 0.5, z0s + 0.3, hs - 0.6, bevel=0.0, variant="sign.style=painted", sign="board")
+plane_y("sign", "sign", x0s + 1.0, x0s + ws - 1.0, 0.54, z0s + 0.6, z0s + hs - 0.6, variant="sign.style=painted", text="sign", sign="board")
 
 # ---------------- bell, lantern ----------------
 bv = "bell=round"
@@ -526,6 +530,19 @@ prism("prop", "cat", [(cx + 1.4 * k, cy + 2.2 * k), (cx + 2.2 * k, cy + 1.6 * k)
 prism("prop", "cat", [(cx + 3.4 * k, cy + 2.4 * k), (cx + 4 * k, cy + 1.6 * k), (cx + 4.1 * k, cy + 2.6 * k)], cz + 3.2 * k, 1.4 * k, variant=cat)
 tail = [(cx + 4.8 * k * math.cos((-0.3 + i * 0.17) * math.pi), cy + 3.6 * k * math.sin((-0.3 + i * 0.17) * math.pi), cz + 0.9 * k) for i in range(11)]
 tube("prop", "cat", tail, 0.6, variant=cat)
+
+# ---------------- door-swing collision guard ----------------
+# The door (width W) pivots inward about (HX, HY) across x in [-1, HX + 2], y <= HY. Ensure no tall hall furniture
+# enters its swept cylinder (radius W + 4).
+for o in bpy.data.objects:
+    if o.type != "MESH" or o.get("part") != "hall":
+        continue
+    verts = [o.matrix_world @ v.co for v in o.data.vertices]
+    if not verts or max(v.z for v in verts) <= Z0 + 1.0:
+        continue
+    for v in verts:
+        if v.y < HY and -1.0 <= v.x <= HX + 2.0 and math.hypot(v.x - HX, v.y - HY) < W + 4.0:
+            raise RuntimeError(f"Hall object {o.name} encroaches on door swing arc at ({v.x:.1f}, {v.y:.1f}, {v.z:.1f})")
 
 # ---------------- export ----------------
 # The kit's drawings are mirror-image of a right-handed world (from the street its +x is on your right). Mirror y so the
