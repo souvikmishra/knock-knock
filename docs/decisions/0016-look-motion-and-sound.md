@@ -1,6 +1,6 @@
 # 0016: Look, motion and sound: sources and rules
 
-- **Status:** Accepted
+- **Status:** Accepted (extended by [0017](0017-3d-houses.md), [0022](0022-street-navigation-search-arrange-and-sky.md), and [0023](0023-your-knock-rhythm-and-styles.md): 3D street & frosted-glass visual system locked; knocks synthesized via Web Audio)
 - **Date:** 2026-11-27
 
 ## Context

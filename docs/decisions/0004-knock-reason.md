@@ -1,6 +1,6 @@
 # 0004: Knock reason: one optional preset tag
 
-- **Status:** Accepted
+- **Status:** Superseded for v0 by [0018](0018-knock-model.md) (no preset tags in v0; a knock is just a knock)
 - **Date:** 2026-11-27
 
 ## Context

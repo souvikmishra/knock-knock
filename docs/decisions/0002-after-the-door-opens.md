@@ -1,6 +1,6 @@
 # 0002: After the door opens: hand off
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by [0018](0018-knock-model.md) and [0021](0021-ways-in-and-handoff.md): way in is chosen after opening, not before; Telegram added)
 - **Date:** 2026-11-27
 
 ## Context

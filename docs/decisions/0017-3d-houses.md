@@ -1,6 +1,6 @@
 # 0017: Houses are real 3D (three.js), built in Blender from code
 
-- **Status:** Accepted
+- **Status:** Accepted (extended by [0020](0020-customisable-houses-and-doors.md), [0022](0022-street-navigation-search-arrange-and-sky.md), and [0024](0024-answering-from-inside.md))
 - **Date:** 2026-12-08
 
 ## Context
@@ -56,6 +56,6 @@ and taking it apart, picking parts and tweaking the spec all worked. The founder
   which step 5 checks on a real iPhone.
 
 ## Still open
-- Street furniture, the inside of the door, and tile and slate roofs in 3D.
 - Model compression (meshopt or Draco) and a WebGL performance check on real iPhones (step 5).
 - Accessibility of a canvas scene: doors stay real buttons laid over the projected door rectangles, as they are today.
+*(Done in rounds 6.3–6.6: 3D street furniture, inside-hall cutaway with zero-collision guard, deeper `D = 76` house body, pitched tile and slate roofs, and crisp anisotropic nameplates.)*

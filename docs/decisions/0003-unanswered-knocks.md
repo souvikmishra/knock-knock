@@ -1,6 +1,6 @@
 # 0003: Unanswered knocks: a window, then knock back
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by [0018](0018-knock-model.md): fixed 10-minute window; and [0019](0019-notes-on-the-mat.md): structured Notes on the mat)
 - **Date:** 2026-11-27
 
 ## Context
