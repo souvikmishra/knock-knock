@@ -82,7 +82,7 @@ for (const key of keys) {
   const gapsIn = await page.evaluate(() => window.__gaps);
   await hero.screenshot({ path: join(dir, "door.png") });
   // the door view with its words hidden, to compare only the house with t = 1
-  await page.evaluate(() => document.querySelectorAll('#s-hero [data-view="door"] > .hdr, #s-hero [data-view="door"] > .who, #s-hero [data-view="door"] > .actions').forEach((e) => (e.style.visibility = "hidden")));
+  await page.evaluate(() => document.querySelectorAll('#s-hero [data-view="door"] > .hdr, #s-hero [data-view="door"] > .who, #s-hero [data-view="door"] > .actions, #s-hero [data-view="door"] > .doorcard').forEach((e) => (e.style.visibility = "hidden")));
   await hero.screenshot({ path: join(dir, "door-bare.png") });
   await page.evaluate(() => document.querySelectorAll('#s-hero [data-view="door"] > *').forEach((e) => (e.style.visibility = "")));
   const last = join(dir, `f${String(steps - 1).padStart(3, "0")}.png`);

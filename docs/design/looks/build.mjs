@@ -22,7 +22,10 @@
 // v18: docs/design/step-2-looks-v18.html (round 6.4: answering a knock in 3D: someone's at your door, seen from your hall,
 //      and the door opening for the knocker; template-v18.html + kk3d-v18.js, house-v18.glb, street-v18.glb)
 // v19: docs/design/step-2-looks-v19.html (round 6.5: the door view keeps the street around the house, 3D ground, the street
-//      sign and building plot in 3D, 3D thumbnails, tile and slate roofs; template-v19.html + the live module and models)
+//      sign and building plot in 3D, 3D thumbnails, tile and slate roofs; template-v19.html + kk3d-v19.js, house-v19.glb,
+//      street-v19.glb)
+// v20: docs/design/step-2-looks-v20.html (round 6.6: fences and benches stay at the door, one legible name sign, notes
+//      show the sender's 3D door; template-v20.html + the live module and models)
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -125,7 +128,8 @@ const v15 = render("template-v15.html", fill3d("door-kit-v15.js", "door-v15.css"
 const v16 = render("template-v16.html", fill3d("door-kit.js", "door.css", "kk3d-v16.js", "house-v17.glb"), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
 const v17 = render("template-v17.html", fill3d("door-kit.js", "door.css", "kk3d-v17.js", "house-v17.glb", "street-v18.glb"), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
 const v18 = render("template-v18.html", fill3d("door-kit.js", "door.css", "kk3d-v18.js", "house-v18.glb", "street-v18.glb"), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
-const v19 = render("template-v19.html", fill3d(), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
+const v19 = render("template-v19.html", fill3d("door-kit.js", "door.css", "kk3d-v19.js", "house-v19.glb", "street-v19.glb"), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
+const v20 = render("template-v20.html", fill3d(), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
 const v14 = render(
   "template-v14.html",
   fill3d("door-kit-v15.js", "door-v15.css", "kk3d-v16.js", "house-v17.glb"),
@@ -138,7 +142,8 @@ writeFileSync(join(HERE, "..", "step-2-looks-v15.html"), v15);
 writeFileSync(join(HERE, "..", "step-2-looks-v16.html"), v16);
 writeFileSync(join(HERE, "..", "step-2-looks-v17.html"), v17);
 writeFileSync(join(HERE, "..", "step-2-looks-v18.html"), v18);
-const outs = [join(HERE, "..", "step-2-looks-v19.html")];
+writeFileSync(join(HERE, "..", "step-2-looks-v19.html"), v19);
+const outs = [join(HERE, "..", "step-2-looks-v20.html")];
 process.argv.forEach((arg, i) => arg === "--out" && outs.push(process.argv[i + 1]));
-for (const out of outs) writeFileSync(out, v19);
-console.log("wrote v2–v18 and", outs.join(", "), `(v19 ${Math.round(v19.length / 1024)} KB)`);
+for (const out of outs) writeFileSync(out, v20);
+console.log("wrote v2–v19 and", outs.join(", "), `(v20 ${Math.round(v20.length / 1024)} KB)`);
