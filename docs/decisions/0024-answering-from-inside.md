@@ -1,6 +1,6 @@
 # 0024: Answering a knock from inside your hall
 
-- **Status:** Accepted (builds on [0017](0017-3d-houses.md) and [0020](0020-customisable-houses-and-doors.md))
+- **Status:** Accepted (builds on [0017](0017-3d-houses.md) and [0020](0020-customisable-houses-and-doors.md); amended by [0025](0025-the-peephole.md); and [0028](0028-three-ways-to-answer.md): "Not now" becomes "come back later")
 - **Date:** 2026-12-16
 
 ## Context

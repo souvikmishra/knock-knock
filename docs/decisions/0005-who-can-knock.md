@@ -1,6 +1,6 @@
 # 0005: Who can knock: neighbours via invite link
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by [0029](0029-knocking-again.md): 3-hour wait, then "away"; invite links confirmed for now in [0030](0030-house-rules.md))
 - **Date:** 2026-11-27
 
 ## Context

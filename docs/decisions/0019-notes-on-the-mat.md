@@ -1,6 +1,6 @@
 # 0019: Notes on the mat (optional structured note when nobody's in)
 
-- **Status:** Accepted (amends [0003](0003-unanswered-knocks.md))
+- **Status:** Accepted (amends [0003](0003-unanswered-knocks.md); amended by [0027](0027-nothing-left-behind.md): offered as soon as you've knocked)
 - **Date:** 2026-12-16
 
 ## Context

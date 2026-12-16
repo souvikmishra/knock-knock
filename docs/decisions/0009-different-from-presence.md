@@ -1,6 +1,6 @@
 # 0009: How this differs from presence
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by [0025](0025-the-peephole.md): the knocker learns something only if the door opens; and [0029](0029-knocking-again.md): "away" after repeated unanswered knocks)
 - **Date:** 2026-11-27
 
 ## Context

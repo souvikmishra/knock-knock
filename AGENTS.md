@@ -40,7 +40,10 @@ don't, they're not around. See `README.md` for the pitch.
 - **Start here if you're picking this up:** `docs/spec-v0.md` and `docs/decisions/` (0001–0024) are locked from the
   approved round 6.6 mockups (`docs/design/step-2-looks-v20.html`). See `docs/handoff/2026-11-28-step-2-design.md` for
   founder preferences on costs, merging, and GPG-signed commits.
-- Read `docs/spec-v0.md` and `docs/decisions/` (0001–0024) before building. If code and spec disagree, raise it; don't
+- **Newer than the spec and mockups:** decisions 0025–0030 (2026-12-17) change how a knock works: no name on the
+  notification, hidden timers, come back later, the 3-hour wait and "away". They win until `docs/spec-v0.md` and the
+  mockups are updated (KIV-24). Don't build the knock flow before that.
+- Read `docs/spec-v0.md` and `docs/decisions/` (0001–0030) before building. If code and spec disagree, raise it; don't
   silently pick one.
 - New product decisions get a new `docs/decisions/NNNN-title.md` (context, decision, alternatives, principle check).
 

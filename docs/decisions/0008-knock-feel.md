@@ -1,6 +1,6 @@
 # 0008: How a knock feels: a distinct knock
 
-- **Status:** Accepted (revised the same day for iPhone limits, see [0007](0007-platform.md); same-day clarification: stale knock push; amended by [0018](0018-knock-model.md) and [0023](0023-your-knock-rhythm-and-styles.md): no pre-knock way-in/tag in push text, 10-min window, synthesized per-style in-app knocks)
+- **Status:** Accepted (revised the same day for iPhone limits, see [0007](0007-platform.md); same-day clarification: stale knock push; amended by [0018](0018-knock-model.md) and [0023](0023-your-knock-rhythm-and-styles.md): no pre-knock way-in/tag in push text, 10-min window, synthesized per-style in-app knocks; then by [0025](0025-the-peephole.md): no name on the notification)
 - **Date:** 2026-11-27
 
 ## Context

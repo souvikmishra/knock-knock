@@ -1,6 +1,6 @@
 # 0018: A knock is just a knock (fixed 10-minute window, no pre-knock sheet, no tags)
 
-- **Status:** Accepted (amends [0002](0002-after-the-door-opens.md), [0003](0003-unanswered-knocks.md); supersedes [0004](0004-knock-reason.md) for v0)
+- **Status:** Accepted (amends [0002](0002-after-the-door-opens.md), [0003](0003-unanswered-knocks.md); supersedes [0004](0004-knock-reason.md) for v0; amended by [0026](0026-knock-timers.md): timers set by the person at home, no countdown, no "not in"; and [0028](0028-three-ways-to-answer.md))
 - **Date:** 2026-12-16
 
 ## Context

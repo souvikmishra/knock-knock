@@ -1,6 +1,6 @@
 # 0021: Ways in and hand-off (chosen after the door opens, connected apps only)
 
-- **Status:** Accepted (amends [0002](0002-after-the-door-opens.md))
+- **Status:** Accepted (amends [0002](0002-after-the-door-opens.md); amended by [0030](0030-house-rules.md): the home's app on a first visit, then one the pair chooses)
 - **Date:** 2026-12-16
 
 ## Context
