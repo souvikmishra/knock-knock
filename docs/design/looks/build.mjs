@@ -26,6 +26,8 @@
 //      street-v19.glb)
 // v20: docs/design/step-2-looks-v20.html (round 6.6: fences and benches stay at the door, one legible name sign, notes
 //      show the sender's 3D door; template-v20.html + the live module and models)
+// v21: docs/design/step-2-looks-v21.html (round 6.7: the knock protocol, decisions 0025-0030; template-v21.html + the
+//      live module and models, unchanged from v20)
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -130,6 +132,7 @@ const v17 = render("template-v17.html", fill3d("door-kit.js", "door.css", "kk3d-
 const v18 = render("template-v18.html", fill3d("door-kit.js", "door.css", "kk3d-v18.js", "house-v18.glb", "street-v18.glb"), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
 const v19 = render("template-v19.html", fill3d("door-kit.js", "door.css", "kk3d-v19.js", "house-v19.glb", "street-v19.glb"), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
 const v20 = render("template-v20.html", fill3d(), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
+const v21 = render("template-v21.html", fill3d(), ["__KIT__", "__DOORKIT__", "__KK3D__"]);
 const v14 = render(
   "template-v14.html",
   fill3d("door-kit-v15.js", "door-v15.css", "kk3d-v16.js", "house-v17.glb"),
@@ -143,7 +146,8 @@ writeFileSync(join(HERE, "..", "step-2-looks-v16.html"), v16);
 writeFileSync(join(HERE, "..", "step-2-looks-v17.html"), v17);
 writeFileSync(join(HERE, "..", "step-2-looks-v18.html"), v18);
 writeFileSync(join(HERE, "..", "step-2-looks-v19.html"), v19);
-const outs = [join(HERE, "..", "step-2-looks-v20.html")];
+writeFileSync(join(HERE, "..", "step-2-looks-v20.html"), v20);
+const outs = [join(HERE, "..", "step-2-looks-v21.html")];
 process.argv.forEach((arg, i) => arg === "--out" && outs.push(process.argv[i + 1]));
-for (const out of outs) writeFileSync(out, v20);
-console.log("wrote v2–v19 and", outs.join(", "), `(v20 ${Math.round(v20.length / 1024)} KB)`);
+for (const out of outs) writeFileSync(out, v21);
+console.log("wrote v2–v20 and", outs.join(", "), `(v21 ${Math.round(v21.length / 1024)} KB)`);
