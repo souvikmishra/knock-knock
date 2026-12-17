@@ -40,8 +40,7 @@ describe("the knocker's side", () => {
   afterEach(async () => { expect(errors).toEqual([]); await page.close(); });
 
   it("says nothing about time or outcome", async () => {
-    // every phone but the hall, which is the person at home's side
-    const said = await page.evaluate(() => [...document.querySelectorAll(".phone .screen:not(#s-incoming)")].map((s) => [s.textContent, ...[...s.querySelectorAll("[aria-label]")].map((e) => e.ariaLabel)].join("\n")).join("\n"));
+    const said = await page.evaluate(() => [...document.querySelectorAll(".phone .screen")].map((s) => [s.textContent, ...[...s.querySelectorAll("[aria-label]")].map((e) => e.ariaLabel)].join("\n")).join("\n"));
     expect(said).not.toMatch(/min(utes)? left|not in\b|not now|maybe later today/i);
   });
 
@@ -119,5 +118,58 @@ describe("the knocker's side", () => {
     expect(await dock().innerText()).toContain("Away");
     expect(await button("Knock").isVisible()).toBe(false);
     expect(await button("Leave a note").isVisible()).toBe(false);
+  });
+});
+
+describe("the person at home", () => {
+  beforeEach(() => load(), 60_000);
+  afterEach(async () => { expect(errors).toEqual([]); await page.close(); });
+  const hall = () => page.locator("#s-incoming");
+  const tap = (name) => hall().getByRole("button", { name, exact: true }).click();
+  const laterTimes = (min) => page.evaluate((m) => window.__kk.laterTimes(m), min);
+
+  it("offers the next half-hours left today", async () => {
+    expect(await laterTimes(21 * 60 + 41)).toEqual([1320, 1350, 1380]); // 9:41 pm: 10:00, 10:30, 11:00 pm
+    expect(await laterTimes(23 * 60 + 10)).toEqual([1410]); // 11:10 pm: 11:30 pm
+    expect(await laterTimes(23 * 60 + 50)).toEqual([]); // 11:50 pm: nothing left today
+  });
+
+  it("no times left today hides Come back later", async () => {
+    expect(await hall().getByRole("button", { name: "Come back later" }).isVisible()).toBe(true);
+    await page.evaluate(() => window.__kk.setHomeTime(1430));
+    expect(await hall().getByRole("button", { name: "Come back later" }).isVisible()).toBe(false);
+    expect(await hall().getByRole("button", { name: "Open", exact: true }).isVisible()).toBe(true);
+  });
+
+  it("suggesting a time reaches the visitor", async () => {
+    await tap("Come back later");
+    await hall().getByRole("radio", { name: "10:30 pm" }).click();
+    await tap("Ask Arjun to come back");
+    await expect.poll(() => hall().locator("[data-view=incoming]").innerText()).toContain("You asked Arjun to come back at 10:30 pm");
+    expect(await page.locator("#s-opened .doorcard").innerText()).toContain("Can you come back at 10:30 pm?");
+  });
+
+  it("picking another time only offers what's left today", async () => {
+    await tap("Come back later");
+    await hall().getByRole("radio", { name: "Pick a time" }).click();
+    const times = await hall().locator("[data-later-wheel] [data-min]").evaluateAll((els) => els.map((e) => Number(e.dataset.min)));
+    expect(times).toEqual([1320, 1335, 1350, 1365, 1380, 1395, 1410, 1425]);
+    await hall().locator("[data-min='1395']").click();
+    await tap("Ask Arjun to come back");
+    await expect.poll(() => page.locator("#s-opened .doorcard").innerText()).toContain("Can you come back at 11:15 pm?");
+  });
+
+  it("staying silent is always there", async () => {
+    const text = await hall().locator("[data-view=incoming]").innerText();
+    expect(text).toContain("Arjun can't tell you're here");
+    expect(await hall().getByRole("button", { name: "Back to street" }).isVisible()).toBe(true);
+  });
+
+  it("the lock screen never names the knocker", async () => {
+    const names = await page.evaluate(() => window.__kk.ORDER().map((k) => window.__kk.who(k).name));
+    const text = (n) => page.locator(`#s-lock [data-n=${n}]`).innerText();
+    expect(await text("knock")).toContain("There's a knock at the door");
+    expect(await text("passed")).toContain("The knock has passed");
+    for (const n of ["knock", "passed"]) for (const name of names) expect(await text(n)).not.toContain(name);
   });
 });

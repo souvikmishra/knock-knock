@@ -356,6 +356,24 @@ th { color: var(--pg-mute); font-weight: 500; }
 /* time wheel */
 .wheel { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; height: 0; overflow: hidden; border-radius: 16px; background: var(--fill); position: relative; transition: height 250ms cubic-bezier(0.23, 1, 0.32, 1); }
 .wheel.on { height: 156px; }
+.wheel.one { grid-template-columns: 1fr; }
+.wheel.one .wcol div { cursor: pointer; }
+.wheel.one .wcol div[aria-selected="true"] { color: var(--text1); }
+.btn[hidden] { display: none; }
+[data-later].btn { padding: 0 12px; white-space: nowrap; }
+.pair:has(> [hidden]) { grid-template-columns: 1fr; }
+/* the lock screen: the phone's own notifications, so nothing here is ours to style in the app */
+#s-lock { background: linear-gradient(#1b2340, #0c1020 70%); }
+.lock { position: absolute; inset: 0; padding: 74px 12px 40px; display: flex; flex-direction: column; gap: 22px; color: #fff; }
+.lock-t { display: flex; flex-direction: column; align-items: center; gap: 2px; font: 600 19px/24px Inter; }
+.lock-t b { font: 600 84px/88px Inter; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.lock-g { display: flex; flex-direction: column; gap: 8px; } .lock-g > .foot { padding: 0 10px; color: rgba(255,255,255,.72); }
+.push { display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: center; padding: 12px 14px 12px 12px; border-radius: 22px; background: rgba(62,68,92,.82); }
+.push b { display: block; font: 600 15px/20px Inter; } .push span span { display: block; font: 400 15px/20px Inter; }
+.push time { align-self: start; font: 400 13px/20px Inter; color: rgba(255,255,255,.72); }
+.appicon { width: 38px; height: 38px; border-radius: 9px; background: #f3ead9; display: grid; place-items: center; }
+.appicon i { width: 16px; height: 25px; border-radius: 2px 2px 0 0; background: #14503f; position: relative; }
+.appicon i::after { content: ""; position: absolute; right: 3px; top: 12px; width: 3px; height: 3px; border-radius: 50%; background: #d9a94f; }
 .wheel::before { content: ""; position: absolute; left: 8px; right: 8px; top: 58px; height: 40px; border-radius: 12px; background: var(--sel); pointer-events: none; }
 .wcol { position: relative; overflow-y: auto; scroll-snap-type: y mandatory; padding: 58px 0; scrollbar-width: none; text-align: center; }
 .wcol::-webkit-scrollbar { display: none; }
@@ -722,25 +740,48 @@ th { color: var(--pg-mute); font-weight: 500; }
       <section class="view doorview inside t-night" data-view="incoming">
         <div class="stage" data-stage></div>
         <div class="who"><span class="display">Arjun</span>
-          <span class="swap body t2"><span data-a>is at your door</span><span data-b class="out">Door's open</span></span></div>
+          <span class="swap body t2"><span data-h="knock">is at your door</span><span data-h="opened" class="out">Door's open</span><span data-h="asked" class="out">You asked Arjun to come back at <span data-asked></span></span></span>
+          <span class="swap foot t2"><span data-h="knock">Arjun can't tell you're here</span><span data-h="opened" class="out"></span><span data-h="asked" class="out">You'll both get a reminder if that works for Arjun</span></span></div>
         <div class="actions">
           <div class="morph">
-            <div class="pair" data-a><button class="btn secondary" type="button" data-notnow>Not now</button><button class="btn primary" type="button" data-open>Open</button></div>
-            <button class="btn primary hand wide out" type="button" data-b><span class="app wa"><svg class="ic"><use href="#i-chat"/></svg></span>WhatsApp Arjun</button>
+            <div class="pair" data-h="knock"><button class="btn secondary" type="button" data-later>Come back later</button><button class="btn primary" type="button" data-open>Open</button></div>
+            <button class="btn primary hand wide out" type="button" data-h="opened"><span class="app wa"><svg class="ic"><use href="#i-chat"/></svg></span>WhatsApp Arjun</button>
+            <button class="btn secondary wide out" type="button" data-h="asked">Back to street</button>
           </div>
-          <div class="morph"><div class="alts out" data-b style="min-height:44px"><button class="btn secondary sm" type="button"><svg class="ic"><use href="#i-call"/></svg>Call</button><button class="btn secondary sm" type="button"><svg class="ic"><use href="#i-video"/></svg>FaceTime</button><button class="tbtn" type="button" data-done>Done</button></div></div>
+          <div class="morph"><div class="alts" data-h="knock" style="min-height:44px"><button class="tbtn" type="button">Back to street</button></div>
+            <div class="alts out" data-h="opened" style="min-height:44px"><button class="btn secondary sm" type="button"><svg class="ic"><use href="#i-call"/></svg>Call</button><button class="btn secondary sm" type="button"><svg class="ic"><use href="#i-video"/></svg>FaceTime</button><button class="tbtn" type="button" data-done>Done</button></div></div>
         </div>
       </section>
       <div class="backdrop" data-backdrop></div>
-      <div class="tray" data-tray-el="notnow">
-        <div class="tray-h"><span class="title">Let Arjun know</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
-        <button class="btn secondary wide" type="button" data-close>Not now</button>
-        <button class="btn secondary wide" type="button" data-close>Maybe later today</button>
+      <div class="tray" data-tray-el="later">
+        <div class="tray-h"><span class="title">Come back later</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+        <div class="fld"><span class="foot">Today at</span>
+          <div class="chips" role="radiogroup" aria-label="Today at" data-later-times></div>
+          <div class="wheel one" data-later-wheel><div class="wcol" role="listbox" tabindex="0" aria-label="Pick a time"></div></div>
+        </div>
+        <button class="btn primary wide" type="button" data-ask>Ask Arjun to come back</button>
       </div>
       <span class="homeind"></span>
     </div></div>
       <span class="cap">Someone's at your door</span>
-      <p class="note">You're Riya, in your own hall, looking at the inside of your door. <b>Play Arjun's knock</b> in the bar: his rhythm on your door, and the letterbox flap jumps. <b>Open</b> swings the door toward you: Arjun's name board is on your step, and WhatsApp is one tap away. <b>Not now</b> lets him know, quietly.</p>
+      <p class="note">You're Riya, in your own hall, looking at the inside of your door. <b>Play Arjun's knock</b> in the bar: his rhythm on your door, and the letterbox flap jumps. <b>Open</b> swings the door toward you: Arjun's name board is on your step, and WhatsApp is one tap away. <b>Come back later</b> opens it a little and suggests a time today. <b>Back to street</b> stays silent: Arjun never learns you looked.</p>
+    </div>
+    <div class="col"><div class="phone"><div class="screen t-night" id="s-lock">
+      <div class="sbar"><span></span><span class="isl"></span><span class="bat"></span></div>
+      <div class="lock">
+        <div class="lock-t"><span>Thursday 17 December</span><b>9:41</b></div>
+        <div class="lock-g"><span class="foot">When someone knocks on your door</span>
+          <div class="push" data-n="knock"><span class="appicon" aria-hidden="true"><i></i></span><span><b>Knock Knock</b><span>There's a knock at the door</span></span><time>now</time></div>
+          <div class="push" data-n="passed"><span class="appicon" aria-hidden="true"><i></i></span><span><b>Knock Knock</b><span>The knock has passed</span></span><time>9:20 pm</time></div></div>
+        <div class="lock-g"><span class="foot">When you've knocked on Riya's</span>
+          <div class="push" data-n="opened"><span class="appicon" aria-hidden="true"><i></i></span><span><b>Knock Knock</b><span>Riya opened the door</span></span><time>now</time></div>
+          <div class="push" data-n="later"><span class="appicon" aria-hidden="true"><i></i></span><span><b>Knock Knock</b><span>Riya opened the door: come back at 10:30 pm?</span></span><time>now</time></div>
+          <div class="push" data-n="remind"><span class="appicon" aria-hidden="true"><i></i></span><span><b>Knock Knock</b><span>10:30 pm with Riya</span></span><time>10:30 pm</time></div></div>
+      </div>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">On the lock screen</span>
+      <p class="note">A knock never says who it is. When it ends, the same notification quietly turns into <b>The knock has passed</b>. Names only appear once a door has opened.</p>
     </div>
     <div class="col"><div class="phone"><div class="screen t-night" id="s-opened" data-scene="night">
       <div class="sbar"><span>9:42</span><span class="isl"></span><span class="bat"></span></div>
@@ -3673,20 +3714,51 @@ const drop = () => {
 arr.addEventListener("pointerup", drop); arr.addEventListener("pointercancel", drop);
 // ---- answering a knock: Riya in her hall, Arjun at her door ----
 const P_IN = document.getElementById("s-incoming"), inc = P_IN.querySelector('[data-view="incoming"]');
-let doorIn = null, opened = false, d3In = null;
+let doorIn = null, hallState = "knock", d3In = null;
 function incoming() {
   doorIn = mount(inc.querySelector("[data-stage]"), PEOPLE.riya, { visitor: ME.spec }, "inside");
   d3In = KK3D.ready ? stage3d(P_IN, inc.querySelector("[data-stage]"), PEOPLE.riya, doorIn, { cam: "inside" }) : null;
-  d3In?.measure(); setOpened(false);
+  d3In?.measure(); setHall("knock");
 }
-function setOpened(on) { opened = on; inc.querySelectorAll("[data-a]").forEach((el) => el.classList.toggle("out", on)); inc.querySelectorAll("[data-b]").forEach((el) => el.classList.toggle("out", !on)); }
-inc.querySelector("[data-open]").addEventListener("click", () => { if (opened) return; setOpened(true); openCue(); swing(doorIn, DK.OPEN); });
-inc.querySelector("[data-notnow]").addEventListener("click", () => openTray(P_IN, "notnow"));
-inc.querySelector("[data-done]").addEventListener("click", () => { setOpened(false); swing(doorIn, 0); });
-P_IN.querySelectorAll('[data-tray-el="notnow"] [data-close]').forEach((b) => b.addEventListener("click", () => closeTray(P_IN)));
+// knock: someone's there, and nobody knows you're looking. opened: the hand-off. asked: you suggested a time (0028)
+function setHall(next) { hallState = next; inc.querySelectorAll("[data-h]").forEach((el) => el.classList.toggle("out", el.dataset.h !== next)); }
+// ---- come back later: today only, so late at night there's nothing to offer ----
+const clockOf = (min) => `${((Math.floor(min / 60) + 11) % 12) + 1}:${String(min % 60).padStart(2, "0")} ${min < 720 ? "am" : "pm"}`;
+const timesLeft = (nowMin, step) => { const out = []; for (let t = Math.ceil((nowMin + 15) / step) * step; t < 1440; t += step) out.push(t); return out; };
+const laterTimes = (nowMin) => timesLeft(nowMin, 30).slice(0, 3);
+const laterBtn = inc.querySelector("[data-later]"), laterTray = P_IN.querySelector('[data-tray-el="later"]');
+const laterChips = laterTray.querySelector("[data-later-times]"), laterWheel = laterTray.querySelector("[data-later-wheel]"), laterCol = laterWheel.querySelector(".wcol");
+let askAt = null;
+const pickWheel = (i) => { const rows = [...laterCol.children]; i = Math.max(0, Math.min(rows.length - 1, i)); rows.forEach((el, j) => el.setAttribute("aria-selected", String(i === j))); askAt = Number(rows[i].dataset.min); };
+function setHomeTime(nowMin) {
+  const times = laterTimes(nowMin);
+  laterBtn.hidden = !times.length;
+  P_IN.querySelector(".sbar span").textContent = clockOf(nowMin).replace(/ .m$/, "");
+  laterChips.innerHTML = times.map((t, i) => `<button class="chip num" type="button" role="radio" aria-checked="${!i}" data-at="${t}">${clockOf(t)}</button>`).join("") + `<button class="chip" type="button" role="radio" aria-checked="false" data-pick>Pick a time</button>`;
+  laterCol.innerHTML = timesLeft(nowMin, 15).map((t) => `<div role="option" aria-selected="false" data-min="${t}">${clockOf(t)}</div>`).join("");
+  laterWheel.classList.remove("on"); laterWheel.inert = true; askAt = times[0] ?? null;
+}
+laterChips.addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  const pick = "pick" in b.dataset; laterWheel.classList.toggle("on", pick); laterWheel.inert = !pick;
+  if (pick) { laterCol.scrollTop = 0; pickWheel(0); } else askAt = Number(b.dataset.at);
+});
+laterCol.addEventListener("scroll", () => { if (!laterWheel.inert) pickWheel(Math.round(laterCol.scrollTop / 40)); });
+laterCol.addEventListener("click", (e) => { const row = e.target.closest("[data-min]"); if (!row) return; const i = [...laterCol.children].indexOf(row); pickWheel(i); laterCol.scrollTo({ top: i * 40, behavior: still.matches ? "auto" : "smooth" }); });
+laterBtn.addEventListener("click", () => openTray(P_IN, "later"));
+laterTray.querySelector("[data-close]").addEventListener("click", () => closeTray(P_IN));
+laterTray.querySelector("[data-ask]").addEventListener("click", () => {
+  const time = clockOf(askAt);
+  closeTray(P_IN); inc.querySelector("[data-asked]").textContent = time; setHall("asked"); // the words change at once; the door catches up
+  openCue(); swing(doorIn, DK.OPEN * 0.35); setTimeout(() => hallState === "asked" && swing(doorIn, 0), 1400);
+  opPage?.later(time);
+});
+inc.querySelector("[data-open]").addEventListener("click", () => { if (hallState !== "knock") return; setHall("opened"); openCue(); swing(doorIn, DK.OPEN); opPage?.open(true); });
+inc.querySelector("[data-done]").addEventListener("click", () => { setHall("knock"); swing(doorIn, 0); });
 P_IN.querySelector("[data-backdrop]").addEventListener("click", () => closeTray(P_IN));
+setHomeTime(21 * 60 + 41);
 incoming();
-document.getElementById("c-knock").addEventListener("click", () => { if (opened) { setOpened(false); swing(doorIn, 0); } knock(doorIn); });
+document.getElementById("c-knock").addEventListener("click", () => { if (hallState !== "knock") { setHall("knock"); swing(doorIn, 0); } knock(doorIn); });
 // ---- the door opens for Arjun: Riya's door from the porch ----
 const P_OP = document.getElementById("s-opened");
 let opPage = null;
@@ -3771,7 +3843,7 @@ function drawTryOn() {
 }
 drawTryOn();
 
-window.__kk = { hero, streets, ORDER: () => ORDER, who, setUI, incoming: () => ({ doorIn, opened }), openedPhone: () => opPage };
+window.__kk = { hero, streets, ORDER: () => ORDER, who, setUI, incoming: () => ({ doorIn, state: hallState }), openedPhone: () => opPage, laterTimes, setHomeTime };
 // the 3D thumbnails: each house's door from the street camera, cropped like the drawn ones, on its own sky
 function makeThumbs() {
   const S = 112, cv = document.createElement("canvas"), view = KK3D.makeView(cv, { pixelRatio: 2 }), house = view.add(KK3D.makeHouse());
