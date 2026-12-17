@@ -13,8 +13,8 @@ let browser, page, errors;
 beforeAll(async () => { browser = await chromium.launch({ args: GPU }); });
 afterAll(() => browser?.close());
 
-async function load({ noThree = false } = {}) {
-  page = await browser.newPage({ viewport: { width: 1440, height: 1700 }, reducedMotion: "reduce" });
+async function load({ noThree = false, motion = false } = {}) {
+  page = await browser.newPage({ viewport: { width: 1440, height: 1700 }, reducedMotion: motion ? "no-preference" : "reduce" });
   errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   if (noThree) await page.route(/three/, (r) => (r.request().url().startsWith("http") ? r.abort() : r.continue()));
@@ -172,4 +172,97 @@ describe("the person at home", () => {
     expect(await text("passed")).toContain("The knock has passed");
     for (const n of ["knock", "passed"]) for (const name of names) expect(await text(n)).not.toContain(name);
   });
+});
+
+describe("settings and the whole page", () => {
+  afterEach(async () => { expect(errors).toEqual([]); await page.close(); });
+  const timers = () => page.locator("#s-timers [data-timer]").evaluateAll((rows) => rows.map((r) => [r.dataset.timer, r.querySelector("output").textContent]));
+
+  it("shows the default timers", async () => {
+    await load();
+    expect(await timers()).toEqual([["First visit", "5 min"], ["Neighbour", "10 min"], ["Close friend", "15 min"], ["Expecting", "20 min"]]);
+    expect(await page.locator("#s-timers").innerText()).toContain("Visitors never see this.");
+  }, 60_000);
+
+  it("timers stop at 60 minutes and at 5", async () => {
+    await load();
+    const longer = page.getByRole("button", { name: "Close friend: longer" }), shorter = page.getByRole("button", { name: "Close friend: shorter" });
+    for (let i = 0; i < 30 && await longer.isEnabled(); i++) await longer.click();
+    expect((await timers())[2]).toEqual(["Close friend", "60 min"]);
+    expect(await longer.isEnabled()).toBe(false);
+    for (let i = 0; i < 30 && await shorter.isEnabled(); i++) await shorter.click();
+    expect((await timers())[2]).toEqual(["Close friend", "5 min"]);
+    expect(await shorter.isEnabled()).toBe(false);
+  }, 60_000);
+
+  it("a neighbour can be marked as a close friend or expected today", async () => {
+    await load();
+    const phone = page.locator("#s-neighbour");
+    await phone.getByRole("radio", { name: "Close friend" }).click();
+    expect(await phone.getByRole("radio", { name: "Close friend" }).getAttribute("aria-checked")).toBe("true");
+    expect(await phone.getByRole("radio", { name: "Neighbour" }).getAttribute("aria-checked")).toBe("false");
+    await phone.getByRole("switch", { name: "Expecting them today" }).click();
+    expect(await phone.getByRole("switch").getAttribute("aria-checked")).toBe("true");
+    expect(await phone.innerText()).toContain("Riya sees where you talk, not the rest.");
+  }, 60_000);
+
+  it("the away door offers nothing to press but the way back", async () => {
+    await load();
+    const visible = await page.locator("#s-away .doorcard button").evaluateAll((els) => els.filter((e) => getComputedStyle(e).visibility === "visible").map((e) => e.textContent));
+    expect(visible).toEqual(["Back to street"]);
+    expect(await page.locator("#s-away .doorcard").innerText()).toContain("Away");
+  }, 60_000);
+
+  it("the page's own words match the new rules", async () => {
+    await load();
+    expect(await page.locator("h1").innerText()).toBe("Round 6.7: a knock that leaves no trace");
+    expect(await page.locator(".wrap").innerText()).not.toMatch(/min(utes)? left|not in\b|not now|maybe later today/i);
+  }, 60_000);
+
+  it("works without three.js", async () => {
+    await load({ noThree: true });
+    expect(await page.evaluate(() => document.documentElement.dataset.three)).toBe("off");
+    for (const id of ["s-hero", "s-closed", "s-away", "s-incoming", "s-opened", "s-lock", "s-timers", "s-neighbour", "s-myknock"]) expect((await page.locator(`#${id}`).innerText()).trim().length, id).toBeGreaterThan(10);
+    await goTo("riya");
+    await button("Knock").click();
+    await settled("knocked");
+  }, 60_000);
+});
+
+describe("movement and keyboard", () => {
+  afterEach(async () => { expect(errors).toEqual([]); await page.close(); });
+  const focused = () => page.evaluate(() => document.activeElement?.textContent.trim());
+
+  it("answering while the door is still moving leaves one swing, ending shut", async () => {
+    await load({ motion: true });
+    const path = await page.evaluate(async () => {
+      const visit = window.__kk.openedPhone(), out = [];
+      visit.set("idle"); visit.door.st.theta = 0; visit.later("10:30 pm");
+      await new Promise((r) => setTimeout(r, 30)); // before the first swing has got far, so the second would finish first
+      document.querySelector("#s-opened [data-accept]").click();
+      for (let i = 0; i < 90; i++) { await new Promise(requestAnimationFrame); out.push(visit.door.st.theta); }
+      return out;
+    });
+    const peak = path.indexOf(Math.max(...path));
+    expect(path.at(-1)).toBe(0);
+    // once it turns back it only closes: two swings at once would make it jump open again
+    for (let i = peak + 1; i < path.length; i++) expect(path[i]).toBeLessThanOrEqual(path[i - 1] + 1e-6);
+  }, 60_000);
+
+  it("focus follows to the new state's first button", async () => {
+    await load(); await goTo("riya");
+    await button("Knock").focus(); await page.keyboard.press("Enter");
+    await settled("knocked");
+    expect(await focused()).toBe("Back to street");
+  }, 60_000);
+
+  it("the later sheet takes focus, closes on Escape and gives focus back", async () => {
+    await load();
+    const hall = page.locator("#s-incoming");
+    await hall.getByRole("button", { name: "Come back later" }).focus(); await page.keyboard.press("Enter");
+    await expect.poll(focused).toBe("10:00 pm");
+    await page.keyboard.press("Escape");
+    expect(await hall.locator(".tray.open").count()).toBe(0);
+    expect(await focused()).toBe("Come back later");
+  }, 60_000);
 });
