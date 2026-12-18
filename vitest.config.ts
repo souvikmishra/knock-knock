@@ -7,7 +7,7 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["functions/src/**/*.test.ts", "scripts/**/*.test.mjs"],
+          include: ["functions/src/**/*.test.ts", "scripts/**/*.test.mjs"], // docs/design/** runs in vitest.film.config.ts
         },
       },
       {

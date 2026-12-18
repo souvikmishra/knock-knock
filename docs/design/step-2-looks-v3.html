@@ -1,0 +1,1971 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knock Knock Round 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap">
+<style>/* anatomy kit */
+.iso{
+  --anatomy-page:#0b0b0b;--anatomy-card:#131313;--anatomy-text:#a3a3a3;--anatomy-strong:#e6e6e6;--anatomy-muted:#6e6e6e;
+  --anatomy-paper:#131313;--anatomy-face:#1b1b1b;--anatomy-top:#1c1c1c;
+  --anatomy-shade-0:#0f0f0f;--anatomy-shade-1:#121212;--anatomy-shade-2:#151515;--anatomy-shade-3:#181818;
+  --anatomy-lit-top:#262626;--anatomy-lit-shade:#1d1d1d;
+  --anatomy-hi:#d4d4d4;--anatomy-mid:#6a6a6a;--anatomy-lo:#3e3e3e;--anatomy-faint:#2a2a2a;--anatomy-lit:#ffffff;
+  --anatomy-halo:#050505;--anatomy-halo-opacity:.9;--anatomy-dot:#e6e6e6;
+  --anatomy-red:#ff6b6b;--anatomy-green:#6be0a0;--anatomy-blue:#6b9bff;
+  --anatomy-weight:.6px;--anatomy-ease:cubic-bezier(.32,.72,0,1);
+  --anatomy-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --anatomy-lift:inset 0 1px 0 0 #ffffff0a,inset 0 0 0 1px #ffffff06,0 0 0 1px #00000026,0 1px 1px -.5px #00000014,0 3px 3px -1.5px #00000014,0 6px 6px -3px #00000014,0 12px 12px -6px #00000014;
+}
+.iso[data-theme="light"]{
+  --anatomy-page:#f2f2ef;--anatomy-card:#fbfbfa;--anatomy-text:#57575a;--anatomy-strong:#18181a;--anatomy-muted:#8c8c90;
+  --anatomy-paper:#fbfbfa;--anatomy-face:#ffffff;--anatomy-top:#ffffff;
+  --anatomy-shade-0:#dcdcd9;--anatomy-shade-1:#e5e5e2;--anatomy-shade-2:#ededea;--anatomy-shade-3:#f4f4f1;
+  --anatomy-lit-top:#ffffff;--anatomy-lit-shade:#eeeeeb;
+  --anatomy-hi:#26262a;--anatomy-mid:#8a8a8f;--anatomy-lo:#b4b4b8;--anatomy-faint:#d4d4d6;--anatomy-lit:#000000;
+  --anatomy-halo:#8a8a80;--anatomy-halo-opacity:.32;--anatomy-dot:#3a3a3e;
+  --anatomy-red:#e5484d;--anatomy-green:#30a46c;--anatomy-blue:#3e63dd;
+  --anatomy-lift:inset 0 1px 0 0 #ffffff,0 0 0 1px #0000000f,0 1px 1px -.5px #0000000a,0 3px 3px -1.5px #0000000a,0 6px 6px -3px #0000000a,0 12px 12px -6px #0000000a;
+}
+.iso-svg{display:block;width:100%;height:auto;overflow:visible}
+.iso-svg path,.iso-svg circle{vector-effect:non-scaling-stroke}
+.iso-fill{fill:var(--anatomy-paper);stroke:none}
+.iso-solid[data-lit]>.iso-fill{fill:var(--anatomy-face)}
+.iso-shade,.iso-top{stroke:none}
+.iso-shade[data-shade="0"]{fill:var(--anatomy-shade-0)}
+.iso-shade[data-shade="1"]{fill:var(--anatomy-shade-1)}
+.iso-shade[data-shade="2"]{fill:var(--anatomy-shade-2)}
+.iso-shade[data-shade="3"]{fill:var(--anatomy-shade-3)}
+.iso-top{fill:var(--anatomy-top)}
+.iso-solid[data-lit]>.iso-top{fill:var(--anatomy-lit-top)}
+.iso-solid[data-lit]>.iso-shade{fill:var(--anatomy-lit-shade)}
+.iso-solid[data-seamless]>.iso-shade,.iso-solid[data-seamless]>.iso-top{stroke-width:.4;stroke-linejoin:round}
+.iso-solid[data-seamless]>.iso-shade[data-shade="0"]{stroke:var(--anatomy-shade-0)}
+.iso-solid[data-seamless]>.iso-shade[data-shade="1"]{stroke:var(--anatomy-shade-1)}
+.iso-solid[data-seamless]>.iso-shade[data-shade="2"]{stroke:var(--anatomy-shade-2)}
+.iso-solid[data-seamless]>.iso-shade[data-shade="3"]{stroke:var(--anatomy-shade-3)}
+.iso-solid[data-seamless]>.iso-top{stroke:var(--anatomy-top)}
+.iso-solid[data-seamless][data-lit]>.iso-top{stroke:var(--anatomy-lit-top)}
+.iso-solid[data-seamless][data-lit]>.iso-shade{stroke:var(--anatomy-lit-shade)}
+.iso-solid[data-lit]>.iso-edge{stroke:var(--anatomy-lit)}
+.iso-halo{fill:var(--anatomy-halo);stroke:none;filter:blur(9px);opacity:var(--anatomy-halo-opacity);transform:translateY(3px)}
+.iso-line{fill:none;stroke:var(--anatomy-lo);stroke-width:var(--anatomy-weight);stroke-linecap:round;stroke-linejoin:round}
+.iso-line[data-tone="hi"]{stroke:var(--anatomy-hi)}
+.iso-line[data-tone="mid"]{stroke:var(--anatomy-mid)}
+.iso-line[data-tone="lo"]{stroke:var(--anatomy-lo)}
+.iso-line[data-tone="faint"]{stroke:var(--anatomy-faint)}
+.iso-line[data-tone="lit"]{stroke:var(--anatomy-lit)}
+.iso-line[data-tone="red"]{stroke:var(--anatomy-red)}
+.iso-line[data-tone="green"]{stroke:var(--anatomy-green)}
+.iso-line[data-tone="blue"]{stroke:var(--anatomy-blue)}
+.iso-line[data-dotted]{stroke-dasharray:.01 3.5;stroke-width:1}
+.iso-line[data-dashed]{stroke-dasharray:3 3}
+.iso-line[data-flow]{stroke-dasharray:2 6}
+.iso-wire-end{fill:var(--anatomy-paper);stroke:var(--anatomy-lo);stroke-width:var(--anatomy-weight)}
+.iso-wire[data-tone="hi"] .iso-wire-end{stroke:var(--anatomy-hi)}
+.iso-wire[data-tone="mid"] .iso-wire-end{stroke:var(--anatomy-mid)}
+.iso-wire[data-tone="faint"] .iso-wire-end{stroke:var(--anatomy-faint)}
+.iso-wire[data-tone="lit"] .iso-wire-end{stroke:var(--anatomy-lit)}
+.iso-dots circle{fill:var(--anatomy-dot);stroke:none;opacity:.32}
+.iso-dots[data-tone="hi"] circle{opacity:.85}
+.iso-dots[data-tone="mid"] circle{opacity:.45}
+.iso-dots[data-tone="lo"] circle{opacity:.22}
+.iso-dots[data-tone="faint"] circle{opacity:.12}
+.iso-face-text{fill:var(--anatomy-mid);font-family:var(--anatomy-mono);letter-spacing:.04em}
+.iso-face-text[data-tone="hi"]{fill:var(--anatomy-hi)}
+.iso-face-text[data-tone="lo"]{fill:var(--anatomy-lo)}
+.iso-face-text[data-tone="faint"]{fill:var(--anatomy-faint)}
+.tb-body{fill:var(--anatomy-shade-2);stroke:none}
+.tb-shine{fill:var(--anatomy-top);stroke:none}
+.tb-shade{fill:var(--anatomy-shade-0);stroke:none}
+.tb-ring{fill:none;stroke:var(--anatomy-lo);stroke-width:.45;stroke-linecap:butt;stroke-linejoin:round}
+.tb-ring[data-tone="mid"]{stroke:var(--anatomy-mid)}
+.tb-ring[data-tone="faint"]{stroke:var(--anatomy-faint)}
+.tb-ring[data-tone="hi"]{stroke:var(--anatomy-hi)}
+@keyframes iso-flow{to{stroke-dashoffset:-32}}
+@keyframes iso-pulse{0%,100%{opacity:.18}12%{opacity:1}40%{opacity:.18}}
+.iso-line[data-flow]{animation:iso-flow 1600ms linear infinite}
+.iso-dots circle[data-pulse]{animation:iso-pulse 1600ms steps(1,end) infinite;animation-delay:var(--pulse-at,0ms)}
+.iso-figure{margin:32px 0 36px}
+.iso-plate{position:relative;padding:52px 24px;border-radius:0;background:var(--anatomy-card);box-shadow:0 0 0 1px var(--anatomy-mid);--anatomy-paper:var(--anatomy-card)}
+.iso-plate-corners{position:absolute;inset:18px 20px;pointer-events:none}
+.iso-plate-corner{position:absolute;color:var(--anatomy-muted);font-family:var(--anatomy-mono);font-size:10.5px;line-height:1;letter-spacing:.04em;white-space:nowrap}
+.iso-plate-corner[data-corner="fig"]{top:0;left:0;color:var(--anatomy-text)}
+.iso-plate-corner[data-corner="title"]{top:0;right:0;text-transform:uppercase;letter-spacing:.1em}
+.iso-plate-corner[data-corner="hint"]{bottom:0;left:0;text-transform:uppercase;letter-spacing:.1em}
+.iso-plate-corner[data-corner="readout"]{right:0;bottom:0;color:var(--anatomy-text);font-variant-numeric:tabular-nums}
+.iso-plate .iso-svg{margin:0 auto}
+.iso-legend{display:grid;gap:8px;margin-top:12px;color:var(--anatomy-muted);font-size:13px;line-height:1.55}
+.iso-keys{display:flex;flex-wrap:wrap;gap:6px 18px}
+.iso-key{display:inline-flex;align-items:center;gap:7px}
+.iso-swatch{width:16px;height:10px;flex:none;overflow:visible}
+.iso-swatch path{fill:none;stroke:var(--anatomy-hi);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.iso-swatch[data-mark="raised"] path,.iso-swatch[data-mark="flat"] path{stroke:var(--anatomy-mid)}
+.iso-swatch[data-mark="lit"] path{stroke:var(--anatomy-lit)}
+.iso-swatch[data-mark="dim"] path{stroke:var(--anatomy-lo)}
+.iso-swatch[data-mark="dotted"] path{stroke-dasharray:.01 3;stroke-width:1.4}
+.iso-swatch[data-mark="dashed"] path{stroke-dasharray:3 2.5}
+.iso-swatch[data-mark="red"] path{stroke:var(--anatomy-red)}
+.iso-swatch[data-mark="green"] path{stroke:var(--anatomy-green)}
+.iso-swatch[data-mark="blue"] path{stroke:var(--anatomy-blue)}
+.iso-swatch-crease{stroke:var(--anatomy-lo)!important}
+@media (max-width:560px){.iso-plate{padding:48px 12px 70px}.iso-plate-corner[data-corner="hint"]{bottom:18px}}
+@media (prefers-reduced-motion:reduce){.iso-line[data-flow],.iso-dots circle[data-pulse]{animation:none}}
+</style>
+<style>
+/* ================= page chrome (quiet, theme-aware) ================= */
+:root { --pg: #f4f3f0; --pg-fg: #1d1a17; --pg-mute: #6b655e; --pg-line: #e2dfdb; --pg-card: #fff; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pg: #0f0e0d; --pg-fg: #efede9; --pg-mute: #a19c95; --pg-line: #2c2926; --pg-card: #181614; color-scheme: dark; } }
+:root[data-theme="dark"] { --pg: #0f0e0d; --pg-fg: #efede9; --pg-mute: #a19c95; --pg-line: #2c2926; --pg-card: #181614; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--pg); color: var(--pg-fg); font: 15px/1.5 Inter, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 40px 16px 80px; display: flex; flex-direction: column; gap: 32px; }
+.intro h1 { font-size: 28px; line-height: 34px; letter-spacing: -0.02em; font-weight: 600; margin: 0 0 8px; }
+.intro p { margin: 0; max-width: 70ch; color: var(--pg-mute); }
+.intro strong { color: var(--pg-fg); font-weight: 600; }
+.bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 0; background: var(--pg); border-bottom: 1px solid var(--pg-line); }
+.bar .sp { flex: 1; }
+.pc { border: 1px solid var(--pg-line); background: var(--pg-card); border-radius: 999px; min-height: 40px; padding: 0 16px; font-weight: 500; font-size: 14px; cursor: pointer; }
+.pc[aria-pressed="true"] { background: var(--pg-fg); color: var(--pg); border-color: var(--pg-fg); }
+.seg-pg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: var(--pg-card); border: 1px solid var(--pg-line); }
+.seg-pg button { border: 0; background: none; border-radius: 999px; min-height: 32px; padding: 0 14px; font-weight: 500; font-size: 14px; cursor: pointer; color: var(--pg-mute); }
+.seg-pg button[aria-checked="true"] { background: var(--pg-fg); color: var(--pg); }
+.pc:focus-visible, .seg-pg button:focus-visible { outline: 2px solid var(--pg-fg); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 20px; }
+@media (max-width: 1280px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.col { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+.cap { font-weight: 600; font-size: 14px; }
+.note { margin: 0; color: var(--pg-mute); font-size: 13px; line-height: 19px; max-width: 300px; }
+.note b { color: var(--pg-fg); font-weight: 600; }
+section.notes h2 { font-size: 20px; line-height: 26px; letter-spacing: -0.015em; font-weight: 600; margin: 0 0 12px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.card { background: var(--pg-card); border: 1px solid var(--pg-line); border-radius: 16px; padding: 16px 20px; }
+.card h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.card p, .card li { margin: 0; color: var(--pg-mute); font-size: 14px; line-height: 20px; }
+.card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 20px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--pg-line); vertical-align: top; }
+th { color: var(--pg-mute); font-weight: 500; }
+
+/* ================= app tokens (craft.md §4) ================= */
+.t-day { --canvas: #fbfaf7; --surface: #ffffff; --fill: #f2f0ec; --line: #e2dfdb; --text1: #1d1a17; --text2: #5c5752; --text3: #857f78;
+  --accent: #f0b04f; --accent-ink: #8d5406; --backdrop: rgba(29,26,23,.16); --tray-shadow: 0 8px 32px rgba(29,26,23,.12); color-scheme: light; }
+.t-night { --canvas: #100e0c; --surface: #191714; --fill: #25221f; --line: #302d2a; --text1: #f1f0ed; --text2: #b4b1ab; --text3: #8f8c87;
+  --accent: #f2b95a; --accent-ink: #f2b95a; --backdrop: rgba(0,0,0,.42); --tray-shadow: none; color-scheme: dark; }
+.ease-out { --e: cubic-bezier(0.23, 1, 0.32, 1); }
+
+/* ================= phone ================= */
+.phone { zoom: .74; width: 410px; padding: 10px; border-radius: 64px; background: #0b0b0b; box-shadow: 0 0 0 1px #2a2a2a inset, 0 30px 60px -30px rgba(0,0,0,.5); }
+.screen { position: relative; width: 390px; height: 844px; border-radius: 54px; overflow: hidden; background: var(--canvas); color: var(--text1);
+  font: 400 17px/24px Inter, system-ui, sans-serif; letter-spacing: -0.013em; isolation: isolate; }
+.sbar { position: absolute; inset: 0 0 auto; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 40px; z-index: 30; font: 600 17px/1 Inter, system-ui; letter-spacing: -0.02em; color: var(--text1); pointer-events: none; }
+.sbar .isl { position: absolute; left: 50%; top: 11px; translate: -50% 0; width: 124px; height: 36px; border-radius: 20px; background: #000; }
+.sbar .bat { width: 27px; height: 13px; border-radius: 4px; border: 1.5px solid currentColor; opacity: .9; position: relative; }
+.sbar .bat::after { content: ""; position: absolute; inset: 1.5px 6px 1.5px 1.5px; border-radius: 1.5px; background: currentColor; }
+.homeind { position: absolute; bottom: 8px; left: 50%; translate: -50% 0; width: 134px; height: 5px; border-radius: 3px; background: var(--text1); opacity: .9; z-index: 40; pointer-events: none; }
+.view { position: absolute; inset: 0; display: flex; flex-direction: column; padding-top: 54px; background: var(--canvas); color: var(--text1); }
+.view[hidden] { display: none; }
+
+/* type roles (craft.md §1) */
+.display { font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -0.022em; }
+.title { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.018em; }
+.headline { font-size: 17px; line-height: 22px; font-weight: 600; }
+.body { font-size: 17px; line-height: 24px; font-weight: 400; }
+.sub { font-size: 15px; line-height: 20px; letter-spacing: -0.009em; }
+.foot { font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: -0.003em; }
+.t2 { color: var(--text2); } .t3 { color: var(--text3); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* icons (craft.md §5) */
+.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.ic24 { width: 24px; height: 24px; }
+
+/* header */
+.hdr { height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 12px 0 20px; flex: none; }
+.hdr .title { flex: 1; }
+.hdr.page { padding-left: 4px; }
+.iconbtn { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--text2); border-radius: 999px; cursor: pointer; }
+.iconbtn:active { background: var(--fill); }
+.dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--canvas); }
+.mydoor-glyph .lamp { fill: var(--accent); stroke: none; }
+.mydoor-glyph.closed .lamp { fill: var(--text3); }
+.back { display: inline-flex; align-items: center; gap: 2px; height: 44px; padding: 0 12px 0 8px; border: 0; background: none; color: var(--text1); font: 400 17px/22px Inter; cursor: pointer; border-radius: 999px; }
+
+/* buttons (craft.md §8) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 24px; border-radius: 999px; border: 0; font: 600 17px/22px Inter; letter-spacing: -0.013em; cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1); user-select: none; -webkit-touch-callout: none; }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--text1); color: var(--canvas); }
+.btn.secondary { background: var(--fill); color: var(--text1); }
+.btn.sm { height: 44px; padding: 0 16px; font: 500 15px/20px Inter; }
+.btn.hand { height: 56px; }
+.btn.wide { width: 100%; }
+.tbtn { height: 44px; padding: 0 12px; border: 0; background: none; color: var(--text2); font: 500 15px/20px Inter; cursor: pointer; border-radius: 999px; }
+.tbtn:active { background: var(--fill); }
+.actions { padding: 0 20px 34px; display: flex; flex-direction: column; gap: 12px; flex: none; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.alts { display: flex; gap: 8px; justify-content: center; }
+.app { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; flex: none; color: #fff; }
+.app .ic { width: 17px; height: 17px; stroke-width: 2; }
+.btn .app { width: 24px; height: 24px; border-radius: 7px; }
+.app.wa { background: #25d366; } .app.call { background: #34c759; } .app.ft { background: #2fb35a; } .app.tg { background: #2aabee; }
+
+/* Street (craft.md §7) */
+.scroll { flex: 1; overflow: hidden auto; padding-bottom: 40px; }
+.faint { display: flex; align-items: center; gap: 12px; margin: 4px 20px 0; padding: 8px 0 12px; border-bottom: 0.5px solid var(--line); }
+.faint .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.faint .ic { color: var(--text2); }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 12px; padding: 20px 20px 0; }
+.tile { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 0; color: var(--text1);
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1); -webkit-touch-callout: none; user-select: none; }
+.tile:active { transform: scale(.97); }
+.tile .fig { aspect-ratio: 300 / 330; display: grid; place-items: end center; overflow: hidden; }
+.tile .fig svg { width: 118%; height: auto; margin-bottom: -6%; }
+.tile .nm { font: 500 15px/20px Inter; margin-top: 8px; letter-spacing: -0.009em; }
+.tile .st { font: 500 13px/18px Inter; color: var(--text2); display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .st.live { color: var(--text1); }
+.tile .st .ring { width: 14px; height: 14px; flex: none; }
+.ghost { aspect-ratio: 300 / 330; display: grid; place-items: center; border-radius: 16px; border: 1.5px dashed var(--line); color: var(--text3); }
+
+/* door page */
+.doorview { background: var(--scene); }
+.t-night.doorview { --scene: radial-gradient(130% 70% at 50% 38%, #232737 0%, #12131b 62%, #0d0d12 100%); }
+.t-day.doorview { --scene: linear-gradient(180deg, #eceae4 0%, #f6f4ef 60%, #fbfaf7 100%); }
+.doorview .hdr { position: absolute; top: 54px; left: 0; right: 0; z-index: 5; padding: 0 12px; }
+.circbtn { width: 44px; height: 44px; border-radius: 999px; border: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--surface), transparent 30%); color: var(--text1); cursor: pointer; backdrop-filter: blur(8px); }
+.stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px 0 0; position: relative; }
+.stage svg { width: 100%; height: 100%; max-height: 470px; }
+.who { text-align: center; padding: 0 20px 24px; display: flex; flex-direction: column; gap: 4px; min-height: 96px; }
+.swap { display: grid; } .swap > * { grid-area: 1 / 1; transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), translate 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+.swap > .out { opacity: 0; translate: 0 -4px; pointer-events: none; }
+.morph { display: grid; } .morph > * { grid-area: 1 / 1; transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+.morph > .out { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 150ms, visibility 0s 150ms; }
+
+/* trays (craft.md §9) */
+.backdrop { position: absolute; inset: 0; background: var(--backdrop); opacity: 0; pointer-events: none; z-index: 50; transition: opacity 320ms cubic-bezier(0.32, 0.72, 0, 1); }
+.tray { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 51; background: var(--surface); color: var(--text1); border-radius: 40px; padding: 24px; box-shadow: var(--tray-shadow);
+  transform: translateY(calc(100% + 16px)); transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1); display: flex; flex-direction: column; gap: 20px; }
+.screen.tray-open .backdrop { opacity: 1; pointer-events: auto; }
+.tray.open { transform: none; }
+.tray.closing { transition-duration: 220ms; }
+.tray-h { display: flex; align-items: center; justify-content: space-between; margin: -4px -8px -4px 0; }
+.x { width: 44px; height: 44px; border-radius: 999px; border: 0; background: none; display: grid; place-items: center; color: var(--text2); cursor: pointer; }
+.x span { width: 30px; height: 30px; border-radius: 999px; background: var(--fill); display: grid; place-items: center; }
+.x .ic { width: 16px; height: 16px; stroke-width: 2.25; }
+.fld { display: flex; flex-direction: column; gap: 8px; }
+.fld > .foot { color: var(--text2); }
+.track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px; gap: 4px; border-radius: 999px; background: var(--fill); }
+.track button { height: 40px; border: 0; border-radius: 999px; background: none; font: 500 15px/20px Inter; color: var(--text2); cursor: pointer; }
+.track button[aria-checked="true"] { background: var(--surface); color: var(--text1); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.t-night .track button[aria-checked="true"] { background: #3a3632; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--fill); font: 500 15px/20px Inter; color: var(--text1); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.chip.app-chip { padding-left: 6px; height: 40px; }
+.chip.app-chip .app { width: 28px; height: 28px; }
+.chip[aria-checked="true"], .chip[aria-pressed="true"] { background: var(--text1); color: var(--canvas); }
+
+/* grouped lists (craft.md §7) */
+.section { margin: 32px 20px 0; }
+.section > .foot { color: var(--text2); padding: 0 16px 8px; }
+.section > .foot.after { padding: 8px 16px 0; }
+.group { background: var(--surface); border-radius: 16px; overflow: hidden; }
+.t-day .group { box-shadow: 0 0 0 0.5px var(--line); }
+.row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 16px; width: 100%; border: 0; background: none; text-align: left; color: var(--text1); font: inherit; cursor: pointer; transition: background-color 150ms; }
+.row:active { background: var(--fill); transition: none; }
+.row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: var(--inset, 16px); height: 0.5px; background: var(--line); }
+.row .rt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row .rt .sub { color: var(--text2); }
+.row .val { color: var(--text2); font-size: 17px; white-space: nowrap; }
+.row .chev { width: 16px; height: 16px; color: var(--text3); stroke-width: 2.25; }
+.row .handle { color: var(--text3); }
+.thumb { width: 32px; height: 36px; border-radius: 8px; overflow: hidden; flex: none; background: var(--fill); display: grid; place-items: end center; }
+.thumb svg { width: 190%; height: auto; margin-bottom: -18%; }
+
+/* switch */
+.sw { width: 51px; height: 31px; border-radius: 999px; border: 0; padding: 0; background: var(--fill); position: relative; cursor: pointer; flex: none; }
+.t-day .sw { background: #e6e3de; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18); transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+.sw[aria-checked="true"] { background: #34c759; }
+.sw[aria-checked="true"]::after { transform: translateX(20px); }
+
+/* builder */
+.preview { height: 300px; display: flex; justify-content: center; align-items: center; overflow: hidden; flex: none; background: var(--scene); }
+.t-night .preview { --scene: radial-gradient(130% 80% at 50% 40%, #232737 0%, #12131b 70%); }
+.t-day .preview { --scene: linear-gradient(180deg, #eceae4, #f6f4ef); }
+.preview > svg { height: 100%; width: auto; max-width: none; }
+.rail { display: flex; gap: 8px; overflow-x: auto; padding: 0 20px; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 0 20px; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font: 500 15px/20px Inter; color: var(--text2); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--fill); color: var(--text1); }
+.swatch { width: 44px; height: 44px; flex: none; border: 0; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; border-radius: 999px; }
+.swatch i { width: 32px; height: 32px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.swatch[aria-checked="true"] i { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--text1); }
+.tpl { flex: none; width: 96px; border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text2); font: 500 13px/18px Inter; }
+.tpl .fig { width: 96px; height: 96px; border-radius: 16px; background: var(--fill); overflow: hidden; display: grid; place-items: end center; }
+.tpl .fig svg { width: 150%; height: auto; margin-bottom: -16%; }
+.tpl[aria-checked="true"] { color: var(--text1); }
+.tpl[aria-checked="true"] .fig { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--text1); }
+.input { height: 52px; border-radius: 16px; border: 0; background: var(--fill); padding: 0 16px; font: 400 17px/24px Inter; color: var(--text1); width: 100%; }
+.input:focus { outline: 2px solid var(--text1); outline-offset: 0; }
+.panel { display: flex; flex-direction: column; gap: 16px; padding: 16px 0 0; }
+
+/* ================= door figure colours ================= */
+.kk-scene { --ink: #1d1a17; --anatomy-hi: #1d1a17; --anatomy-mid: #7b746b; --anatomy-lo: #b7afa4; --anatomy-faint: #d9d2c8; --anatomy-dot: #1d1a17;
+  --anatomy-halo: #6f675c; --anatomy-halo-opacity: .28; --anatomy-weight: .65px; }
+.kk-night { --ink: #efe5d3; --anatomy-hi: #efe5d3; --anatomy-mid: #8d8a93; --anatomy-lo: #4b4a55; --anatomy-faint: #34343f; --anatomy-dot: #efe5d3; --anatomy-halo: #000; --anatomy-halo-opacity: .55; }
+.kk-tint { --cc: var(--c);
+  --anatomy-paper: var(--cc); --anatomy-face: color-mix(in oklab, var(--cc), white 7%); --anatomy-top: color-mix(in oklab, var(--cc), white 17%);
+  --anatomy-shade-0: color-mix(in oklab, var(--cc), black 26%); --anatomy-shade-1: color-mix(in oklab, var(--cc), black 18%);
+  --anatomy-shade-2: color-mix(in oklab, var(--cc), black 11%); --anatomy-shade-3: color-mix(in oklab, var(--cc), black 5%);
+  --anatomy-hi: color-mix(in oklab, var(--cc), var(--ink) 72%); --anatomy-mid: color-mix(in oklab, var(--cc), var(--ink) 44%);
+  --anatomy-lo: color-mix(in oklab, var(--cc), var(--ink) 25%); --anatomy-faint: color-mix(in oklab, var(--cc), var(--ink) 14%); }
+.kk-night .kk-tint { --cc: color-mix(in oklab, var(--c), #0b0f1e 60%); }
+.kk-ring-face { fill: var(--anatomy-face); } .kk-ring-back { fill: var(--anatomy-shade-0); } .kk-shine { fill: var(--anatomy-top); }
+.kk-glass { --anatomy-paper: #e8eef0; --anatomy-face: #f3f6f7; --anatomy-top: #fbfcfc; --anatomy-shade-0: #cfd9dc; --anatomy-shade-1: #d8e0e3; --anatomy-shade-2: #e0e7e9; --anatomy-shade-3: #e8edef; --anatomy-hi: #59656b; --anatomy-mid: #8b979c; }
+.kk-night .kk-glass, .kk-night .kk-lit { --anatomy-paper: var(--glow); --anatomy-face: var(--glow); --anatomy-top: color-mix(in oklab, var(--glow), white 40%);
+  --anatomy-shade-0: color-mix(in oklab, var(--glow), black 8%); --anatomy-shade-1: var(--glow); --anatomy-shade-2: var(--glow); --anatomy-shade-3: color-mix(in oklab, var(--glow), white 12%);
+  --anatomy-hi: color-mix(in oklab, var(--glow), white 55%); --anatomy-mid: color-mix(in oklab, var(--glow), black 25%); filter: drop-shadow(0 0 5px var(--glow)); }
+.kk-night.kk-closed .kk-glass { --anatomy-paper: #2a2e3a; --anatomy-face: #2f3340; --anatomy-top: #383d4b; --anatomy-shade-0: #20232c; --anatomy-shade-1: #252833; --anatomy-shade-2: #2a2e3a; --anatomy-shade-3: #2f3340; --anatomy-hi: #8d8a93; filter: none; }
+.kk-pool { fill: var(--glow); opacity: 0; filter: blur(9px); }
+.kk-night:not(.kk-closed) .kk-pool { opacity: .14; }
+.kk-glowfill { fill: var(--glow); opacity: calc(var(--open, 0) * .5); }
+.kk-night .kk-glowfill { opacity: calc(var(--open, 0) * .72); }
+.kk-spill { fill: var(--glow); opacity: calc(var(--open, 0) * .42); }
+.kk-letter { --anatomy-paper: #f6f1e6; --anatomy-face: #fffdf8; --anatomy-top: #fffdf8; --anatomy-shade-0: #ddd4c4; --anatomy-shade-1: #e6dfd1; --anatomy-shade-2: #ede7db; --anatomy-shade-3: #f3eee4; --anatomy-hi: #6d665c; --anatomy-mid: #8f877b; --anatomy-lo: #b7ad9d; }
+.kk-night .kk-letter { --anatomy-paper: #c9c2b4; --anatomy-top: #d9d2c4; --anatomy-face: #d4cdbf; --anatomy-hi: #efe5d3; }
+.kk-bell-push { fill: var(--glow); }
+.kk-day .kk-bell-push { fill: color-mix(in oklab, var(--glow), white 25%); }
+.kk-bell-ring { stroke: var(--anatomy-hi); }
+.kk-ringing .kk-bell { animation: bellpress 520ms cubic-bezier(0.23, 1, 0.32, 1); transform-box: fill-box; transform-origin: center; }
+@keyframes bellpress { 0%, 100% { transform: none; } 22% { transform: scale(.82); } }
+.kk-leafg.rap { transform: translate(.6px, -.35px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .tile, .tray, .backdrop, .swap > *, .morph > *, .sw::after, .view { transition: none !important; }
+  .kk-ringing .kk-bell { animation: none; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M4 21h16M6.5 21V4.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1V21"/><path d="M14.5 12.5v.01"/><circle class="lamp" cx="20" cy="7" r="2.4"/></symbol>
+  <symbol id="i-requests" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 20v-.5A5.5 5.5 0 0 1 8.5 14h2A5.5 5.5 0 0 1 16 19.5v.5M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></symbol>
+  <symbol id="i-knock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="5"/><path d="M12 4v4"/><path d="M9.5 4h5"/></symbol>
+  <symbol id="i-call" viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5 21 7v10l-5.5-3.5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4A8 8 0 1 1 20 11.5Z"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="m21 4-18 7 6 2 2 6 3-4 5 4z"/><path d="m9 13 7-5"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+</defs></svg>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>Round 3: doors you build, knocking like real life</h1>
+    <p>One quiet interface so the <strong>doors</strong> carry the colour. Every neighbour has their own door, drawn at <strong>their</strong> time of day. You walk up to a door and knock; if nobody's in, you can slip a note under it. Built to <code>docs/design/research/craft.md</code>: one typeface (Inter), radii that nest, dots without numbers, trays for one job, motion only where it's rare.</p>
+  </header>
+
+  <div class="bar">
+    <span class="foot" style="color:var(--pg-mute)">Your phone</span>
+    <div class="seg-pg" role="radiogroup" aria-label="Phone appearance"><button role="radio" data-ui="day" aria-checked="false">Day</button><button role="radio" data-ui="night" aria-checked="false">Night</button></div>
+    <span class="sp"></span>
+    <button class="pc" id="c-knock" type="button">Play the knock on Riya's phone</button>
+    <button class="pc" id="c-skip" type="button">Skip ahead: nobody answers</button>
+    <button class="pc" id="c-reset" type="button">Reset</button>
+    <button class="pc" id="c-sound" type="button" aria-pressed="true">Sound on</button>
+  </div>
+
+  <div class="grid" id="phones">
+    <!-- 1 Street (interactive: tap a door) -->
+    <div class="col"><div class="phone"><div class="screen" id="p1">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view" data-view="street">
+        <div class="hdr"><span class="title">Street</span>
+          <button class="iconbtn" aria-label="My door: open" type="button" data-go="mydoor"><svg class="ic ic24 mydoor-glyph"><use href="#i-door"/></svg></button>
+          <button class="iconbtn" aria-label="Requests: one waiting" type="button" data-tray="requests"><svg class="ic ic24"><use href="#i-requests"/></svg><span class="dot"></span></button>
+        </div>
+        <div class="scroll">
+          <button class="faint row" type="button" data-tray="read" style="padding:8px 0 12px;width:auto"><svg class="ic"><use href="#i-note"/></svg><span class="txt"><span class="sub">Kabir left a note · 6:02 pm</span><span class="foot t2">Free after 8 pm · WhatsApp</span></span><span class="tbtn" style="color:var(--text1)">Knock back</span></button>
+          <div class="tiles" data-tiles></div>
+        </div>
+      </section>
+      <section class="view doorview" data-view="door" hidden></section>
+      <div class="backdrop" data-backdrop></div>
+      <div class="tray" data-tray-el="requests">
+        <div class="tray-h"><span class="title">Requests</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+        <div style="display:flex;align-items:center;gap:12px"><span class="thumb" data-thumb="tara"></span><span style="flex:1" class="body"><b style="font-weight:600">Tara</b> wants to be neighbours</span></div>
+        <div class="pair"><button class="btn secondary" type="button" data-close>No thanks</button><button class="btn primary" type="button" data-close>Accept</button></div>
+        <p class="foot t2" style="margin:0;text-align:center">Requests go away on their own after 7 days.</p>
+      </div>
+      <div class="tray" data-tray-el="read">
+        <div class="tray-h"><span class="title">Kabir's note</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+        <div class="group" style="background:var(--fill)">
+          <div class="row" style="cursor:default"><span class="rt"><span class="foot t2">Free</span><span class="body">After 8 pm</span></span></div>
+          <div class="row" style="cursor:default"><span class="app wa"><svg class="ic"><use href="#i-chat"/></svg></span><span class="rt"><span class="foot t2">Reach him on</span><span class="body">WhatsApp</span></span></div>
+          <div class="row" style="cursor:default"><span class="rt"><span class="foot t2">Tag</span><span class="body">plans?</span></span></div>
+        </div>
+        <button class="btn primary wide" type="button" data-close>Knock back</button>
+      </div>
+      <div class="tray" data-tray-el="note">
+        <div class="tray-h"><span class="title">Leave a note</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+        <div class="fld"><span class="foot">I'm free</span><div class="track" role="radiogroup"><button role="radio" aria-checked="true">Later today</button><button role="radio" aria-checked="false">After 8 pm</button><button role="radio" aria-checked="false">Tomorrow</button></div></div>
+        <div class="fld"><span class="foot">Reach me on</span><div class="chips" role="radiogroup">
+          <button class="chip app-chip" role="radio" aria-checked="true"><span class="app wa"><svg class="ic"><use href="#i-chat"/></svg></span>WhatsApp</button>
+          <button class="chip app-chip" role="radio" aria-checked="false"><span class="app call"><svg class="ic"><use href="#i-call"/></svg></span>Call</button>
+          <button class="chip app-chip" role="radio" aria-checked="false"><span class="app ft"><svg class="ic"><use href="#i-video"/></svg></span>FaceTime</button>
+        </div></div>
+        <div class="fld"><span class="foot">Tag · optional</span><div class="chips" data-tags><button class="chip" aria-pressed="false">quick q</button><button class="chip" aria-pressed="false">plans?</button><button class="chip" aria-pressed="false">nothing urgent</button><button class="chip" aria-pressed="false">need you</button></div></div>
+        <button class="btn primary wide" type="button" data-send-note>Leave it at the door</button>
+      </div>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">1 · Street (Arjun, 9:41 pm)</span>
+      <p class="note">Each neighbour is their own door, at their time: Meera's in Berlin, so hers is in daylight. <b>Tap Riya</b> to walk up and knock. Tap <b>Sam</b> to see a pile of notes others left. The header icons are your door (lamp lit = open) and requests (a dot, never a number).</p>
+    </div>
+
+    <!-- 2 At Riya's door (static start of the flow) -->
+    <div class="col"><div class="phone"><div class="screen t-night" id="p2" data-scene="night">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view doorview" data-static-door="riya"></section>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">2 · At Riya's door</span>
+      <p class="note">Nothing to choose before knocking. Tap the door or <b>Knock</b>. While you wait it says how long the knock lasts (10 min) with <b>Take it back</b>. If nobody's in, <b>Leave a note</b> (use the Skip ahead button in the bar); it lands on her mat with any others.</p>
+    </div>
+
+    <!-- 3 Knock arrives (Riya) -->
+    <div class="col"><div class="phone"><div class="screen t-night" id="p3" data-scene="night">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view doorview" data-view="incoming">
+        <div class="stage" data-stage></div>
+        <div class="who">
+          <span class="display">Arjun</span>
+          <span class="swap body t2"><span data-a>is at your door</span><span data-b class="out">Door's open</span></span>
+        </div>
+        <div class="actions">
+          <div class="morph">
+            <div class="pair" data-a><button class="btn secondary" type="button" data-notnow>Not now</button><button class="btn primary" type="button" data-open>Open</button></div>
+            <button class="btn primary hand wide out" type="button" data-b><span class="app wa"><svg class="ic"><use href="#i-chat"/></svg></span>WhatsApp Arjun</button>
+          </div>
+          <div class="morph"><div class="alts" data-b style="min-height:44px"><button class="btn secondary sm" type="button"><svg class="ic"><use href="#i-call"/></svg>Call</button><button class="btn secondary sm" type="button"><svg class="ic"><use href="#i-video"/></svg>FaceTime</button><button class="tbtn" type="button" data-done>Done</button></div></div>
+        </div>
+      </section>
+      <div class="backdrop" data-backdrop></div>
+      <div class="tray" data-tray-el="notnow">
+        <div class="tray-h"><span class="title">Let Arjun know</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+        <button class="btn secondary wide" type="button" data-close>Not now</button>
+        <button class="btn secondary wide" type="button" data-close>Maybe later today</button>
+      </div>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">3 · Knock arrives (Riya, her night)</span>
+      <p class="note">Open and Not now are the same size; style marks the choice. Tap <b>Open</b>: the name stays put, the words swap in 150 ms, the door swings, and the hand-off is live at once. It's <b>WhatsApp</b> because that's Riya's first way in.</p>
+    </div>
+
+    <!-- 4 Door's open (Arjun) -->
+    <div class="col"><div class="phone"><div class="screen t-night" id="p4" data-scene="night">
+      <div class="sbar"><span>9:42</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view doorview" data-view="opened">
+        <div class="hdr"><button class="circbtn" type="button" aria-label="Back to street"><svg class="ic"><use href="#i-back"/></svg></button></div>
+        <div class="stage" data-stage></div>
+        <div class="who"><span class="display">Riya</span><span class="body t2">opened the door</span></div>
+        <div class="actions">
+          <button class="btn primary hand wide" type="button"><span class="app wa"><svg class="ic"><use href="#i-chat"/></svg></span>WhatsApp Riya</button>
+          <div class="alts"><button class="btn secondary sm" type="button"><svg class="ic"><use href="#i-call"/></svg>Call</button><button class="btn secondary sm" type="button"><svg class="ic"><use href="#i-video"/></svg>FaceTime</button><button class="tbtn" type="button">Done</button></div>
+        </div>
+      </section>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">4 · Door's open (Arjun)</span>
+      <p class="note">What Arjun sees after the "Riya opened" push: her door, open, and one big button already in thumb reach. Alternates come from what you both have.</p>
+    </div>
+
+    <!-- 5 My door -->
+    <div class="col"><div class="phone"><div class="screen" id="p5">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view">
+        <div class="hdr page"><button class="back" type="button"><svg class="ic"><use href="#i-back"/></svg>Street</button></div>
+        <div class="scroll" style="padding-bottom:24px">
+          <div style="padding:0 20px"><span class="title">My door</span></div>
+          <div class="preview t-night" data-mydoor style="margin-top:12px;height:250px"></div>
+          <div class="section" style="margin-top:20px"><div class="group">
+            <div class="row" style="cursor:default"><span class="rt"><span class="body" data-mystate>Open</span><span class="sub" data-mysub>Neighbours can knock</span></span><button class="sw" role="switch" aria-checked="true" aria-label="Door open" data-switch></button></div>
+          </div></div>
+          <div class="section"><div class="foot">Notes on your mat</div><div class="group">
+            <button class="row" type="button" data-tray="read"><span class="rt"><span class="body">Kabir</span><span class="sub">Free after 8 pm · WhatsApp</span></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+            <button class="row" type="button"><span class="rt"><span class="body">Meera</span><span class="sub">Tomorrow · Telegram · nothing urgent</span></span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+          </div><div class="foot after">Notes leave your mat at midnight.</div></div>
+          <div class="section"><div class="group">
+            <button class="row" type="button"><span class="rt body">Customise door</span><span class="val">Porch light</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+            <button class="row" type="button" data-tray="sound"><span class="rt body">Door sound</span><span class="val" data-soundval>Wooden knock</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+            <button class="row" type="button"><span class="rt body">Ways in</span><span class="val">WhatsApp, Call</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+            <button class="row" type="button"><span class="rt body">Invite a neighbour</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+          </div></div>
+        </div>
+      </section>
+      <div class="backdrop" data-backdrop></div>
+      <div class="tray" data-tray-el="close">
+        <div class="tray-h"><span class="title">Close your door</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+        <p class="sub t2" style="margin:-8px 0 0">Nobody can knock while it's closed. Nothing waits for you.</p>
+        <button class="btn secondary wide" type="button" data-close-for="1h">For 1 hour</button>
+        <button class="btn secondary wide" type="button" data-close-for="tm">Until tomorrow, 8 am</button>
+      </div>
+      <div class="tray" data-tray-el="read">
+        <div class="tray-h"><span class="title">Kabir's note</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+        <div class="group" style="background:var(--fill)">
+          <div class="row" style="cursor:default"><span class="rt"><span class="foot t2">Free</span><span class="body">After 8 pm</span></span></div>
+          <div class="row" style="cursor:default"><span class="app wa"><svg class="ic"><use href="#i-chat"/></svg></span><span class="rt"><span class="foot t2">Reach him on</span><span class="body">WhatsApp</span></span></div>
+        </div>
+        <button class="btn primary wide" type="button" data-close>Knock back</button>
+      </div>
+      <div class="tray" data-tray-el="sound">
+        <div class="tray-h"><span class="title">Door sound</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+        <div class="group" style="background:var(--fill)" data-sounds></div>
+        <p class="foot t2" style="margin:0">Plays when someone knocks on your door, for you and for them. Knocking with your own rhythm comes with the iPhone app.</p>
+      </div>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">5 · My door</span>
+      <p class="note">Your door's state lives here, not on the Street. Notes left on your mat are listed by name for you only. <b>Tap the switch</b> to close your door, or <b>Door sound</b> to hear the presets.</p>
+    </div>
+
+    <!-- 6 Builder -->
+    <div class="col"><div class="phone"><div class="screen" id="p6">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view">
+        <div class="hdr page"><button class="back" type="button"><svg class="ic"><use href="#i-back"/></svg>My door</button><span style="flex:1"></span><button class="tbtn" type="button" style="color:var(--text1);font-weight:600">Done</button></div>
+        <div class="preview" data-build-preview></div>
+        <div style="display:flex;justify-content:center;padding:12px 20px 0"><div class="track" role="radiogroup" style="width:200px" data-daynight><button role="radio" aria-checked="false" data-t="day">Day</button><button role="radio" aria-checked="true" data-t="night">Night</button></div></div>
+        <div class="panel">
+          <div class="rail" data-templates></div>
+          <div class="tabs" role="tablist" data-parts></div>
+          <div data-partbody style="display:flex;flex-direction:column;gap:12px"></div>
+        </div>
+      </section>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">6 · Build your door</span>
+      <p class="note">Start from a template, then change parts: door, wall, frame, porch, metal, light, mat, name. Swatches are a short, tasteful list, not a colour picker. The preview shows day or night. <b>Try it.</b></p>
+    </div>
+
+    <!-- 7 Ways in -->
+    <div class="col"><div class="phone"><div class="screen" id="p7">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view">
+        <div class="hdr page"><button class="back" type="button"><svg class="ic"><use href="#i-back"/></svg>My door</button></div>
+        <div class="scroll">
+          <div style="padding:0 20px"><span class="title">Ways in</span></div>
+          <div class="section" style="margin-top:20px"><div class="foot">How neighbours reach you</div><div class="group" style="--inset:56px">
+            <div class="row"><span class="app wa"><svg class="ic"><use href="#i-chat"/></svg></span><span class="rt body">WhatsApp</span><svg class="ic handle"><use href="#i-grip"/></svg></div>
+            <div class="row"><span class="app call"><svg class="ic"><use href="#i-call"/></svg></span><span class="rt body">Call</span><svg class="ic handle"><use href="#i-grip"/></svg></div>
+            <div class="row"><span class="app ft"><svg class="ic"><use href="#i-video"/></svg></span><span class="rt body">FaceTime</span><svg class="ic handle"><use href="#i-grip"/></svg></div>
+            <button class="row" type="button"><span class="app tg"><svg class="ic"><use href="#i-plane"/></svg></span><span class="rt body t2">Telegram</span><span class="val">Add</span></button>
+          </div><div class="foot after">Your first way opens by default when someone knocks.</div></div>
+          <div class="section"><div class="foot">When you knock</div><div class="group">
+            <button class="row" type="button"><span class="rt body">Messages</span><span class="val">WhatsApp</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+            <button class="row" type="button"><span class="rt body">Calls</span><span class="val">FaceTime</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+          </div><div class="foot after">Used when a neighbour has no preference.</div></div>
+          <div class="section"><div class="foot">Just with some neighbours</div><div class="group" style="--inset:60px">
+            <button class="row" type="button"><span class="thumb" data-thumb="meera"></span><span class="rt"><span class="body">Meera</span><span class="sub">She prefers Telegram</span></span><span class="val">WhatsApp</span><svg class="ic chev"><use href="#i-chev"/></svg></button>
+            <button class="row" type="button"><span class="rt body" style="color:var(--text2)">Add a neighbour</span><svg class="ic chev"><use href="#i-plus"/></svg></button>
+          </div><div class="foot after">Your number is shared only after a door opens.</div></div>
+        </div>
+      </section>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">7 · Ways in</span>
+      <p class="note">Order = preference. Knocker defaults fill in when the other side has none. Overrides for one neighbour: Meera uses Telegram with everyone, but <b>WhatsApp with Arjun</b>.</p>
+    </div>
+
+    <!-- 8 Street, closed + requests -->
+    <div class="col"><div class="phone"><div class="screen t-day" id="p8" data-scene="day">
+      <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+      <section class="view doorview" data-static-door="sam"></section>
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">8 · Sam's door (notes piling up)</span>
+      <p class="note">Others knocked and left notes, so letters sit on the mat: no names, no count, gone at Sam's midnight. A quiet hint that Sam's out, even though the door was left open. Only Sam can read them.</p>
+    </div>
+  </div>
+
+  <section class="notes">
+    <h2>Decided this round, and what I filled in</h2>
+    <div class="cards">
+      <div class="card"><h3>Knock</h3><ul><li>A bare knock: "Arjun is at your door". Nothing chosen first.</li><li>It lasts <b>10 min</b> (my call).</li><li>On Open, the way in is the recipient's first way that the knocker also has; alternates below.</li></ul></div>
+      <div class="card"><h3>Notes and letters</h3><ul><li>Only after nobody answers (or Not now).</li><li>Structured: when you're free + how + optional tag. No free text.</li><li>Letters show on the mat to anyone at the door: no names, no count, at most 3 drawn, gone at the owner's midnight.</li></ul></div>
+      <div class="card"><h3>Doors</h3><ul><li>Three templates; every part changeable from short swatch lists.</li><li>Day 6 am–6 pm in the owner's time, otherwise night (my call).</li><li>The door's sound belongs to the door: the owner picks it; both sides hear it.</li></ul></div>
+      <div class="card"><h3>Home</h3><ul><li>Street of doors; no Knock buttons on tiles.</li><li>My door and Requests in the header; requests get a dot, no number.</li><li>Your app follows the phone's light/dark; each door follows its owner's clock.</li></ul></div>
+    </div>
+  </section>
+
+  <section class="notes">
+    <h2>Motion (reviewed with web-animation-design)</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Moment</th><th>How often</th><th>Motion</th><th>Reduced motion</th></tr></thead>
+      <tbody>
+        <tr><td>Street, swatches, tabs, switches</td><td>Many a day</td><td>None. Press: scale 0.97, 150 ms ease-out. Switch thumb 200 ms.</td><td>Press only</td></tr>
+        <tr><td>Tile → neighbour's door</td><td>Several a day</td><td>Door page grows from the tapped tile: 0.94 → 1 and fade, 250 ms <code>cubic-bezier(.23,1,.32,1)</code>. Back: 200 ms.</td><td>150 ms fade</td></tr>
+        <tr><td>Trays</td><td>Several a day</td><td>320 ms in, 220 ms out, <code>cubic-bezier(.32,.72,0,1)</code>; backdrop shares it. Interruptible.</td><td>Instant</td></tr>
+        <tr><td>Knock sent</td><td>Several a day</td><td>Knocker lifts 140 ms ease-out, falls 70 ms (gravity), twice, sound on each strike; bell presses 520 ms. The door settles 0.6 px.</td><td>Sound only</td></tr>
+        <tr><td>Note left at the door</td><td>Rare</td><td>After the tray closes, the envelope drops onto the mat by the threshold and joins any others, 450 ms ease-out.</td><td>Appears in place</td></tr>
+        <tr><td>Open → Door's open</td><td>Per answered knock</td><td>Words and buttons swap in 150 ms; hand-off live at once; door swings on a no-bounce spring (~600 ms), light grows with the angle.</td><td>Shown open</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</div>
+
+<script type="module">
+const AZIMUTH = 45;
+const ELEVATION = 30;
+const SHADES = 4;
+const RADIANS = Math.PI / 180;
+const UNIT = Math.sqrt(1.6);
+function cameraOf({ scale, azimuth = AZIMUTH, elevation = ELEVATION }) {
+    const a = azimuth * RADIANS;
+    const e = elevation * RADIANS;
+    return { sinA: Math.sin(a), cosA: Math.cos(a), sinE: Math.sin(e), cosE: Math.cos(e), k: scale * UNIT };
+}
+function iso([x, y, z], projection) {
+    const { origin } = projection;
+    const { sinA, cosA, sinE, cosE, k } = cameraOf(projection);
+    return [origin[0] + (x * sinA - y * cosA) * k, origin[1] + ((x * cosA + y * sinA) * sinE - z * cosE) * k];
+}
+function towardViewer(projection) {
+    const { sinA, cosA } = cameraOf(projection);
+    return [cosA, sinA];
+}
+function depthOf([x, y, z], projection) {
+    const { sinA, cosA, sinE, cosE } = cameraOf(projection);
+    return (x * cosA + y * sinA) * cosE + z * sinE;
+}
+const tenth = (value) => {
+    const text = (Math.round(value * 10) / 10).toFixed(1).replace(/\.0$/, "");
+    return text === "-0" ? "0" : text;
+};
+function pathOf(points, closed = false) {
+    if (!points.length)
+        return "";
+    return points.map(([x, y], at) => `${at ? "L" : "M"}${tenth(x)} ${tenth(y)}`).join("") + (closed ? "Z" : "");
+}
+const joinPaths = (paths) => paths.filter(Boolean).join("");
+function roundedPlan({ x, y, w, d, r }, steps = 8) {
+    const radius = Math.max(0, Math.min(r, w / 2, d / 2));
+    const corners = [
+        [x + w - radius, y + radius, -90],
+        [x + w - radius, y + d - radius, 0],
+        [x + radius, y + d - radius, 90],
+        [x + radius, y + radius, 180],
+    ];
+    const out = [];
+    for (const [cx, cy, start] of corners) {
+        const count = radius > 0 ? steps : 0;
+        for (let step = 0; step <= count; step++) {
+            const angle = (start + (count ? (90 * step) / count : 45)) * RADIANS;
+            out.push([cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)]);
+        }
+    }
+    return out;
+}
+function signedArea(points) {
+    let area = 0;
+    for (let index = 0; index < points.length; index++) {
+        const [ax, ay] = points[index];
+        const [bx, by] = points[(index + 1) % points.length];
+        area += ax * by - bx * ay;
+    }
+    return area / 2;
+}
+const oriented = (points) => (signedArea(points) < 0 ? [...points].reverse() : points);
+function convexHull(points) {
+    const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    if (sorted.length < 3)
+        return sorted;
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lower = [];
+    for (const point of sorted) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 0)
+            lower.pop();
+        lower.push(point);
+    }
+    const upper = [];
+    for (let index = sorted.length - 1; index >= 0; index--) {
+        const point = sorted[index];
+        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], point) <= 0)
+            upper.pop();
+        upper.push(point);
+    }
+    return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+function runsOf(flags, want) {
+    const count = flags.length;
+    const runs = [];
+    const start = flags.findIndex((flag, index) => flag !== flags[(index + count - 1) % count]);
+    if (start < 0)
+        return flags[0] === want ? [Array.from({ length: count + 1 }, (_, index) => index % count)] : [];
+    let run = null;
+    for (let step = 0; step < count; step++) {
+        const index = (start + step) % count;
+        if (flags[index] === want) {
+            if (!run)
+                run = [index];
+            run.push((index + 1) % count);
+        }
+        else if (run) {
+            runs.push(run);
+            run = null;
+        }
+    }
+    if (run)
+        runs.push(run);
+    return runs;
+}
+function extrude(ring, z, height, projection, options = {}) {
+    const convex = options.convex ?? true;
+    const count = ring.length;
+    const counter = signedArea(ring) > 0;
+    const [vx, vy] = towardViewer(projection);
+    const { sinA, cosA } = cameraOf(projection);
+    const normals = ring.map(([ax, ay], index) => {
+        const [bx, by] = ring[(index + 1) % count];
+        const dx = bx - ax;
+        const dy = by - ay;
+        const length = Math.hypot(dx, dy) || 1;
+        return (counter ? [dy / length, -dx / length] : [-dy / length, dx / length]);
+    });
+    const facing = normals.map(([nx, ny]) => nx * vx + ny * vy > 1e-9);
+    const top = ring.map(([x, y]) => iso([x, y, z + height], projection));
+    const bottom = ring.map(([x, y]) => iso([x, y, z], projection));
+    const outline = [];
+    const crease = [];
+    for (const run of runsOf(facing, false))
+        outline.push(pathOf(run.map((index) => top[index])));
+    for (const run of runsOf(facing, true)) {
+        crease.push(pathOf(run.map((index) => top[index])));
+        if (height > 0)
+            outline.push(pathOf(run.map((index) => bottom[index])));
+    }
+    if (height > 0) {
+        for (let index = 0; index < count; index++) {
+            if (facing[(index + count - 1) % count] !== facing[index])
+                outline.push(pathOf([top[index], bottom[index]]));
+        }
+    }
+    let fill;
+    if (convex) {
+        fill = pathOf(convexHull([...top, ...bottom]), true);
+    }
+    else {
+        const parts = [pathOf(oriented(top), true), pathOf(oriented(bottom), true)];
+        for (let index = 0; index < count; index++) {
+            if (!facing[index])
+                continue;
+            const next = (index + 1) % count;
+            parts.push(pathOf(oriented([top[index], top[next], bottom[next], bottom[index]]), true));
+        }
+        fill = parts.join("");
+    }
+    const buckets = Array.from({ length: SHADES }, () => []);
+    if (height > 0) {
+        const [lx, ly] = [-sinA, cosA];
+        for (let index = 0; index < count; index++) {
+            if (!facing[index])
+                continue;
+            const [nx, ny] = normals[index];
+            const lit = (nx * lx + ny * ly + 1) / 2;
+            const shade = Math.min(SHADES - 1, Math.max(0, Math.floor(lit * SHADES)));
+            const next = (index + 1) % count;
+            buckets[shade].push(pathOf(oriented([top[index], top[next], bottom[next], bottom[index]]), true));
+        }
+    }
+    let bevel;
+    if (options.bevel && options.bevel > 0) {
+        const by = options.bevel;
+        const inset = ring.map(([x, y], index) => {
+            const [ax, ay] = normals[(index + count - 1) % count];
+            const [bx, by2] = normals[index];
+            const mx = ax + bx;
+            const my = ay + by2;
+            const length = Math.hypot(mx, my) || 1;
+            return [x - (mx / length) * by, y - (my / length) * by];
+        });
+        const insetTop = inset.map(([x, y]) => iso([x, y, z + height], projection));
+        bevel = runsOf(facing, true)
+            .map((run) => pathOf([top[run[0]], ...run.slice(1, -1).map((index) => insetTop[index]), top[run[run.length - 1]]]))
+            .join("");
+    }
+    return {
+        fill,
+        outline: outline.join(""),
+        crease: crease.join(""),
+        top: pathOf(oriented(top), true),
+        shades: buckets.map((paths) => paths.join("")),
+        bevel,
+    };
+}
+const ringOf = (plan, steps = 8) => roundedPlan(plan, steps);
+function slabOf(plan, z, height, projection, steps = 8, bevel = 0) {
+    return extrude(ringOf(plan, steps), z, height, projection, { convex: true, bevel });
+}
+function circleRing(cx, cy, radius, steps = 40) {
+    return Array.from({ length: steps }, (_, step) => {
+        const angle = (step / steps) * Math.PI * 2;
+        return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
+    });
+}
+function cylinder(cx, cy, radius, z, height, projection, steps = 32, bevel = 0) {
+    return extrude(circleRing(cx, cy, radius, steps), z, height, projection, { convex: true, bevel });
+}
+const insetPlan = ({ x, y, w, d, r }, by) => ({ x: x + by, y: y + by, w: w - by * 2, d: d - by * 2, r: Math.max(0, r - by) });
+function onTop(points, z, projection, closed = false) {
+    return pathOf(points.map(([x, y]) => iso([x, y, z], projection)), closed);
+}
+const planOutline = (plan, z, projection, steps = 8) => onTop(ringOf(plan, steps), z, projection, true);
+const lineOnTop = (from, to, z, projection) => onTop([from, to], z, projection);
+const segment = (from, to, projection) => pathOf([iso(from, projection), iso(to, projection)]);
+const rise = (at, from, to, projection) => segment([at[0], at[1], from], [at[0], at[1], to], projection);
+const ring = (cx, cy, radius, z, projection, steps = 40) => onTop(circleRing(cx, cy, radius, steps), z, projection, true);
+const pointsAt = (points, projection) => points.map((point) => iso(point, projection));
+function dotGrid(x, y, columns, rows, gap, z, projection) {
+    const dots = [];
+    for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++)
+            dots.push(iso([x + column * gap, y + row * gap, z], projection));
+    }
+    return dots;
+}
+function corners({ x, y, w, d }, inset = 0) {
+    return [
+        [x + inset, y + inset],
+        [x + w - inset, y + inset],
+        [x + inset, y + d - inset],
+        [x + w - inset, y + d - inset],
+    ];
+}
+function boxCorners({ x, y, w, d }, z0, z1) {
+    const out = [];
+    for (const px of [x, x + w])
+        for (const py of [y, y + d])
+            for (const z of [z0, z1])
+                out.push([px, py, z]);
+    return out;
+}
+function knurl(cx, cy, radius, z0, z1, count, projection, inset = 0.4) {
+    const [vx, vy] = towardViewer(projection);
+    const lines = [];
+    for (let index = 0; index < count; index++) {
+        const angle = (index / count) * Math.PI * 2;
+        const nx = Math.cos(angle);
+        const ny = Math.sin(angle);
+        if (nx * vx + ny * vy < 0.15)
+            continue;
+        lines.push(segment([cx + radius * nx, cy + radius * ny, z0 + inset], [cx + radius * nx, cy + radius * ny, z1 - inset], projection));
+    }
+    return lines.join("");
+}
+function sideArc(cx, cy, radius, z, projection, steps = 24) {
+    const [vx, vy] = towardViewer(projection);
+    const facing = Math.atan2(vy, vx);
+    const points = [];
+    for (let step = 0; step <= steps; step++) {
+        const angle = facing - Math.PI / 2 + (step / steps) * Math.PI;
+        points.push(iso([cx + radius * Math.cos(angle), cy + radius * Math.sin(angle), z], projection));
+    }
+    return pathOf(points);
+}
+function ringSeam(ring, z, projection) {
+    const count = ring.length;
+    const counter = signedArea(ring) > 0;
+    const [vx, vy] = towardViewer(projection);
+    const facing = ring.map(([ax, ay], index) => {
+        const [bx, by] = ring[(index + 1) % count];
+        const dx = bx - ax;
+        const dy = by - ay;
+        const [nx, ny] = counter ? [dy, -dx] : [-dy, dx];
+        return nx * vx + ny * vy > 1e-9;
+    });
+    return runsOf(facing, true).map((run) => pathOf(run.map((index) => iso([ring[index][0], ring[index][1], z], projection)))).join("");
+}
+const sideSeam = (plan, z, projection, steps = 8) => ringSeam(ringOf(plan, steps), z, projection);
+function sideRing(center, radius, axis, projection, steps = 20) {
+    const [px, py, pz] = center;
+    const points = [];
+    for (let step = 0; step < steps; step++) {
+        const angle = (step / steps) * Math.PI * 2;
+        const u = radius * Math.cos(angle);
+        const v = radius * Math.sin(angle);
+        points.push(iso(axis === "x" ? [px, py + u, pz + v] : [px + u, py, pz + v], projection));
+    }
+    return pathOf(points, true);
+}
+function coil(from, to, center, radius, turns, axis, projection, perTurn = 16) {
+    const count = Math.max(1, Math.round(turns * perTurn));
+    const back = [];
+    const front = [];
+    let run = [];
+    let near = null;
+    for (let index = 0; index <= count; index++) {
+        const share = index / count;
+        const angle = share * turns * Math.PI * 2;
+        const u = radius * Math.cos(angle);
+        const v = radius * Math.sin(angle);
+        const along = from + (to - from) * share;
+        const point = axis === "x" ? [along, center[0] + u, center[1] + v] : [center[0] + u, along, center[1] + v];
+        const normal = axis === "x" ? [0, Math.cos(angle), Math.sin(angle)] : [Math.cos(angle), 0, Math.sin(angle)];
+        const facing = depthOf(normal, projection) > 0;
+        const flat = iso(point, projection);
+        if (near === null)
+            near = facing;
+        if (facing !== near) {
+            run.push(flat);
+            (near ? front : back).push(pathOf(run));
+            run = [flat];
+            near = facing;
+            continue;
+        }
+        run.push(flat);
+    }
+    if (run.length > 1)
+        (near ? front : back).push(pathOf(run));
+    return { back: back.join(""), front: front.join("") };
+}
+function topTicks(from, to, step, every, edge, z, lengths, projection, axis = "x") {
+    const minor = [];
+    const major = [];
+    const first = Math.ceil(from / step) * step;
+    for (let at = first, index = Math.round(first / step); at <= to + 1e-9; at += step, index++) {
+        const big = index % every === 0;
+        const length = big ? lengths[1] : lengths[0];
+        const a = axis === "x" ? [at, edge] : [edge, at];
+        const b = axis === "x" ? [at, edge + length] : [edge + length, at];
+        (big ? major : minor).push(lineOnTop(a, b, z, projection));
+    }
+    return { minor: minor.join(""), major: major.join("") };
+}
+function sideTicks(from, to, step, every, face, top, lengths, projection, axis = "x") {
+    const minor = [];
+    const major = [];
+    const first = Math.ceil(from / step) * step;
+    for (let at = first, index = Math.round(first / step); at <= to + 1e-9; at += step, index++) {
+        const big = index % every === 0;
+        const length = big ? lengths[1] : lengths[0];
+        const a = axis === "x" ? [at, face, top] : [face, at, top];
+        const b = axis === "x" ? [at, face, top - length] : [face, at, top - length];
+        (big ? major : minor).push(segment(a, b, projection));
+    }
+    return { minor: minor.join(""), major: major.join("") };
+}
+function radialTicks(cx, cy, radius, count, every, z, lengths, projection, from = 0, span = Math.PI * 2) {
+    const minor = [];
+    const major = [];
+    const closed = Math.abs(span - Math.PI * 2) < 1e-9;
+    const steps = closed ? count : count + 1;
+    for (let index = 0; index < steps; index++) {
+        const angle = from + (index / count) * span;
+        const big = index % every === 0;
+        const inner = radius - (big ? lengths[1] : lengths[0]);
+        const sx = Math.sin(angle);
+        const sy = -Math.cos(angle);
+        (big ? major : minor).push(lineOnTop([cx + sx * inner, cy + sy * inner], [cx + sx * radius, cy + sy * radius], z, projection));
+    }
+    return { minor: minor.join(""), major: major.join("") };
+}
+const haloOf = (plan, z, height, projection) => slabOf(plan, z, height, projection).fill;
+function axisVector(projection, [dx, dy, dz]) {
+    const origin = iso([0, 0, 0], projection);
+    const moved = iso([dx, dy, dz], projection);
+    return [moved[0] - origin[0], moved[1] - origin[1]];
+}
+const fine = (value) => Math.round(value * 100) / 100;
+function translateAlong(projection, by) {
+    const [x, y] = axisVector(projection, by);
+    return `translate(${fine(x)} ${fine(y)})`;
+}
+const thousandth = (value) => Math.round(value * 1000) / 1000;
+function axesAt(at, z, projection) {
+    const origin = iso([at[0], at[1], z], projection);
+    const along = (point) => {
+        const [px, py] = iso(point, projection);
+        return [px - origin[0], py - origin[1]];
+    };
+    return { origin, x: along([at[0] + 1, at[1], z]), y: along([at[0], at[1] + 1, z]), z: along([at[0], at[1], z + 1]) };
+}
+const matrixOf = (u, v, origin) => `matrix(${thousandth(u[0])} ${thousandth(u[1])} ${thousandth(v[0])} ${thousandth(v[1])} ${thousandth(origin[0])} ${thousandth(origin[1])})`;
+function holdStill(element, [dx, dy]) {
+    const text = dx || dy ? `translate(${-dx} ${-dy})` : "";
+    element.querySelectorAll("[data-hold]").forEach((node) => (text ? node.setAttribute("transform", text) : node.removeAttribute("transform")));
+}
+function topMatrix(at, z, projection, along = "x") {
+    const { origin, x, y } = axesAt(at, z, projection);
+    return along === "x" ? matrixOf(x, y, origin) : matrixOf([-y[0], -y[1]], x, origin);
+}
+function sideMatrix(at, z, projection, face) {
+    const { origin, x, y, z: up } = axesAt(at, z, projection);
+    const down = [-up[0], -up[1]];
+    return face === "left" ? matrixOf(x, down, origin) : matrixOf([-y[0], -y[1]], down, origin);
+}
+function screenRise(height, projection) {
+    const { cosE, k } = cameraOf(projection);
+    return height * cosE * k;
+}
+function fitProjection(points, width, height, { pad = 24, headroom = 0, azimuth = AZIMUTH, elevation = ELEVATION } = {}) {
+    const unit = { origin: [0, 0], scale: 1, azimuth, elevation };
+    const flat = points.map((point) => iso(point, unit));
+    const xs = flat.map(([x]) => x);
+    const ys = flat.map(([, y]) => y);
+    const left = Math.min(...xs);
+    const right = Math.max(...xs);
+    const up = Math.min(...ys);
+    const down = Math.max(...ys);
+    const scale = Math.min((width - pad * 2) / (right - left), (height - pad * 2 - headroom) / (down - up));
+    return {
+        origin: [width / 2 - ((left + right) / 2) * scale, headroom + (height - headroom) / 2 - ((up + down) / 2) * scale],
+        scale,
+        azimuth,
+        elevation,
+    };
+}
+const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const attrs = (pairs) => Object.entries(pairs)
+    .filter(([, value]) => value !== undefined && value !== false)
+    .map(([key, value]) => ` ${key}="${escape(String(value))}"`)
+    .join("");
+function solidSvg(paths, { tone = "hi", crease = "faint", halo = false, lit = false, flat = false, className, inner = "" } = {}) {
+    const parts = [];
+    if (halo)
+        parts.push(`<path class="iso-halo" d="${paths.fill}"/>`);
+    parts.push(`<path class="iso-fill" d="${paths.fill}"/>`);
+    if (!flat) {
+        paths.shades.forEach((d, shade) => {
+            if (d)
+                parts.push(`<path class="iso-shade" data-shade="${shade}" d="${d}"/>`);
+        });
+        parts.push(`<path class="iso-top" d="${paths.top}"/>`);
+    }
+    if (crease !== "none" && paths.crease)
+        parts.push(`<path class="iso-line iso-crease" data-tone="${crease}" d="${paths.crease}"/>`);
+    if (crease !== "none" && paths.bevel)
+        parts.push(`<path class="iso-line iso-bevel" data-tone="${crease}" d="${paths.bevel}"/>`);
+    if (inner)
+        parts.push(inner);
+    parts.push(`<path class="iso-line iso-edge" data-tone="${tone}" d="${paths.outline}"/>`);
+    return `<g${attrs({ class: className ? `iso-solid ${className}` : "iso-solid", "data-lit": lit ? "" : undefined, "data-seamless": paths.seamless ? "" : undefined })}>${parts.join("")}</g>`;
+}
+function lineSvg(d, { tone = "lo", dotted = false, dashed = false, flow = false, className, free } = {}) {
+    if (!d)
+        return "";
+    return `<path${attrs({
+        class: className ? `iso-line ${className}` : "iso-line",
+        "data-tone": tone,
+        "data-free": free === true ? "" : free || undefined,
+        "data-dotted": dotted ? "" : undefined,
+        "data-dashed": dashed ? "" : undefined,
+        "data-flow": flow ? "" : undefined,
+        d,
+    })}/>`;
+}
+function dotsSvg(points, { size = 0.5, tone = "mid", pulse = false } = {}) {
+    const dots = points
+        .map(([x, y, alpha], index) => `<circle cx="${tenth(x)}" cy="${tenth(y)}" r="${size}"${alpha !== undefined && alpha < 1 ? ` fill-opacity="${Math.max(0, alpha).toFixed(2)}"` : ""}${pulse ? ` data-pulse="" style="--pulse-at:${(index * 137) % 1600}ms"` : ""}/>`)
+        .join("");
+    return `<g class="iso-dots" data-tone="${tone}">${dots}</g>`;
+}
+function fadedSvg(list, style = {}) {
+    const groups = new Map();
+    for (const entry of list) {
+        const [d, alpha] = Array.isArray(entry) ? entry : [entry.d, entry.alpha];
+        if (!d || !(alpha > 0.02))
+            continue;
+        const level = Math.min(1, Math.round(alpha * 20) / 20);
+        groups.set(level, (groups.get(level) ?? "") + d);
+    }
+    return [...groups].map(([alpha, d]) => (alpha >= 1 ? lineSvg(d, style) : `<g opacity="${alpha.toFixed(2)}">${lineSvg(d, style)}</g>`)).join("");
+}
+function fadeLineSvg(points, { fade = [0, 0], tone = "lo", className, stops = 6 } = {}) {
+    if (points.length < 2)
+        return "";
+    const ease = (t) => t * t * (3 - 2 * t);
+    const hashOf = (text) => {
+        let hash = 2166136261;
+        for (let index = 0; index < text.length; index++)
+            hash = Math.imul(hash ^ text.charCodeAt(index), 16777619);
+        return (hash >>> 0).toString(36);
+    };
+    const lengths = [0];
+    for (let index = 1; index < points.length; index++)
+        lengths.push(lengths[index - 1] + Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]));
+    const at = (length) => {
+        let index = 1;
+        while (index < points.length - 1 && lengths[index] < length)
+            index++;
+        const span = lengths[index] - lengths[index - 1] || 1;
+        const t = Math.max(0, Math.min(1, (length - lengths[index - 1]) / span));
+        return [points[index - 1][0] + (points[index][0] - points[index - 1][0]) * t, points[index - 1][1] + (points[index][1] - points[index - 1][1]) * t];
+    };
+    const pieceOf = (from, to) => [at(from), ...points.filter((_, index) => lengths[index] > from + 1e-6 && lengths[index] < to - 1e-6), at(to)];
+    const total = lengths[lengths.length - 1];
+    if (total < 1e-6)
+        return "";
+    let [start, end] = Array.isArray(fade) ? fade : [fade, fade];
+    if (start + end > total) {
+        const share = total / (start + end);
+        start *= share;
+        end *= share;
+    }
+    const paint = `var(--anatomy-${tone})`;
+    const ramp = (piece, rising) => {
+        const d = pathOf(piece);
+        const [x1, y1] = piece[0];
+        const [x2, y2] = piece[piece.length - 1];
+        const id = `iso-fade-${hashOf(`${d}|${tone}|${rising}`)}`;
+        const marks = Array.from({ length: stops + 1 }, (_, index) => {
+            const t = index / stops;
+            const alpha = ease(rising ? t : 1 - t);
+            return `<stop offset="${t.toFixed(3)}" stop-opacity="${alpha.toFixed(3)}" style="stop-color:${paint}"/>`;
+        }).join("");
+        const gradient = `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${tenth(x1)}" y1="${tenth(y1)}" x2="${tenth(x2)}" y2="${tenth(y2)}">${marks}</linearGradient>`;
+        return `<defs>${gradient}</defs><path${attrs({ class: className ? `iso-line ${className}` : "iso-line", "data-tone": tone, "data-free": rising ? "start" : "end", d, style: `stroke:url(#${id})` })}/>`;
+    };
+    const parts = [];
+    if (start > 0.05)
+        parts.push(ramp(pieceOf(0, start), true));
+    if (total - end - start > 0.05)
+        parts.push(lineSvg(pathOf(pieceOf(start, total - end)), { tone, className }));
+    if (end > 0.05)
+        parts.push(ramp(pieceOf(total - end, total), false));
+    return `<g class="iso-fade">${parts.join("")}</g>`;
+}
+function wireSvg(from, to, { via = [], tone = "lo", dotted = false, dashed = false, flow = false, ends = "both", size = 1.2 } = {}) {
+    const d = pathOf([from, ...via, to]);
+    const end = ([x, y]) => `<circle class="iso-wire-end" cx="${tenth(x)}" cy="${tenth(y)}" r="${size}"/>`;
+    return `<g class="iso-wire" data-tone="${tone}">${lineSvg(d, { tone, dotted, dashed, flow })}${ends === "both" || ends === "from" ? end(from) : ""}${ends === "both" || ends === "to" ? end(to) : ""}</g>`;
+}
+function faceTextSvg(transform, text, { size = 3, tone = "mid", anchor = "start" } = {}) {
+    return `<text class="iso-face-text" data-tone="${tone}" transform="${transform}" font-size="${size}" text-anchor="${anchor}">${escape(text)}</text>`;
+}
+function groupSvg(children, extra = {}) {
+    return `<g${attrs(extra)}>${Array.isArray(children) ? children.join("") : children}</g>`;
+}
+function figureSvg({ width, height, label, body, standalone = false, className }) {
+    const style = standalone ? `<style>${ISO_CSS}</style>` : "";
+    return `<svg${attrs({
+        xmlns: "http://www.w3.org/2000/svg",
+        class: `iso-svg${standalone ? " iso" : ""}${className ? ` ${className}` : ""}`,
+        "data-theme": standalone || undefined,
+        viewBox: `0 0 ${width} ${height}`,
+        role: "img",
+        "aria-label": label,
+    })}>${style}${Array.isArray(body) ? body.join("") : body}</svg>`;
+}
+function swatchSvg(mark) {
+    if (mark === "raised" || mark === "flat" || mark === "lit") {
+        const body = mark === "flat" ? "M2 6.5 8 3.5 14 6.5 8 9.5Z" : "M2 4.5 8 1.5 14 4.5 14 6 8 9 2 6Z";
+        const crease = mark === "flat" ? "" : `<path class="iso-swatch-crease" d="M2 4.5 8 7.5 14 4.5"/>`;
+        return `<svg class="iso-swatch" data-mark="${mark}" viewBox="0 0 16 10" aria-hidden="true"><path d="${body}"/>${crease}</svg>`;
+    }
+    return `<svg class="iso-swatch" data-mark="${mark}" viewBox="0 0 16 10" aria-hidden="true"><path d="M1.5 5h13"/></svg>`;
+}
+function plateHtml({ fig, title, hint, readout = "", keys = [], caption, body }) {
+    const corner = (name, text, extra = "") => `<span class="iso-plate-corner" data-corner="${name}"${extra}>${escape(text)}</span>`;
+    const legend = keys.length || caption
+        ? `<figcaption class="iso-legend">${keys.length ? `<span class="iso-keys">${keys.map((key) => `<span class="iso-key">${swatchSvg(key.mark)}${escape(key.label)}</span>`).join("")}</span>` : ""}${caption ? `<span class="iso-caption">${escape(caption)}</span>` : ""}</figcaption>`
+        : "";
+    return `<figure class="iso-figure"><div class="iso-plate"><div class="iso-plate-corners" aria-hidden="true">${corner("fig", fig)}${title ? corner("title", title) : ""}${hint ? corner("hint", hint) : ""}${corner("readout", readout, " data-readout")}</div>${body}</div>${legend}</figure>`;
+}
+function pageHtml({ title, theme = "dark", body, script = "", width = 650 }) {
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><style>${ISO_CSS}${PAGE_CSS.replace("__WIDTH__", String(width))}</style></head><body class="iso" data-theme="${theme}"><main class="iso-page">${body}</main>${script ? `<script type="module">${script.replace(/<\/(script)/gi, "<\\/$1")}<\/script>` : ""}<\/body><\/html>`;
+}
+const PAGE_CSS = `
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body[data-theme="light"]{color-scheme:light}
+body{margin:0;background:var(--anatomy-page);color:var(--anatomy-text);font:14px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.iso-page{width:min(__WIDTH__px,100% - 32px);margin:64px auto 96px}
+`;
+const ISO_CSS = `
+.iso{
+  --anatomy-page:#0b0b0b;--anatomy-card:#131313;--anatomy-text:#a3a3a3;--anatomy-strong:#e6e6e6;--anatomy-muted:#6e6e6e;
+  --anatomy-paper:#131313;--anatomy-face:#1b1b1b;--anatomy-top:#1c1c1c;
+  --anatomy-shade-0:#0f0f0f;--anatomy-shade-1:#121212;--anatomy-shade-2:#151515;--anatomy-shade-3:#181818;
+  --anatomy-lit-top:#262626;--anatomy-lit-shade:#1d1d1d;
+  --anatomy-hi:#d4d4d4;--anatomy-mid:#6a6a6a;--anatomy-lo:#3e3e3e;--anatomy-faint:#2a2a2a;--anatomy-lit:#ffffff;
+  --anatomy-halo:#050505;--anatomy-halo-opacity:.9;--anatomy-dot:#e6e6e6;
+  --anatomy-red:#ff6b6b;--anatomy-green:#6be0a0;--anatomy-blue:#6b9bff;
+  --anatomy-weight:.6px;--anatomy-ease:cubic-bezier(.32,.72,0,1);
+  --anatomy-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --anatomy-lift:inset 0 1px 0 0 #ffffff0a,inset 0 0 0 1px #ffffff06,0 0 0 1px #00000026,0 1px 1px -.5px #00000014,0 3px 3px -1.5px #00000014,0 6px 6px -3px #00000014,0 12px 12px -6px #00000014;
+}
+.iso[data-theme="light"]{
+  --anatomy-page:#f2f2ef;--anatomy-card:#fbfbfa;--anatomy-text:#57575a;--anatomy-strong:#18181a;--anatomy-muted:#8c8c90;
+  --anatomy-paper:#fbfbfa;--anatomy-face:#ffffff;--anatomy-top:#ffffff;
+  --anatomy-shade-0:#dcdcd9;--anatomy-shade-1:#e5e5e2;--anatomy-shade-2:#ededea;--anatomy-shade-3:#f4f4f1;
+  --anatomy-lit-top:#ffffff;--anatomy-lit-shade:#eeeeeb;
+  --anatomy-hi:#26262a;--anatomy-mid:#8a8a8f;--anatomy-lo:#b4b4b8;--anatomy-faint:#d4d4d6;--anatomy-lit:#000000;
+  --anatomy-halo:#8a8a80;--anatomy-halo-opacity:.32;--anatomy-dot:#3a3a3e;
+  --anatomy-red:#e5484d;--anatomy-green:#30a46c;--anatomy-blue:#3e63dd;
+  --anatomy-lift:inset 0 1px 0 0 #ffffff,0 0 0 1px #0000000f,0 1px 1px -.5px #0000000a,0 3px 3px -1.5px #0000000a,0 6px 6px -3px #0000000a,0 12px 12px -6px #0000000a;
+}
+.iso-svg{display:block;width:100%;height:auto;overflow:visible}
+.iso-svg path,.iso-svg circle{vector-effect:non-scaling-stroke}
+.iso-fill{fill:var(--anatomy-paper);stroke:none}
+.iso-solid[data-lit]>.iso-fill{fill:var(--anatomy-face)}
+.iso-shade,.iso-top{stroke:none}
+.iso-shade[data-shade="0"]{fill:var(--anatomy-shade-0)}
+.iso-shade[data-shade="1"]{fill:var(--anatomy-shade-1)}
+.iso-shade[data-shade="2"]{fill:var(--anatomy-shade-2)}
+.iso-shade[data-shade="3"]{fill:var(--anatomy-shade-3)}
+.iso-top{fill:var(--anatomy-top)}
+.iso-solid[data-lit]>.iso-top{fill:var(--anatomy-lit-top)}
+.iso-solid[data-lit]>.iso-shade{fill:var(--anatomy-lit-shade)}
+.iso-solid[data-seamless]>.iso-shade,.iso-solid[data-seamless]>.iso-top{stroke-width:.4;stroke-linejoin:round}
+.iso-solid[data-seamless]>.iso-shade[data-shade="0"]{stroke:var(--anatomy-shade-0)}
+.iso-solid[data-seamless]>.iso-shade[data-shade="1"]{stroke:var(--anatomy-shade-1)}
+.iso-solid[data-seamless]>.iso-shade[data-shade="2"]{stroke:var(--anatomy-shade-2)}
+.iso-solid[data-seamless]>.iso-shade[data-shade="3"]{stroke:var(--anatomy-shade-3)}
+.iso-solid[data-seamless]>.iso-top{stroke:var(--anatomy-top)}
+.iso-solid[data-seamless][data-lit]>.iso-top{stroke:var(--anatomy-lit-top)}
+.iso-solid[data-seamless][data-lit]>.iso-shade{stroke:var(--anatomy-lit-shade)}
+.iso-solid[data-lit]>.iso-edge{stroke:var(--anatomy-lit)}
+.iso-halo{fill:var(--anatomy-halo);stroke:none;filter:blur(9px);opacity:var(--anatomy-halo-opacity);transform:translateY(3px)}
+.iso-line{fill:none;stroke:var(--anatomy-lo);stroke-width:var(--anatomy-weight);stroke-linecap:round;stroke-linejoin:round}
+.iso-line[data-tone="hi"]{stroke:var(--anatomy-hi)}
+.iso-line[data-tone="mid"]{stroke:var(--anatomy-mid)}
+.iso-line[data-tone="lo"]{stroke:var(--anatomy-lo)}
+.iso-line[data-tone="faint"]{stroke:var(--anatomy-faint)}
+.iso-line[data-tone="lit"]{stroke:var(--anatomy-lit)}
+.iso-line[data-tone="red"]{stroke:var(--anatomy-red)}
+.iso-line[data-tone="green"]{stroke:var(--anatomy-green)}
+.iso-line[data-tone="blue"]{stroke:var(--anatomy-blue)}
+.iso-line[data-dotted]{stroke-dasharray:.01 3.5;stroke-width:1}
+.iso-line[data-dashed]{stroke-dasharray:3 3}
+.iso-line[data-flow]{stroke-dasharray:2 6}
+.iso-wire-end{fill:var(--anatomy-paper);stroke:var(--anatomy-lo);stroke-width:var(--anatomy-weight)}
+.iso-wire[data-tone="hi"] .iso-wire-end{stroke:var(--anatomy-hi)}
+.iso-wire[data-tone="mid"] .iso-wire-end{stroke:var(--anatomy-mid)}
+.iso-wire[data-tone="faint"] .iso-wire-end{stroke:var(--anatomy-faint)}
+.iso-wire[data-tone="lit"] .iso-wire-end{stroke:var(--anatomy-lit)}
+.iso-dots circle{fill:var(--anatomy-dot);stroke:none;opacity:.32}
+.iso-dots[data-tone="hi"] circle{opacity:.85}
+.iso-dots[data-tone="mid"] circle{opacity:.45}
+.iso-dots[data-tone="lo"] circle{opacity:.22}
+.iso-dots[data-tone="faint"] circle{opacity:.12}
+.iso-face-text{fill:var(--anatomy-mid);font-family:var(--anatomy-mono);letter-spacing:.04em}
+.iso-face-text[data-tone="hi"]{fill:var(--anatomy-hi)}
+.iso-face-text[data-tone="lo"]{fill:var(--anatomy-lo)}
+.iso-face-text[data-tone="faint"]{fill:var(--anatomy-faint)}
+.tb-body{fill:var(--anatomy-shade-2);stroke:none}
+.tb-shine{fill:var(--anatomy-top);stroke:none}
+.tb-shade{fill:var(--anatomy-shade-0);stroke:none}
+.tb-ring{fill:none;stroke:var(--anatomy-lo);stroke-width:.45;stroke-linecap:butt;stroke-linejoin:round}
+.tb-ring[data-tone="mid"]{stroke:var(--anatomy-mid)}
+.tb-ring[data-tone="faint"]{stroke:var(--anatomy-faint)}
+.tb-ring[data-tone="hi"]{stroke:var(--anatomy-hi)}
+@keyframes iso-flow{to{stroke-dashoffset:-32}}
+@keyframes iso-pulse{0%,100%{opacity:.18}12%{opacity:1}40%{opacity:.18}}
+.iso-line[data-flow]{animation:iso-flow 1600ms linear infinite}
+.iso-dots circle[data-pulse]{animation:iso-pulse 1600ms steps(1,end) infinite;animation-delay:var(--pulse-at,0ms)}
+.iso-figure{margin:32px 0 36px}
+.iso-plate{position:relative;padding:52px 24px;border-radius:0;background:var(--anatomy-card);box-shadow:0 0 0 1px var(--anatomy-mid);--anatomy-paper:var(--anatomy-card)}
+.iso-plate-corners{position:absolute;inset:18px 20px;pointer-events:none}
+.iso-plate-corner{position:absolute;color:var(--anatomy-muted);font-family:var(--anatomy-mono);font-size:10.5px;line-height:1;letter-spacing:.04em;white-space:nowrap}
+.iso-plate-corner[data-corner="fig"]{top:0;left:0;color:var(--anatomy-text)}
+.iso-plate-corner[data-corner="title"]{top:0;right:0;text-transform:uppercase;letter-spacing:.1em}
+.iso-plate-corner[data-corner="hint"]{bottom:0;left:0;text-transform:uppercase;letter-spacing:.1em}
+.iso-plate-corner[data-corner="readout"]{right:0;bottom:0;color:var(--anatomy-text);font-variant-numeric:tabular-nums}
+.iso-plate .iso-svg{margin:0 auto}
+.iso-legend{display:grid;gap:8px;margin-top:12px;color:var(--anatomy-muted);font-size:13px;line-height:1.55}
+.iso-keys{display:flex;flex-wrap:wrap;gap:6px 18px}
+.iso-key{display:inline-flex;align-items:center;gap:7px}
+.iso-swatch{width:16px;height:10px;flex:none;overflow:visible}
+.iso-swatch path{fill:none;stroke:var(--anatomy-hi);stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.iso-swatch[data-mark="raised"] path,.iso-swatch[data-mark="flat"] path{stroke:var(--anatomy-mid)}
+.iso-swatch[data-mark="lit"] path{stroke:var(--anatomy-lit)}
+.iso-swatch[data-mark="dim"] path{stroke:var(--anatomy-lo)}
+.iso-swatch[data-mark="dotted"] path{stroke-dasharray:.01 3;stroke-width:1.4}
+.iso-swatch[data-mark="dashed"] path{stroke-dasharray:3 2.5}
+.iso-swatch[data-mark="red"] path{stroke:var(--anatomy-red)}
+.iso-swatch[data-mark="green"] path{stroke:var(--anatomy-green)}
+.iso-swatch[data-mark="blue"] path{stroke:var(--anatomy-blue)}
+.iso-swatch-crease{stroke:var(--anatomy-lo)!important}
+@media (max-width:560px){.iso-plate{padding:48px 12px 70px}.iso-plate-corner[data-corner="hint"]{bottom:18px}}
+@media (prefers-reduced-motion:reduce){.iso-line[data-flow],.iso-dots circle[data-pulse]{animation:none}}
+`;
+
+// Knock Knock door kit: a parametric front door on a porch, drawn with the anatomy iso kit (MIT).
+// Plain browser script: it expects the kit's functions as globals (iso, extrude, slabOf, cylinder, solidSvg, ...),
+// which the looks page gets by inlining kitScript() first. Node can use it the same way after
+// Object.assign(globalThis, kit).
+//
+// DK.scene(spec, state, id) -> full SVG string for one door.
+//   spec:  a door spec (see DK.TEMPLATES); state: { theta, knock, closed, letters, slip }.
+//   Parts that move (leaf, knocker, light spill, a note sliding under the door) live in groups the page rebuilds
+//   with DK.leaf / DK.spill / DK.slip, so animation never rebuilds the whole house.
+// eslint-disable-next-line no-unused-vars
+const DK = (() => {
+  const W = 44, H = 96, T = 14, t = 3.4, RECESS = 6, Z0 = 10, WALL_TOP = 130, WALL_L = -26, WALL_R = 82;
+  const HX = W, HY = -RECESS - t; // hinge: inner-right corner of the leaf; the door swings in, behind the right jamb
+  const DOOR_TOP = Z0 + H;
+  const OPEN = 1.5;
+  const VIEW = [300, 360];
+  const P = fitProjection(
+    [...boxCorners({ x: -30, y: -18, w: 116, d: 54 }, -7, 0), ...boxCorners({ x: WALL_L, y: -T, w: WALL_R - WALL_L, d: T }, 0, WALL_TOP)],
+    VIEW[0], VIEW[1], { pad: 8, azimuth: 62, elevation: 22 },
+  );
+  const KR = cameraOf(P).k;
+  const VIEWDIR = [Math.cos((62 * Math.PI) / 180), Math.sin((62 * Math.PI) / 180)];
+
+  // ---------- swatches and templates ----------
+  const SW = {
+    door: { ink: "#2c3142", teal: "#1f5d63", oxblood: "#74302d", sage: "#5b7356", chalk: "#f2eee5", yellow: "#f6c93b", clay: "#c4703f", dusk: "#5f7299" },
+    wall: { slate: "#4c5266", plaster: "#eceee9", cream: "#f2ece1", terracotta: "#b4644a", sage: "#a3ae9c", charcoal: "#343438" },
+    frame: { cream: "#ece6d9", white: "#fbfaf7", black: "#1d1c1b", oak: "#7a6650" },
+    finish: { brass: "#c9a24a", black: "#2b2a29", chrome: "#c5cad1", copper: "#b8734d" },
+    stone: { pale: "#d9d6cf", warm: "#c9bda9", grey: "#a9acae", dark: "#5d5f63" },
+    mat: { coir: "#8f6c45", charcoal: "#3d3c3b", moss: "#55704d", brick: "#8c3d2f" },
+    rug: { madder: "#8a3b2e", indigo: "#34466e", olive: "#6b6a3a", sand: "#c9b48c" },
+    glow: { amber: "#ffb547", warm: "#ffd49a", honey: "#ffc861" },
+  };
+  const TEMPLATES = {
+    porch: { label: "Porch light", wall: { style: "siding", color: "slate" }, porch: { steps: 2, color: "grey" }, frame: { style: "classic", color: "cream" },
+      leaf: { style: "panel4", color: "ink" }, handle: { style: "knob", finish: "brass" }, knocker: "ring", bell: "none", lantern: "hex",
+      finish: "brass", mat: "coir", rug: "madder", glow: "amber", name: "", sound: "wood" },
+    front: { label: "Front door", wall: { style: "siding", color: "plaster" }, porch: { steps: 2, color: "pale" }, frame: { style: "classic", color: "white" },
+      leaf: { style: "panel4", color: "teal" }, handle: { style: "knob", finish: "brass" }, knocker: "ring", bell: "round", lantern: "hex",
+      finish: "brass", mat: "coir", rug: "indigo", glow: "warm", name: "", sound: "brass" },
+    bell: { label: "Doorbell", wall: { style: "plaster", color: "cream" }, porch: { steps: 1, color: "warm" }, frame: { style: "plain", color: "black" },
+      leaf: { style: "glazed", color: "chalk" }, handle: { style: "lever", finish: "black" }, knocker: "none", bell: "round", lantern: "globe",
+      finish: "black", mat: "charcoal", rug: "sand", glow: "honey", name: "", sound: "bell" },
+  };
+  const pick = (set, key) => SW[set][key] ?? key;
+
+  // ---------- drawing helpers ----------
+  const at = (p) => iso(p, P);
+  const S = (paths, style = {}) => solidSvg(paths, style);
+  const L = (d, style = {}) => lineSvg(d, style);
+  const seg = (a, b) => segment(a, b, P);
+  const slab = (plan, z, h, style, steps = 2, bevel = 0) => S(slabOf({ r: 0, ...plan }, z, h, P, steps, bevel), style);
+  const tint = (color, body, cls = "") => `<g class="kk-tint ${cls}" style="--c:${color}">${body}</g>`;
+  const circleAt = (p, r, cls) => {
+    const [x, y] = at(p);
+    return `<circle class="${cls}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * KR).toFixed(2)}"/>`;
+  };
+  const ball = (p, r) => {
+    const [x, y] = at(p);
+    const R = r * KR;
+    return `<g class="kk-ball"><circle class="iso-fill" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${R.toFixed(2)}"/><circle class="kk-shine" cx="${(x - R * 0.3).toFixed(1)}" cy="${(y - R * 0.32).toFixed(1)}" r="${(R * 0.38).toFixed(2)}"/><circle class="iso-line" data-tone="mid" fill="none" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${R.toFixed(2)}"/></g>`;
+  };
+  const APERTURE = pathOf([[0, 0, Z0], [W, 0, Z0], [W, 0, DOOR_TOP], [0, 0, DOOR_TOP]].map(at), true);
+
+  // ---------- static parts ----------
+  function ground(spec) {
+    const PL = { x: -30, y: -18, w: 116, d: 54, r: 3 };
+    const joints = [];
+    for (const x of [-18, -6, 62, 74]) joints.push(lineOnTop([x, 0], [x, PL.y + PL.d], 0, P));
+    for (const x of [6, 18, 30, 42, 50]) joints.push(lineOnTop([x, 30], [x, PL.y + PL.d], 0, P));
+    joints.push(lineOnTop([PL.x, 30], [PL.x + PL.w, 30], 0, P));
+    return `<path class="iso-halo" d="${haloOf(PL, -7, 7, P)}"/>` + tint(pick("stone", "grey"), slab(PL, -7, 7, { tone: "mid" }, 6, 1.2) + L(joints.join(""), { tone: "faint" }), "kk-ground");
+  }
+
+  function hallway(spec) {
+    const out = [];
+    out.push(slab({ x: -16, y: -54, w: W + 26, d: 40 }, Z0 - 2, 2, { tone: "mid", crease: "none" }, 1));
+    const boards = [];
+    for (let x = -12; x < W + 10; x += 6) boards.push(lineOnTop([x, -54], [x, -T], Z0, P));
+    out.push(L(boards.join(""), { tone: "faint" }));
+    out.push(slab({ x: -16, y: -56, w: W + 26, d: 2 }, Z0, DOOR_TOP + 6, { tone: "mid" }, 1));
+    out.push(slab({ x: -16, y: -54, w: W + 26, d: 1 }, Z0, 4, { tone: "lo", crease: "none" }, 1));
+    out.push(slab({ x: 12, y: -54, w: 22, d: 1 }, 58, 28, { tone: "lo" }, 1));
+    out.push(slab({ x: 14.5, y: -53, w: 17, d: 0.4 }, 60.5, 23, { tone: "faint", crease: "none" }, 1));
+    const RUG = { x: 9, y: -48, w: W - 18, d: 30, r: 1 };
+    out.push(tint(pick("rug", spec.rug), slab(RUG, Z0, 0.6, { tone: "lo", crease: "none" }, 2) + L(planOutline(insetPlan(RUG, 2), Z0 + 0.6, P, 2), { tone: "faint" })));
+    for (const [x, y] of [[31.5, -51.5], [50.5, -51.5], [31.5, -46.5], [50.5, -46.5]]) out.push(S(cylinder(x, y, 0.8, Z0, 26, P, 10), { tone: "lo", crease: "none" }));
+    out.push(slab({ x: 30, y: -53, w: 22, d: 8, r: 0.6 }, Z0 + 26, 1.6, { tone: "mid" }, 2, 0.4));
+    out.push(S(cylinder(44, -49, 2.6, Z0 + 27.6, 1.2, P, 18), { tone: "mid" }));
+    out.push(S(cylinder(44, -49, 0.5, Z0 + 28.8, 9, P, 8), { tone: "mid", crease: "none" }));
+    out.push(`<g class="kk-lit">${S(cylinder(44, -49, 4.4, Z0 + 36, 6, P, 20), { tone: "hi" })}</g>`);
+    return tint("#d8cfc0", out.join(""), "kk-hall");
+  }
+
+  function sill() {
+    return slab({ x: 0, y: -T, w: W, d: T }, 0, Z0, { tone: "mid" }, 1);
+  }
+
+  function walls(spec) {
+    const out = [];
+    const SPLIT = DOOR_TOP + 6;
+    out.push(slab({ x: WALL_L, y: -T, w: -WALL_L, d: T }, 0, SPLIT, { tone: "hi" }, 1));
+    out.push(slab({ x: W, y: -T, w: WALL_R - W, d: T }, 0, SPLIT, { tone: "hi" }, 1));
+    out.push(slab({ x: 0, y: -T, w: W, d: T }, DOOR_TOP, SPLIT - DOOR_TOP, { tone: "hi" }, 1));
+    out.push(slab({ x: WALL_L, y: -T, w: WALL_R - WALL_L, d: T }, SPLIT, WALL_TOP - SPLIT, { tone: "hi" }, 1));
+    out.push(slab({ x: WALL_L - 1.2, y: -T - 1.2, w: WALL_R - WALL_L + 2.4, d: T + 2.4, r: 0.6 }, WALL_TOP, 2.4, { tone: "hi" }, 2, 0.6));
+    // texture on the front face; it ends on the wall edges and the frame (the frame is drawn over it)
+    const lines = [];
+    const edge = spec.frame.style === "plain" ? 2 : 6;
+    const rows = (z, fn) => (z < SPLIT ? [[WALL_L, -edge], [W + edge, WALL_R]] : [[WALL_L, WALL_R]]).forEach(fn);
+    if (spec.wall.style === "siding") {
+      for (let z = 8; z < WALL_TOP; z += 8) if (z !== SPLIT) rows(z, ([a, b]) => lines.push(seg([a, 0, z], [b, 0, z])));
+    } else if (spec.wall.style === "brick") {
+      for (let z = 4, row = 0; z < WALL_TOP; z += 4, row++) {
+        if (z !== SPLIT) rows(z, ([a, b]) => lines.push(seg([a, 0, z], [b, 0, z])));
+        rows(z, ([a, b]) => {
+          for (let x = a + (row % 2 ? 4.5 : 9); x < b - 1; x += 9) lines.push(seg([x, 0, z - 4], [x, 0, z]));
+        });
+      }
+    }
+    out.push(L(lines.join(""), { tone: "faint" }));
+    out.push(slab({ x: WALL_L, y: 0, w: -WALL_L - 14, d: 1.2 }, 0, 6, { tone: "mid" }, 1));
+    out.push(slab({ x: W + 14, y: 0, w: WALL_R - W - 14, d: 1.2 }, 0, 6, { tone: "mid" }, 1));
+    return tint(pick("wall", spec.wall.color), out.join(""), "kk-wall");
+  }
+
+  function steps(spec) {
+    const n = Math.max(1, Math.min(3, spec.porch.steps));
+    const out = [];
+    const deep = n === 1 ? [16] : n === 2 ? [26, 14] : [32, 21, 11];
+    const S1 = { x: -14, y: 0, w: W + 28, d: deep[0], r: 1 };
+    out.push(`<path class="iso-halo" d="${haloOf(S1, 0, Z0 / n, P)}" style="filter:blur(4px)"/>`);
+    for (let i = 0; i < n; i++) {
+      const inset = i * 3;
+      out.push(slab({ x: -14 + inset, y: 0, w: W + 28 - inset * 2, d: deep[i], r: 1 }, (Z0 / n) * i, Z0 / n, { tone: "mid" }, 3, 1));
+    }
+    return tint(pick("stone", spec.porch.color), out.join(""), "kk-steps");
+  }
+
+  function mat(spec) {
+    const MAT = { x: 6, y: 2, w: W - 12, d: 10, r: 1 };
+    return tint(pick("mat", spec.mat), slab(MAT, Z0, 0.8, { tone: "lo", crease: "none" }, 2) + L(planOutline(insetPlan(MAT, 1.4), Z0 + 0.8, P, 2), { tone: "faint" }), "kk-mat");
+  }
+
+  // Envelopes on the mat: never a count, never a name; at most three show.
+  function letters(n) {
+    const spots = [[14, 6, 0.18], [26, 7.5, -0.22], [20, 4, 0.05]];
+    const out = [];
+    for (let i = 0; i < Math.min(3, n); i++) {
+      const [cx, cy, a] = spots[i];
+      out.push(envelope(cx, cy, a, Z0 + 0.8 + i * 0.25));
+    }
+    return out.join("");
+  }
+  function envelope(cx, cy, a, z, cls = "kk-letter") {
+    const w = 8, d = 5.2, c = Math.cos(a), s = Math.sin(a);
+    const pt = (u, v) => [cx + u * c - v * s, cy + u * s + v * c];
+    const ring = [pt(-w / 2, -d / 2), pt(w / 2, -d / 2), pt(w / 2, d / 2), pt(-w / 2, d / 2)];
+    const top = z + 0.3;
+    const flap = pathOf([pt(-w / 2, -d / 2), pt(0, 0.4), pt(w / 2, -d / 2)].map(([x, y]) => at([x, y, top])));
+    return `<g class="${cls}">${S(extrude(ring, z, 0.3, P), { tone: "mid", crease: "none" })}${L(flap, { tone: "lo" })}</g>`;
+  }
+
+  function architrave(spec) {
+    const out = [];
+    if (spec.frame.style === "plain") {
+      out.push(slab({ x: -2, y: 0, w: 2, d: 1.4 }, Z0, H + 2, { tone: "hi" }, 1, 0.3));
+      out.push(slab({ x: W, y: 0, w: 2, d: 1.4 }, Z0, H + 2, { tone: "hi" }, 1, 0.3));
+      out.push(slab({ x: -2, y: 0, w: W + 4, d: 1.4 }, DOOR_TOP, 2, { tone: "hi" }, 1, 0.3));
+    } else {
+      out.push(slab({ x: -6, y: 0, w: 6, d: 2 }, Z0, H + 6, { tone: "hi" }, 1, 0.5));
+      out.push(slab({ x: W, y: 0, w: 6, d: 2 }, Z0, H + 6, { tone: "hi" }, 1, 0.5));
+      out.push(slab({ x: -6.6, y: 0, w: 7.2, d: 2.6 }, Z0, 9, { tone: "hi" }, 1, 0.4));
+      out.push(slab({ x: W - 0.6, y: 0, w: 7.2, d: 2.6 }, Z0, 9, { tone: "hi" }, 1, 0.4));
+      out.push(slab({ x: -7, y: 0, w: W + 14, d: 2.4 }, DOOR_TOP, 6, { tone: "hi" }, 1, 0.5));
+      out.push(slab({ x: -9, y: 0, w: W + 18, d: 4 }, DOOR_TOP + 6, 2.6, { tone: "hi" }, 1, 0.6));
+    }
+    return tint(pick("frame", spec.frame.color), out.join(""), "kk-frame");
+  }
+
+  function hinges(spec) {
+    return tint(pick("finish", spec.finish), [22, 60, 96].map((z) => S(cylinder(HX, HY, 0.9, z, 7, P, 10), { tone: "mid", crease: "none" })).join(""));
+  }
+
+  function bell(spec) {
+    if (spec.bell === "none") return "";
+    const x0 = W + 9.5;
+    const plate = slab({ x: x0, y: 0, w: 5, d: 1 }, 50, 9, { tone: "mid" }, 1, 0.3);
+    return tint(pick("finish", spec.finish), plate) + `<g class="kk-bell">${circleAt([x0 + 2.5, 1.2, 54.5], 1.6, "kk-bell-push")}${circleAt([x0 + 2.5, 1.2, 54.5], 1.6, "iso-line kk-bell-ring")}</g>`;
+  }
+
+  function nameplate(spec) {
+    const text = (spec.name || "12").slice(0, 10);
+    const w = Math.max(9, text.length * 2.5 + 4);
+    const x0 = W + 18 - w / 2 + 2;
+    return tint(pick("finish", spec.finish), slab({ x: x0, y: 0, w, d: 0.8 }, 60, 6.4, { tone: "mid" }, 1, 0.3)) +
+      faceTextSvg(sideMatrix([x0 + w / 2, 0.8], 61.6, P, "left"), text, { size: 3.6, tone: "hi", anchor: "middle" }).replace("<text ", '<text data-kk-name ');
+  }
+
+  function lantern(spec) {
+    if (spec.lantern === "none") return "";
+    const out = [];
+    const x = W + 22, y = 9;
+    const metal = [];
+    metal.push(slab({ x: x - 3, y: 0, w: 6, d: 1.4 }, 86, 14, { tone: "mid" }, 1, 0.3));
+    metal.push(slab({ x: x - 1, y: 1.4, w: 2, d: y - 1.4 }, 96, 2, { tone: "mid" }, 1));
+    if (spec.lantern === "globe") {
+      metal.push(S(cylinder(x, y, 0.5, 89, 7, P, 8), { tone: "mid", crease: "none" }));
+      metal.push(S(cylinder(x, y, 2.4, 88, 1.4, P, 14), { tone: "mid" }));
+      out.push(`<path class="kk-pool" d="${pathOf([[x - 16, 0, 70], [x + 14, 0, 70], [x + 14, 0, 100], [x - 16, 0, 100]].map(at), true)}"/>`);
+      out.push(tint(pick("finish", spec.finish), metal.join("")));
+      out.push(`<g class="kk-glass">${circleAt([x, y, 82.5], 5.6, "iso-fill")}${circleAt([x - 1.6, y, 84.6], 1.6, "kk-shine")}${circleAt([x, y, 82.5], 5.6, "iso-line")}</g>`);
+      return out.join("");
+    }
+    metal.push(S(cylinder(x, y, 0.5, 92.4, 3.6, P, 8), { tone: "mid", crease: "none" }));
+    metal.push(S(cylinder(x, y, 6.6, 90, 2.4, P, 6, 0.3), { tone: "mid" }));
+    out.push(`<path class="kk-pool" d="${pathOf([[x - 16, 0, 66], [x + 14, 0, 66], [x + 14, 0, 98], [x - 16, 0, 98]].map(at), true)}"/>`);
+    out.push(tint(pick("finish", spec.finish), metal.join("")));
+    out.push(`<g class="kk-glass">${S(cylinder(x, y, 5, 76, 14, P, 6), { tone: "hi" })}</g>`);
+    const mull = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      if (depthOf([Math.cos(a), Math.sin(a), 0], P) > 0.1) mull.push(seg([x + 5 * Math.cos(a), y + 5 * Math.sin(a), 76], [x + 5 * Math.cos(a), y + 5 * Math.sin(a), 90]));
+    }
+    out.push(tint(pick("finish", spec.finish), L(mull.join(""), { tone: "mid" }) + S(cylinder(x, y, 5.6, 74.4, 1.6, P, 6), { tone: "mid" }) + S(cylinder(x, y, 1.6, 71.8, 2.6, P, 8), { tone: "mid" })));
+    return out.join("");
+  }
+
+  // ---------- the live leaf ----------
+  const LAYOUT = {
+    panel4: { panels: [[5, 19.5, 64, DOOR_TOP - 6], [24.5, 39, 64, DOOR_TOP - 6], [5, 19.5, Z0 + 6, 44], [24.5, 39, Z0 + 6, 44]], box: [49, 56], pivot: 87.2 },
+    glazed: { panels: [[5, 19.5, Z0 + 6, 26], [24.5, 39, Z0 + 6, 26]], glass: [6, 38, 62, DOOR_TOP - 6], box: [30, 36], pivot: 52 },
+    plank: { planks: true, box: [49, 56], pivot: 87.2 },
+    flush: { grooves: [30, 80], box: [49, 56], pivot: 87.2 },
+  };
+  function leaf(spec, st) {
+    const theta = st.theta ?? 0;
+    const c = Math.cos(theta), s = Math.sin(theta);
+    const atL = (u, w) => [HX - u * c - w * s, HY - u * s + w * c];
+    const P3 = (u, w, z) => [...atL(u, w), z];
+    const box = (u0, u1, w0, w1) => [atL(u0, w0), atL(u1, w0), atL(u1, w1), atL(u0, w1)];
+    const SX = (ring, z0, z1, style) => S(extrude(ring, z0, z1 - z0, P), style);
+    const line = (pts, tone, closed = false) => `<path class="iso-line" data-tone="${tone}" d="${pathOf(pts.map(at), closed)}"/>`;
+    const outward = [-s, c];
+    const outer = outward[0] * VIEWDIR[0] + outward[1] * VIEWDIR[1] > 0;
+    const lay = LAYOUT[spec.leaf.style] ?? LAYOUT.panel4;
+    const body = [];
+    const hw = [];
+    const f = t;
+    body.push(SX(box(0, W, 0, t), Z0, DOOR_TOP, { tone: "hi", crease: "lo" }));
+    const side = outer ? [f, f + 0.8] : [-0.8, 0];
+    const wFace = outer ? f + 0.8 : -0.8;
+    for (const [u0, u1, z0, z1] of lay.panels ?? []) {
+      body.push(SX(box(u0, u1, side[0], side[1]), z0, z1, { tone: "hi", crease: "faint" }));
+      body.push(line([P3(u0 + 1.8, wFace, z0 + 1.8), P3(u1 - 1.8, wFace, z0 + 1.8), P3(u1 - 1.8, wFace, z1 - 1.8), P3(u0 + 1.8, wFace, z1 - 1.8)], "faint", true));
+    }
+    const faceW = outer ? f : 0;
+    if (lay.planks) {
+      const g = [];
+      for (let u = 7.3; u < W - 1; u += 7.3) g.push(P3(u, faceW, Z0), P3(u, faceW, DOOR_TOP));
+      for (let i = 0; i < g.length; i += 2) body.push(line([g[i], g[i + 1]], "lo"));
+    }
+    if (lay.grooves) for (const z of lay.grooves) body.push(line([P3(0, faceW, z), P3(W, faceW, z)], "faint"));
+    let glass = "";
+    if (lay.glass) {
+      const [u0, u1, z0, z1] = lay.glass;
+      glass = `<g class="kk-glass kk-pane">${SX(box(u0, u1, t * 0.3, t * 0.7), z0, z1, { tone: "mid", crease: "none" })}</g>` +
+        line([P3((u0 + u1) / 2, faceW, z0), P3((u0 + u1) / 2, faceW, z1)], "mid") + line([P3(u0, faceW, (z0 + z1) / 2), P3(u1, faceW, (z0 + z1) / 2)], "mid") +
+        line([P3(u0, faceW, z0), P3(u1, faceW, z0), P3(u1, faceW, z1), P3(u0, faceW, z1)], "mid", true);
+    }
+    if (!outer) {
+      hw.push(SX(box(37.2, 40.8, -0.7, 0), 49.4, 53.6, { tone: "mid" }));
+      return tint(pick("door", spec.leaf.color), body.join("") + glass) + tint(pick("finish", spec.finish), hw.join(""));
+    }
+    // letterbox: plate + flap
+    const [b0, b1] = lay.box;
+    hw.push(SX(box(13, 31, f, f + 0.6), b0, b1, { tone: "mid" }));
+    hw.push(SX(box(14.2, 29.8, f + 0.6, f + 1.1), b0 + 1.6, b1 - 1.6, { tone: "mid", crease: "none" }));
+    // handle
+    hw.push(SX(box(37.2, 40.8, f, f + 0.7), 49.4, 53.6, { tone: "mid" }));
+    hw.push(SX(box(37.9, 40.1, f, f + 0.5), 44, 47, { tone: "mid" }));
+    hw.push(line([P3(39, f + 0.5, 45), P3(39, f + 0.5, 46.2)], "hi"));
+    if (spec.handle.style === "lever") {
+      hw.push(SX(box(38.4, 39.6, f + 0.7, f + 2.4), 50.8, 52.2, { tone: "mid" }));
+      hw.push(SX(box(32, 39.6, f + 2.4, f + 3.4), 50.8, 52.2, { tone: "mid" }));
+    } else {
+      hw.push(ball(P3(39, f + 3, 51.5), 1.7));
+    }
+    // closed sign hanging on the door
+    let sign = "";
+    if (st.closed) {
+      const z = lay.glass ? 48 : 70;
+      sign = `<g class="kk-sign">${SX(box(15, 29, f + 1.6, f + 2), z, z + 7, { tone: "hi" })}${line([P3(17.5, f + 2, z + 4.6), P3(26.5, f + 2, z + 4.6)], "lo")}${line([P3(17.5, f + 2, z + 2.4), P3(23.5, f + 2, z + 2.4)], "lo")}${line([P3(18, f + 1.8, z + 7), P3(22, f + 1.2, z + 11), P3(26, f + 1.8, z + 7)], "mid")}</g>`;
+    }
+    // knocker
+    if (spec.knocker === "ring") {
+      const ku = W / 2, pv = lay.pivot;
+      hw.push(SX(box(ku - 2.6, ku + 2.6, f, f + 1), pv - 1.2, pv + 8.8, { tone: "mid" }));
+      hw.push(SX(box(ku - 0.9, ku + 0.9, f, f + 2.2), pv - 12, pv - 10, { tone: "mid" }));
+      hw.push(SX(box(ku - 1.2, ku + 1.2, f + 1, f + 2.4), pv - 1, pv + 1, { tone: "mid" }));
+      const phi = st.knock ?? 0;
+      const pivot = P3(ku, f + 1.9, pv);
+      const e1 = [-c, -s, 0];
+      const e2 = [outward[0] * Math.sin(phi), outward[1] * Math.sin(phi), -Math.cos(phi)];
+      const r = 4.6;
+      const centre = [pivot[0] + e2[0] * r, pivot[1] + e2[1] * r, pivot[2] + e2[2] * r];
+      const ringAt = (rad, shift) => {
+        const pts = [];
+        for (let i = 0; i < 40; i++) {
+          const a = (i / 40) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+          pts.push(at([centre[0] + rad * (ca * e1[0] + sa * e2[0]) - shift * outward[0], centre[1] + rad * (ca * e1[1] + sa * e2[1]) - shift * outward[1], centre[2] + rad * (ca * e1[2] + sa * e2[2])]));
+        }
+        return pathOf(pts, true);
+      };
+      hw.push(`<g class="kk-ring"><path class="kk-ring-back" fill-rule="evenodd" d="${ringAt(r + 0.95, 0.7)}${ringAt(r - 0.95, 0.7)}"/><path class="kk-ring-face" fill-rule="evenodd" d="${ringAt(r + 0.95, 0)}${ringAt(r - 0.95, 0)}"/><path class="iso-line" data-tone="mid" d="${ringAt(r + 0.95, 0)}${ringAt(r - 0.95, 0)}"/></g>`);
+    }
+    return tint(pick("door", spec.leaf.color), body.join("") + glass) + tint(pick("finish", spec.finish), hw.join("")) + (sign ? tint("#f4efe4", sign) : "");
+  }
+
+  function spill(st) {
+    const theta = st.theta ?? 0;
+    if (theta < 0.01) return "";
+    const left = 1, right = Math.min(W - 1, W * (1 - Math.cos(theta))), grow = 4 * Math.sin(theta);
+    const quad = (pts) => pathOf(pts.map(at), true);
+    return `<path class="kk-spill" d="${quad([[left, 0.2, Z0 + 0.9], [right, 0.2, Z0 + 0.9], [right + grow, 14, Z0 + 0.9], [left - grow * 0.6, 14, Z0 + 0.9]])}"/>`;
+  }
+
+  // A note being left at the door: p 0..1 slides it from the step edge to the threshold end of the mat, where it
+  // joins the pile (the page then adds one to state.letters).
+  function slip(st) {
+    const p = st.slip;
+    if (p == null || p <= 0 || p >= 1) return "";
+    return `<g class="kk-slip">${envelope(W / 2 - 2, 16 - 11.5 * p, 0.05 - 0.1 * p, Z0 + 0.9 + 1.5 * Math.sin(Math.PI * p))}</g>`;
+  }
+
+  function scene(spec, st = {}, id = "kk") {
+    const night = st.night ? "kk-night" : "kk-day";
+    return `<svg class="iso-svg kk-scene ${night}${st.closed ? " kk-closed" : ""}" viewBox="0 0 ${VIEW[0]} ${VIEW[1]}" role="img" aria-label="${(spec.name || "A") + "'s front door"}" style="--glow:${pick("glow", spec.glow)}">` +
+      `<defs><clipPath id="${id}-ap"><path d="${APERTURE}"/></clipPath></defs>` +
+      ground(spec) +
+      `<g clip-path="url(#${id}-ap)">${hallway(spec)}<path class="kk-glowfill" d="${APERTURE}"/></g>` +
+      tint(pick("stone", spec.porch.color), sill()) +
+      `<g class="kk-leafg">${leaf(spec, st)}</g>` +
+      hinges(spec) + walls(spec) + steps(spec) + mat(spec) +
+      `<g class="kk-letters">${letters(st.letters ?? 0)}</g><g class="kk-slipg">${slip(st)}</g><g class="kk-spillg">${spill(st)}</g>` +
+      architrave(spec) + bell(spec) + nameplate(spec) + lantern(spec) +
+      `</svg>`;
+  }
+
+  // Mount a door into an element and get a handle that redraws only the moving parts.
+  function mount(el, spec, st = {}, id) {
+    const handle = { spec, st: { theta: 0, knock: 0, letters: 0, ...st }, el, id: id ?? "kk" + Math.random().toString(36).slice(2, 8) };
+    handle.full = () => {
+      el.innerHTML = scene(handle.spec, handle.st, handle.id);
+      handle.svg = el.firstChild;
+      handle.leafg = el.querySelector(".kk-leafg");
+      handle.spillg = el.querySelector(".kk-spillg");
+      handle.slipg = el.querySelector(".kk-slipg");
+      handle.lettersg = el.querySelector(".kk-letters");
+      handle.light();
+    };
+    handle.light = () => handle.svg.style.setProperty("--open", Math.max(0, Math.min(1, handle.st.theta / OPEN)).toFixed(3));
+    handle.moving = () => {
+      handle.leafg.innerHTML = leaf(handle.spec, handle.st);
+      handle.spillg.innerHTML = spill(handle.st);
+      handle.slipg.innerHTML = slip(handle.st);
+      handle.lettersg.innerHTML = letters(handle.st.letters ?? 0);
+      handle.light();
+    };
+    handle.full();
+    return handle;
+  }
+
+  return { P, OPEN, SW, TEMPLATES, scene, mount, leaf, spill, slip, VIEW };
+})();
+
+
+// ---------------- people and their doors ----------------
+const T = DK.TEMPLATES;
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const spec = (tpl, over) => Object.assign(clone(T[tpl]), over);
+const PEOPLE = {
+  riya: { name: "Riya", night: true, state: "Open", spec: spec("porch", { name: "Riya", wall: { style: "brick", color: "terracotta" }, leaf: { style: "panel4", color: "oxblood" }, glow: "amber" }) },
+  meera: { name: "Meera", night: false, state: "Open", spec: spec("front", { name: "Meera" }) },
+  dev: { name: "Dev", night: true, state: "8 min left", live: true, spec: spec("bell", { name: "Dev", leaf: { style: "glazed", color: "yellow" } }) },
+  kabir: { name: "Kabir", night: true, state: "Closed till 7 am", closed: true, spec: spec("porch", { name: "Kabir", wall: { style: "siding", color: "charcoal" }, leaf: { style: "plank", color: "sage" } }) },
+  sam: { name: "Sam", night: false, state: "Open", letters: 3, spec: spec("front", { name: "Sam", wall: { style: "plaster", color: "cream" }, leaf: { style: "panel4", color: "dusk" }, frame: { style: "plain", color: "white" } }) },
+  tara: { name: "Tara", pending: true, state: "Waiting for Tara", night: false, spec: spec("bell", { name: "Tara" }) },
+};
+const ME = { name: "Arjun", night: true, spec: spec("porch", { name: "Arjun" }) };
+const mountDoor = (el, p, st = {}) => DK.mount(el, p.spec, { night: p.night, closed: p.closed, letters: p.letters ?? 0, ...st });
+
+// ---------------- chrome theme ----------------
+const screens = [...document.querySelectorAll(".screen")];
+function setUI(mode) {
+  document.querySelectorAll("[data-ui]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.ui === mode)));
+  for (const s of screens) s.querySelectorAll(":scope > .view:not(.doorview), :scope > .tray, :scope > .backdrop").forEach((v) => { v.classList.remove("t-day", "t-night"); v.classList.add("t-" + mode); });
+  for (const s of screens) { if (s.dataset.scene) continue; s.classList.remove("t-day", "t-night"); s.classList.add("t-" + mode); }
+  try { localStorage.setItem("kk-ui", mode); } catch {}
+}
+document.querySelectorAll("[data-ui]").forEach((b) => b.addEventListener("click", () => setUI(b.dataset.ui)));
+let savedUI = null; try { savedUI = localStorage.getItem("kk-ui"); } catch {}
+setUI(savedUI ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day"));
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+// ---------------- sound (Web Audio, synthesized) ----------------
+let ctx = null, soundOn = true;
+const audio = () => (ctx ??= new AudioContext());
+function noise(c, dur) { const b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; return s; }
+function env(c, t, peak, decay) { const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + decay); return g; }
+const SOUNDS = {
+  wood: { label: "Wooden knock", hits: 2, gap: 180, play(t, c, v) { const o = c.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12); o.connect(env(c, t, 0.55 * v, 0.16)).connect(c.destination); o.start(t); o.stop(t + 0.2); const n = noise(c, 0.06); const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1100; n.connect(f).connect(env(c, t, 0.35 * v, 0.05)).connect(c.destination); n.start(t); } },
+  brass: { label: "Brass knocker", hits: 2, gap: 200, play(t, c, v) { for (const [hz, a, d] of [[620, 0.22, 0.22], [1490, 0.14, 0.14], [2730, 0.08, 0.09]]) { const o = c.createOscillator(); o.type = "triangle"; o.frequency.value = hz; o.connect(env(c, t, a * v, d)).connect(c.destination); o.start(t); o.stop(t + d + 0.05); } const n = noise(c, 0.03); const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 3200; n.connect(f).connect(env(c, t, 0.4 * v, 0.03)).connect(c.destination); n.start(t); } },
+  bell: { label: "Two-tone bell", hits: 2, gap: 440, play(t, c, v, i) { const hz = i === 0 ? 659.3 : 523.3; for (const [m, a] of [[1, 0.24], [2, 0.06], [3.01, 0.03]]) { const o = c.createOscillator(); o.frequency.value = hz * m; o.connect(env(c, t, a * v, 0.9)).connect(c.destination); o.start(t); o.stop(t + 1); } } },
+  rap: { label: "Soft rap", hits: 3, gap: 120, play(t, c, v) { const n = noise(c, 0.04); const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 900; f.Q.value = 2; n.connect(f).connect(env(c, t, 0.5 * v, 0.04)).connect(c.destination); n.start(t); const o = c.createOscillator(); o.frequency.value = 210; o.connect(env(c, t, 0.25 * v, 0.07)).connect(c.destination); o.start(t); o.stop(t + 0.09); } },
+};
+function strike(key, i) { if (!soundOn) return; const c = audio(); SOUNDS[key].play(c.currentTime + 0.005, c, i === 0 ? 1 : 0.82, i); }
+function openCue() { if (!soundOn) return; const c = audio(), t = c.currentTime + 0.005; const n = noise(c, 0.02); const f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 2500; n.connect(f).connect(env(c, t, 0.22, 0.02)).connect(c.destination); n.start(t); const o = c.createOscillator(); o.frequency.setValueAtTime(330, t + 0.03); o.frequency.exponentialRampToValueAtTime(495, t + 0.4); const g = c.createGain(); g.gain.setValueAtTime(0.0001, t + 0.03); g.gain.exponentialRampToValueAtTime(0.08, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); o.connect(g).connect(c.destination); o.start(t + 0.03); o.stop(t + 0.65); }
+document.getElementById("c-sound").addEventListener("click", (e) => { soundOn = !soundOn; e.currentTarget.setAttribute("aria-pressed", String(soundOn)); e.currentTarget.textContent = soundOn ? "Sound on" : "Sound off"; });
+
+// ---------------- motion helpers ----------------
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+const easeIn = (x) => x * x;
+async function tween(ms, ease, apply) { const t0 = performance.now(); for (;;) { const now = await frame(); const p = Math.min(1, (now - t0) / ms); apply(ease(p)); if (p >= 1) return; } }
+async function knock(door) {
+  const s = door.spec.sound ?? "wood";
+  const snd = SOUNDS[s];
+  for (let i = 0; i < snd.hits; i++) {
+    if (door.spec.knocker === "ring" && !still.matches) {
+      await tween(140, easeOut, (p) => { door.st.knock = 0.62 * p; door.moving(); });
+      await tween(70, easeIn, (p) => { door.st.knock = 0.62 * (1 - p); door.moving(); });
+    } else if (i === 0 && !still.matches) { door.svg.classList.remove("kk-ringing"); void door.svg.getBoundingClientRect(); door.svg.classList.add("kk-ringing"); }
+    strike(s, i);
+    if (!still.matches) { door.leafg.classList.add("rap"); setTimeout(() => door.leafg.classList.remove("rap"), 60); }
+    await wait(snd.gap);
+  }
+}
+function swing(door, target, done) {
+  if (still.matches) { door.st.theta = target; door.moving(); done?.(); return; }
+  let x = door.st.theta, v = 0, last = performance.now();
+  const step = (now) => {
+    const dt = Math.min(0.032, (now - last) / 1000); last = now;
+    for (let i = 0; i < 4; i++) { const a = (target - x) * 190 - v * 27; v += (a * dt) / 4; x += (v * dt) / 4; }
+    door.st.theta = Math.max(0, x); door.moving();
+    if (Math.abs(target - x) < 0.001 && Math.abs(v) < 0.003) { door.st.theta = target; door.moving(); done?.(); return; }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// trays
+function openTray(screen, name) {
+  screen.querySelectorAll(".tray.open").forEach((t) => t.classList.remove("open"));
+  const t = screen.querySelector(`[data-tray-el="${name}"]`); if (!t) return;
+  const top = [...screen.querySelectorAll(":scope > .view")].reverse().find((v) => !v.hidden);
+  const mode = top?.classList.contains("t-night") ? "t-night" : "t-day";
+  for (const el of [t, screen.querySelector("[data-backdrop]")]) { el.classList.remove("t-day", "t-night"); el.classList.add(mode); }
+  t.classList.remove("closing"); screen.classList.add("tray-open"); requestAnimationFrame(() => t.classList.add("open"));
+}
+function closeTray(screen) {
+  screen.querySelectorAll(".tray.open").forEach((t) => { t.classList.add("closing"); t.classList.remove("open"); });
+  screen.classList.remove("tray-open");
+}
+for (const s of screens) {
+  s.addEventListener("click", (e) => {
+    const opener = e.target.closest("[data-tray]"); if (opener) { openTray(s, opener.dataset.tray); return; }
+    if (e.target.closest("[data-close]") || e.target.matches("[data-backdrop]")) closeTray(s);
+  });
+  s.querySelectorAll('[role="radiogroup"]').forEach((g) => g.addEventListener("click", (e) => { const b = e.target.closest('[role="radio"]'); if (!b || !g.contains(b)) return; g.querySelectorAll('[role="radio"]').forEach((x) => x.setAttribute("aria-checked", String(x === b))); }));
+  s.querySelectorAll("[data-tags]").forEach((g) => g.addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; const on = b.getAttribute("aria-pressed") !== "true"; g.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", String(on)); }));
+}
+document.querySelectorAll("[data-thumb]").forEach((el) => mountDoor(el, PEOPLE[el.dataset.thumb]));
+
+// ---------------- the door page (used by phone 1, 2 and 8) ----------------
+function doorPage(view, p, { interactive = true, onBack } = {}) {
+  view.classList.remove("t-day", "t-night"); view.classList.add(p.night ? "t-night" : "t-day");
+  view.innerHTML = `
+    <div class="hdr"><button class="circbtn" type="button" aria-label="Back to street" data-back><svg class="ic"><use href="#i-back"/></svg></button></div>
+    <div class="stage" data-stage></div>
+    <div class="who"><span class="display">${p.name}</span><span class="swap foot t2 num" style="font-size:15px;line-height:20px">
+      <span data-s="idle">${p.letters ? "Open" : p.state}</span><span data-s="knocking" class="out">Knocking · <span data-left>10</span> min left</span>
+      <span data-s="notin" class="out">${p.name}'s not in. That's fine.</span><span data-s="noted" class="out">Note left on the mat. It goes at midnight.</span></span></div>
+    <div class="actions"><div class="morph">
+      <button class="btn primary wide" type="button" data-s="idle" data-knock>Knock</button>
+      <div data-s="knocking" class="out" style="display:flex;justify-content:center"><button class="tbtn" type="button" data-takeback style="height:52px">Take it back</button></div>
+      <div data-s="notin" class="out" style="display:flex;flex-direction:column;gap:4px"><button class="btn primary wide" type="button" data-tray="note">Leave a note</button><button class="tbtn" type="button" data-back>Done</button></div>
+      <div data-s="noted" class="out" style="display:flex;justify-content:center"><button class="tbtn" type="button" data-back style="height:52px">Done</button></div>
+    </div></div>`;
+  const door = mountDoor(view.querySelector("[data-stage]"), p);
+  let state = "idle";
+  const set = (next) => { state = next; view.querySelectorAll("[data-s]").forEach((el) => el.classList.toggle("out", el.dataset.s !== next)); };
+  set("idle");
+  const send = async () => { if (state !== "idle") return; set("knocking"); await knock(door); };
+  if (interactive) {
+    view.querySelector("[data-knock]").addEventListener("click", send);
+    door.el.addEventListener("click", send);
+    view.querySelector("[data-takeback]").addEventListener("click", () => set("idle"));
+    view.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => onBack?.()));
+  }
+  return { door, set, get state() { return state; } };
+}
+// static door pages
+doorPage(document.querySelector('[data-static-door="riya"]'), PEOPLE.riya, { interactive: true });
+doorPage(document.querySelector('[data-static-door="sam"]'), PEOPLE.sam, { interactive: true });
+
+// ---------------- phone 1: Street → door ----------------
+const P1 = document.getElementById("p1");
+const street = P1.querySelector('[data-view="street"]');
+const dview = P1.querySelector('[data-view="door"]');
+const tiles = P1.querySelector("[data-tiles]");
+for (const [key, p] of Object.entries(PEOPLE)) {
+  const b = document.createElement("button");
+  b.className = "tile"; b.type = "button"; b.dataset.key = key;
+  b.innerHTML = p.pending ? `<span class="ghost"><svg class="ic ic24"><use href="#i-door"/></svg></span><span class="nm">${p.name}</span><span class="st">Waiting</span>`
+    : `<span class="fig"></span><span class="nm">${p.name}</span><span class="st${p.live ? " live" : ""}">${p.live ? '<svg class="ic ring"><use href="#i-knock"/></svg>' : ""}${p.state}</span>`;
+  tiles.append(b);
+  if (!p.pending) mountDoor(b.querySelector(".fig"), p);
+}
+const inv = document.createElement("button");
+inv.className = "tile"; inv.type = "button";
+inv.innerHTML = `<span class="ghost"><svg class="ic ic24"><use href="#i-plus"/></svg></span><span class="nm" style="color:var(--text2)">Invite</span>`;
+tiles.append(inv);
+let page = null, current = null;
+function goDoor(key, from) {
+  const p = PEOPLE[key]; if (!p || p.pending) return;
+  current = key;
+  page = doorPage(dview, p, { onBack: goStreet });
+  dview.hidden = false;
+  P1.dataset.scene = p.night ? "night" : "day"; P1.classList.remove("t-day", "t-night"); P1.classList.add(p.night ? "t-night" : "t-day");
+  if (!still.matches && from) {
+    const r = from.getBoundingClientRect(), s = P1.getBoundingClientRect();
+    const z = parseFloat(getComputedStyle(P1.parentElement).zoom) || 1;
+    dview.style.transformOrigin = `${((r.left + r.width / 2 - s.left) / z).toFixed(0)}px ${((r.top + r.height / 2 - s.top) / z).toFixed(0)}px`;
+    dview.animate([{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 250, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+  }
+}
+function goStreet() {
+  closeTray(P1);
+  delete P1.dataset.scene; setUI(document.querySelector('[data-ui][aria-checked="true"]')?.dataset.ui ?? "day");
+  if (still.matches) { dview.hidden = true; return; }
+  dview.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.96)" }], { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }).onfinish = () => (dview.hidden = true);
+}
+tiles.addEventListener("click", (e) => { const t = e.target.closest(".tile[data-key]"); if (t) goDoor(t.dataset.key, t); });
+P1.querySelector("[data-send-note]").addEventListener("click", async () => {
+  closeTray(P1);
+  if (!page) return;
+  await wait(still.matches ? 0 : 230);
+  if (!still.matches) await tween(450, easeOut, (p) => { page.door.st.slip = p; page.door.moving(); });
+  page.door.st.slip = null; page.door.st.letters = (page.door.st.letters ?? 0) + 1; page.door.moving();
+  page.set("noted");
+});
+
+// ---------------- phone 3: knock arrives → Door's open ----------------
+const P3 = document.getElementById("p3");
+const inc = P3.querySelector('[data-view="incoming"]');
+inc.classList.add("t-night");
+const doorIn = mountDoor(inc.querySelector("[data-stage]"), PEOPLE.riya);
+let opened = false;
+function setOpened(on) {
+  opened = on;
+  inc.querySelectorAll("[data-a]").forEach((el) => el.classList.toggle("out", on));
+  inc.querySelectorAll("[data-b]").forEach((el) => el.classList.toggle("out", !on));
+}
+setOpened(false);
+inc.querySelector("[data-open]").addEventListener("click", () => { if (opened) return; setOpened(true); openCue(); swing(doorIn, DK.OPEN); });
+inc.querySelector("[data-notnow]").addEventListener("click", () => openTray(P3, "notnow"));
+inc.querySelector("[data-done]").addEventListener("click", () => { setOpened(false); doorIn.st.theta = 0; doorIn.moving(); });
+
+// ---------------- phone 4: Door's open (Arjun) ----------------
+const P4 = document.getElementById("p4");
+const op = P4.querySelector('[data-view="opened"]');
+op.classList.add("t-night");
+mountDoor(op.querySelector("[data-stage]"), PEOPLE.riya, { theta: DK.OPEN });
+
+// ---------------- phone 5: My door ----------------
+const P5 = document.getElementById("p5");
+const myDoor = mountDoor(P5.querySelector("[data-mydoor]"), ME, { letters: 2 });
+const sw = P5.querySelector("[data-switch]");
+sw.addEventListener("click", () => {
+  if (sw.getAttribute("aria-checked") === "true") { openTray(P5, "close"); return; }
+  sw.setAttribute("aria-checked", "true"); sw.setAttribute("aria-label", "Door open");
+  P5.querySelector("[data-mystate]").textContent = "Open"; P5.querySelector("[data-mysub]").textContent = "Neighbours can knock";
+  myDoor.st.closed = false; myDoor.full();
+  document.querySelectorAll(".mydoor-glyph").forEach((g) => g.classList.remove("closed"));
+});
+P5.querySelectorAll("[data-close-for]").forEach((b) => b.addEventListener("click", () => {
+  closeTray(P5);
+  sw.setAttribute("aria-checked", "false"); sw.setAttribute("aria-label", "Door closed");
+  P5.querySelector("[data-mystate]").textContent = "Closed";
+  P5.querySelector("[data-mysub]").textContent = b.dataset.closeFor === "1h" ? "Opens again at 10:41 pm" : "Opens again tomorrow at 8 am";
+  myDoor.st.closed = true; myDoor.full();
+  document.querySelectorAll(".mydoor-glyph").forEach((g) => g.classList.add("closed"));
+}));
+const soundList = P5.querySelector("[data-sounds]");
+let mySound = "wood";
+function drawSounds() {
+  soundList.innerHTML = Object.entries(SOUNDS).map(([k, s]) => `<button class="row" type="button" data-snd="${k}"><span class="rt body">${s.label}</span>${k === mySound ? '<svg class="ic" style="color:var(--text1)"><use href="#i-check"/></svg>' : ""}<span class="iconbtn" style="width:32px;height:32px;color:var(--text2)" aria-hidden="true"><svg class="ic"><use href="#i-play"/></svg></span></button>`).join("");
+}
+drawSounds();
+soundList.addEventListener("click", async (e) => {
+  const r = e.target.closest("[data-snd]"); if (!r) return;
+  mySound = r.dataset.snd; drawSounds(); P5.querySelector("[data-soundval]").textContent = SOUNDS[mySound].label;
+  const snd = SOUNDS[mySound]; for (let i = 0; i < snd.hits; i++) { strike(mySound, i); await wait(snd.gap); }
+});
+
+// ---------------- phone 6: door builder ----------------
+const P6 = document.getElementById("p6");
+let build = clone(T.porch); build.name = "Arjun";
+let buildNight = true;
+const prev = P6.querySelector("[data-build-preview]");
+let prevDoor = null;
+function drawPreview() { prev.classList.remove("t-day", "t-night"); prev.classList.add(buildNight ? "t-night" : "t-day"); prevDoor = DK.mount(prev, build, { night: buildNight }, "bp"); }
+P6.querySelector("[data-daynight]").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (!b) return; buildNight = b.dataset.t === "night"; drawPreview(); });
+const tplRail = P6.querySelector("[data-templates]");
+function drawTemplates() {
+  tplRail.innerHTML = Object.entries(T).map(([k, t]) => `<button class="tpl" type="button" role="radio" data-tpl="${k}" aria-checked="${build.label === t.label}"><span class="fig"></span>${t.label}</button>`).join("");
+  tplRail.querySelectorAll("[data-tpl]").forEach((b) => DK.mount(b.querySelector(".fig"), T[b.dataset.tpl], { night: buildNight }, "tp" + b.dataset.tpl));
+}
+tplRail.addEventListener("click", (e) => { const b = e.target.closest("[data-tpl]"); if (!b) return; const name = build.name; build = clone(T[b.dataset.tpl]); build.name = name; drawTemplates(); drawPreview(); drawPart(); });
+const PARTS = [
+  { id: "door", label: "Door", swatch: ["door", (v) => (build.leaf.color = v), () => build.leaf.color], styles: [["panel4", "Panelled"], ["glazed", "Glass"], ["plank", "Planks"], ["flush", "Flush"]], style: [(v) => (build.leaf.style = v), () => build.leaf.style] },
+  { id: "wall", label: "Wall", swatch: ["wall", (v) => (build.wall.color = v), () => build.wall.color], styles: [["siding", "Siding"], ["brick", "Brick"], ["plaster", "Plaster"]], style: [(v) => (build.wall.style = v), () => build.wall.style] },
+  { id: "frame", label: "Frame", swatch: ["frame", (v) => (build.frame.color = v), () => build.frame.color], styles: [["classic", "Classic"], ["plain", "Plain"]], style: [(v) => (build.frame.style = v), () => build.frame.style] },
+  { id: "porch", label: "Porch", swatch: ["stone", (v) => (build.porch.color = v), () => build.porch.color], styles: [["1", "1 step"], ["2", "2 steps"], ["3", "3 steps"]], style: [(v) => (build.porch.steps = +v), () => String(build.porch.steps)] },
+  { id: "metal", label: "Metal", swatch: ["finish", (v) => (build.finish = v), () => build.finish], styles: [["ring", "Knocker"], ["none", "No knocker"]], style: [(v) => (build.knocker = v), () => build.knocker] },
+  { id: "light", label: "Light", swatch: ["glow", (v) => (build.glow = v), () => build.glow], styles: [["hex", "Lantern"], ["globe", "Globe"], ["none", "None"]], style: [(v) => (build.lantern = v), () => build.lantern] },
+  { id: "bell", label: "Bell", styles: [["round", "Bell push"], ["none", "No bell"]], style: [(v) => (build.bell = v), () => build.bell] },
+  { id: "mat", label: "Mat", swatch: ["mat", (v) => (build.mat = v), () => build.mat] },
+  { id: "hall", label: "Hall", swatch: ["rug", (v) => (build.rug = v), () => build.rug] },
+  { id: "name", label: "Name" },
+];
+let part = "door";
+const tabs = P6.querySelector("[data-parts]");
+tabs.innerHTML = PARTS.map((p) => `<button role="tab" type="button" data-part="${p.id}" aria-selected="${p.id === part}">${p.label}</button>`).join("");
+tabs.addEventListener("click", (e) => { const b = e.target.closest("[data-part]"); if (!b) return; part = b.dataset.part; tabs.querySelectorAll("[data-part]").forEach((x) => x.setAttribute("aria-selected", String(x === b))); drawPart(); });
+const body = P6.querySelector("[data-partbody]");
+function drawPart() {
+  const p = PARTS.find((x) => x.id === part);
+  if (part === "name") {
+    body.innerHTML = `<div style="padding:0 20px" class="fld"><label class="foot t2" for="nm">Name on your door</label><input id="nm" class="input" maxlength="10" value="${build.name}" autocomplete="off"></div>`;
+    body.querySelector("input").addEventListener("input", (e) => { build.name = e.target.value; drawPreview(); });
+    return;
+  }
+  const [set, setV, getV] = p.swatch ?? [];
+  body.innerHTML = (set ? `<div class="rail" role="radiogroup" aria-label="${p.label} colour">${Object.entries(DK.SW[set]).map(([k, c]) => `<button class="swatch" role="radio" type="button" data-sw="${k}" aria-label="${k}" aria-checked="${getV() === k}"><i style="background:${c}"></i></button>`).join("")}</div>` : "") +
+    (p.styles ? `<div class="rail" role="radiogroup" aria-label="${p.label} style">${p.styles.map(([k, l]) => `<button class="chip" role="radio" type="button" data-st="${k}" aria-checked="${p.style[1]() === k}">${l}</button>`).join("")}</div>` : "");
+  body.querySelectorAll("[data-sw]").forEach((b) => b.addEventListener("click", () => { setV(b.dataset.sw); build.label = "Custom"; drawPart(); drawPreview(); drawTemplates(); }));
+  body.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () => { p.style[0](b.dataset.st); build.label = "Custom"; drawPart(); drawPreview(); drawTemplates(); }));
+}
+drawPreview(); drawTemplates(); drawPart();
+
+// ---------------- page controls ----------------
+document.getElementById("c-knock").addEventListener("click", () => { if (opened) { setOpened(false); doorIn.st.theta = 0; doorIn.moving(); } knock(doorIn); });
+document.getElementById("c-skip").addEventListener("click", () => {
+  if (!page || dview.hidden) goDoor("riya", tiles.querySelector('[data-key="riya"]'));
+  page.set("notin");
+});
+document.getElementById("c-reset").addEventListener("click", () => { dview.hidden = true; closeTray(P1); setOpened(false); doorIn.st.theta = 0; doorIn.moving(); });
+window.__kk = { goDoor, goStreet, setUI, openTray, closeTray, page: () => page, doorIn, setOpened, swing };
+</script>
+</body>
+</html>

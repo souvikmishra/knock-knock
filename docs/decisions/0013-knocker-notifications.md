@@ -1,6 +1,6 @@
 # 0013: What the knocker hears back
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by [0025](0025-the-peephole.md): silence is never reported; and [0028](0028-three-ways-to-answer.md): "Not now" becomes "come back later")
 - **Date:** 2026-11-27
 
 ## Context

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Film stub</title>
+<!-- A fake bench for the capture test: the film contract (ready, rect, state) and one button that moves a box
+     300 px over 500 ms with rAF and performance.now, so the fake clock is the only thing that moves it. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #f4f4f5; font: 16px/1.4 system-ui, sans-serif; color: #18181b; }
+  main { position: absolute; inset: 56px 0 0 0; }
+  header { height: 56px; display: flex; align-items: center; gap: 16px; padding: 0 24px; border-bottom: 1px solid #e4e4e7; background: #fff; }
+  button { font: inherit; padding: 6px 14px; border: 1px solid #d4d4d8; border-radius: 6px; background: #fff; cursor: pointer; }
+  button:active { background: #e4e4e7; }
+  #box { position: absolute; left: 200px; top: 300px; width: 120px; height: 120px; border-radius: 12px;
+         background: linear-gradient(135deg, #f97316, #db2777); }
+  #clock { margin-left: auto; font-variant-numeric: tabular-nums; color: #71717a; }
+</style>
+</head>
+<body>
+<header><strong>Stub bench</strong><button id="go" type="button">Go</button><span id="clock"></span></header>
+<main data-stage><div id="box"></div></main>
+<script>
+  const box = document.getElementById("box");
+  const clock = document.getElementById("clock");
+  let x = 0;
+  let moving = false;
+  // the page's own clock on screen, so a frame drawn at the wrong time shows up in the hashes
+  const tick = () => { clock.textContent = `${performance.now().toFixed(1)} ms`; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  document.getElementById("go").addEventListener("click", () => {
+    if (moving) return;
+    moving = true;
+    const t0 = performance.now();
+    const from = x;
+    const step = () => {
+      const t = Math.min((performance.now() - t0) / 500, 1);
+      x = from + 300 * t;
+      box.style.transform = `translateX(${x}px)`;
+      if (t < 1) requestAnimationFrame(step);
+      else moving = false;
+    };
+    requestAnimationFrame(step);
+  });
+  const film = {
+    ready: () => document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))),
+    rect(target) {
+      const el = document.querySelector(target);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return r.width || r.height ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+    },
+    go: () => document.getElementById("go").click(), // a setup action, for the pre-roll test
+    get state() { return { x, moving }; },
+  };
+  window.__bench = { film };
+</script>
+</body>
+</html>

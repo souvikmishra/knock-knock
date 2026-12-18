@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knock Knock Looks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Public+Sans:wght@400;500;700&family=Unbounded:wght@500;700&family=Manrope:wght@400;500;700;800&display=swap">
+<style>
+/* ---------- page chrome (theme-aware, quiet) ---------- */
+:root {
+  --bg: #f4f5f7; --fg: #16181d; --muted: #5d6270; --line: #dcdfe6; --card: #ffffff; --accent: #2f5fd0;
+  --chrome: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #111317; --fg: #eceef2; --muted: #9aa0ad; --line: #2a2e37; --card: #191c22; --accent: #8fb0ff; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #111317; --fg: #eceef2; --muted: #9aa0ad; --line: #2a2e37; --card: #191c22; --accent: #8fb0ff; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--chrome); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+.wrap { max-width: 1320px; margin: 0 auto; padding: 36px 16px 72px; display: flex; flex-direction: column; gap: 28px; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+h1 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.12; margin: 6px 0 8px; font-weight: 800; text-wrap: balance; }
+.intro p { margin: 0; max-width: 72ch; font-size: 15.5px; line-height: 1.55; color: var(--muted); }
+.intro p strong { color: var(--fg); }
+details.changes { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 14px 18px; }
+details.changes summary { cursor: pointer; font-weight: 800; font-size: 15px; }
+details.changes ol { margin: 12px 0 2px; padding-left: 20px; display: grid; gap: 7px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+details.changes b { color: var(--fg); }
+.rule { font-size: 11px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tabs { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); }
+.tab { border: 0; background: transparent; padding: 9px 16px; border-radius: 999px; font-weight: 800; font-size: 14px; cursor: pointer; color: var(--muted); }
+.tab[aria-selected="true"] { background: var(--fg); color: var(--bg); }
+.tab:focus-visible, .ctl:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ctls { display: flex; gap: 8px; flex-wrap: wrap; }
+.ctl { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 9px 14px; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+.ctl[aria-pressed="false"] { color: var(--muted); }
+
+.dirinfo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px 32px; align-items: start; }
+@media (max-width: 860px) { .dirinfo { grid-template-columns: minmax(0, 1fr); } }
+.dirinfo h2 { margin: 0 0 6px; font-size: 26px; line-height: 1.1; }
+.dirinfo p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; font-size: 13.5px; line-height: 1.45; margin: 0; }
+.facts dt { color: var(--muted); font-weight: 700; }
+.facts dd { margin: 0; }
+.swatches { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.sw { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.sw i { width: 18px; height: 18px; border-radius: 6px; border: 1px solid var(--line); display: block; }
+
+.phones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 1240px) { .phones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .phones { grid-template-columns: minmax(0, 1fr); } }
+.col { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+.cap { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.note { font-size: 13px; line-height: 1.5; color: var(--muted); max-width: 290px; margin: 0; text-align: left; }
+.note b { color: var(--fg); }
+
+.motion table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.45; }
+.motion th, .motion td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.motion th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+.motion h2, .pick h2 { font-size: 20px; margin: 0 0 10px; }
+.tablewrap { overflow-x: auto; }
+.pick { border-top: 1px solid var(--line); padding-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+.pick p { margin: 0; color: var(--muted); max-width: 72ch; line-height: 1.55; font-size: 14.5px; }
+.pickrow { display: flex; gap: 10px; flex-wrap: wrap; }
+.pickbtn { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 12px 16px; font-weight: 800; cursor: pointer; text-align: left; }
+.pickbtn.selected { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+
+/* ---------- the phone ---------- */
+.phone { width: 300px; max-width: 100%; padding: 10px; border-radius: 46px; background: #0d0e10; box-shadow: 0 1px 0 #2a2c31 inset, 0 18px 40px -18px rgba(0,0,0,.45); }
+.screen { position: relative; height: 620px; border-radius: 37px; overflow: hidden; background: var(--s-bg); color: var(--s-fg);
+  font-family: var(--s-body); font-size: 13px; display: flex; flex-direction: column; isolation: isolate; }
+.sbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 26px 4px; font: 600 13px/1 -apple-system, "SF Pro Text", system-ui, sans-serif; color: var(--s-fg); flex: none; }
+.sbar .isl { width: 84px; height: 23px; background: #000; border-radius: 12px; }
+.sbar .bat { width: 22px; height: 11px; border-radius: 3px; border: 1.5px solid currentColor; position: relative; }
+.sbar .bat::after { content: ""; position: absolute; inset: 1.5px 5px 1.5px 1.5px; background: currentColor; border-radius: 1px; }
+.homeind { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); width: 112px; height: 4px; border-radius: 3px; background: var(--s-fg); opacity: .45; z-index: 9; }
+.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ic.sm { width: 15px; height: 15px; }
+
+/* Doors list */
+.app { padding: 6px 14px 26px; display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 2px 2px 0; }
+.brand { margin: 0; font-family: var(--s-display); font-size: 22px; font-weight: var(--s-display-w); letter-spacing: var(--s-display-ls); }
+.iconbtn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--s-surface); color: var(--s-muted); border: var(--s-border); cursor: pointer; }
+.mydoor { background: var(--s-surface); border-radius: var(--s-r); padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; border: var(--s-border); box-shadow: var(--s-card-shadow, none); }
+.mydoor-row { display: flex; align-items: center; gap: 10px; }
+.mydoor-row .txt { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.mydoor-row b { font-size: 14.5px; }
+.mydoor-row span { color: var(--s-muted); font-size: 12px; }
+.switch { width: 50px; height: 30px; border-radius: 99px; background: var(--s-switch-off); position: relative; border: var(--s-switch-border, 0); cursor: pointer; flex: none; padding: 0; }
+.switch::after { content: ""; position: absolute; left: 3px; top: 50%; translate: 0 -50%; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform 160ms cubic-bezier(.32,.72,0,1); }
+.switch[aria-checked="true"] { background: var(--s-accent); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--s-knob-on, #fff); }
+.closeopts { display: flex; gap: 6px; flex-wrap: wrap; }
+.closeopts[hidden] { display: none; }
+.chip { font: 600 12px var(--s-body); padding: 8px 11px; border-radius: var(--s-chip-r); background: transparent; color: var(--s-fg); border: 1px solid var(--s-line); cursor: pointer; }
+.chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--s-sel-bg); color: var(--s-sel-fg); border-color: var(--s-sel-bg); }
+.faint { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 4px; color: var(--s-muted); font-size: 12.5px; }
+.textbtn { border: 0; background: none; padding: 6px 2px; font: 700 12.5px var(--s-body); color: var(--s-link); cursor: pointer; }
+.req { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--s-r); border: 1px solid var(--s-line); }
+.req .row { display: flex; justify-content: flex-end; gap: 6px; }
+.btn { font: 700 12.5px var(--s-body); padding: 8px 14px; border-radius: var(--s-chip-r); border: var(--s-btn-border, 0); background: var(--s-accent); color: var(--s-on-accent); box-shadow: var(--s-btn-shadow, none); cursor: pointer; }
+.label { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--s-muted); font-weight: 700; padding: 2px 4px 0; }
+.list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.n { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: stretch; min-height: 50px; border-bottom: 1px solid var(--s-line); transition: background-color 150ms ease; }
+.n:last-child { border-bottom: 0; }
+.n.focus { background: var(--s-surface); }
+.tile { width: 30px; height: 36px; align-self: center; border-radius: 15px 15px 4px 4px; display: grid; place-items: center; font: 800 13px var(--s-body); background: var(--s-tile-open); color: var(--s-on-tile-open); border: var(--s-tile-border, 0); }
+.n.closed .tile, .tile.closed { background: transparent; color: var(--s-muted); border: 1.5px solid var(--s-line); }
+.who { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; }
+.who b { font-size: 14.5px; font-weight: 700; }
+.who span { font-size: 12px; color: var(--s-muted); display: flex; gap: 5px; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.who span.live { color: var(--s-live); font-weight: 600; }
+.knock { align-self: stretch; margin: 6px 0; padding: 0 16px; font: 700 13px var(--s-body); border-radius: var(--s-chip-r); border: var(--s-btn-border, 0); background: var(--s-accent); color: var(--s-on-accent); box-shadow: var(--s-btn-shadow, none); cursor: pointer; min-width: 74px; }
+.knock:active, .btn:active, .big:active { transform: scale(.97); }
+.knock[disabled] { background: transparent; color: var(--s-muted); border: 1px solid var(--s-line); box-shadow: none; cursor: default; font-weight: 600; }
+.knock.take { background: transparent; color: var(--s-link); border: 1px solid var(--s-line); box-shadow: none; }
+.invite { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 6px; font: 700 13px var(--s-body); padding: 12px; border-radius: var(--s-chip-r); border: 1px solid var(--s-line); color: var(--s-fg); background: transparent; }
+
+/* Knock sheet (a tray over the list) */
+.scrim { position: absolute; inset: 0; background: var(--s-scrim); opacity: 0; pointer-events: none; transition: opacity 240ms cubic-bezier(.32,.72,0,1); z-index: 3; }
+.sheet { position: absolute; left: 6px; right: 6px; bottom: 6px; z-index: 4; background: var(--s-sheet); border-radius: 30px 30px 32px 32px; padding: 8px 14px 18px; display: flex; flex-direction: column; gap: 12px;
+  transform: translateY(calc(100% + 12px)); transition: transform 240ms cubic-bezier(.32,.72,0,1); border: var(--s-border); box-shadow: 0 -10px 30px -12px rgba(0,0,0,.35); }
+.screen.sheet-open .scrim { opacity: 1; pointer-events: auto; }
+.screen.sheet-open .sheet { transform: translateY(0); }
+.screen.sheet-closing .sheet { transition-duration: 200ms; }
+.grab { width: 38px; height: 5px; border-radius: 3px; background: var(--s-line); align-self: center; }
+.sheethead { display: flex; align-items: center; gap: 10px; }
+.sheethead div { display: flex; flex-direction: column; gap: 1px; }
+.sheethead b { font-family: var(--s-display); font-weight: var(--s-display-w); letter-spacing: var(--s-display-ls); font-size: 18px; }
+.sheethead span { color: var(--s-muted); font-size: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.flabel { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--s-muted); font-weight: 700; }
+.flabel i { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px; border-radius: var(--s-seg-r); background: var(--s-seg-bg); border: var(--s-seg-border, 0); }
+.seg button { border: 0; background: transparent; border-radius: calc(var(--s-seg-r) - 3px); padding: 8px 2px; font: 600 11.5px var(--s-body); color: var(--s-fg); display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.seg button[aria-checked="true"] { background: var(--s-seg-sel); color: var(--s-seg-sel-fg); box-shadow: var(--s-seg-shadow, 0 1px 2px rgba(0,0,0,.12)); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.big { width: 100%; font: 800 16px var(--s-body); padding: 15px; border-radius: var(--s-big-r); border: var(--s-btn-border, 0); background: var(--s-accent); color: var(--s-on-accent); box-shadow: var(--s-btn-shadow, none); cursor: pointer; position: relative; overflow: hidden; }
+.big.ghost { background: transparent; color: var(--s-fg); border: 1px solid var(--s-line); box-shadow: none; font-weight: 600; }
+.sheetfoot { font-size: 11.5px; color: var(--s-muted); text-align: center; margin-top: -4px; }
+
+/* Door screens */
+.doorscreen { flex: 1; display: flex; flex-direction: column; padding: 8px 18px 28px; min-height: 0; position: relative; }
+.dhead { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding-top: 4px; }
+.kicker { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: var(--s-muted); display: grid; }
+.kicker > *, .verb > *, .big .lbl > * { grid-area: 1 / 1; transition: opacity 150ms ease-out, transform 150ms ease-out; }
+.dname { margin: 0; font-family: var(--s-display); font-weight: var(--s-display-w); letter-spacing: var(--s-display-ls); font-size: 30px; line-height: 1.04; }
+.verb { display: grid; font-family: var(--s-display); font-weight: var(--s-verb-w, 500); font-size: 19px; line-height: 1.15; color: var(--s-fg); }
+.meta { display: flex; align-items: center; gap: 6px; color: var(--s-muted); font-size: 13px; margin-top: 2px; }
+.pill { font: 600 12.5px var(--s-body); font-variant-numeric: tabular-nums; padding: 5px 11px; border-radius: 99px; background: var(--s-surface); color: var(--s-fg); border: var(--s-border); transition: opacity 150ms ease-out; }
+.art { flex: 1; min-height: 0; display: grid; place-items: center; margin: 0 -18px; position: relative; }
+.art svg { width: 100%; height: 100%; max-height: 330px; }
+.actions { display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px; }
+.actions .big { padding: 16px 8px; }
+.lbl { display: grid; }
+.alts { display: flex; justify-content: center; gap: 6px; margin-top: 10px; min-height: 30px; transition: opacity 150ms ease-out; }
+.alt { display: inline-flex; align-items: center; gap: 5px; font: 600 12px var(--s-body); padding: 6px 10px; border-radius: 99px; border: 1px solid var(--s-line); color: var(--s-fg); background: transparent; }
+.swap-out { opacity: 0; transform: translateY(-4px); pointer-events: none; }
+.swap-in-start { opacity: 0; transform: translateY(4px); }
+.gone { opacity: 0; pointer-events: none; }
+.replay { position: absolute; top: 10px; right: 12px; z-index: 6; }
+
+/* the figure inside a screen: kit tones come from each direction */
+.art .iso-svg { overflow: visible; }
+
+@media (prefers-reduced-motion: reduce) {
+  .switch::after, .scrim, .sheet, .kicker > *, .verb > *, .big .lbl > *, .pill, .alts, .n { transition: none; }
+}
+</style>
+<style>/* kit */__ISO_CSS__</style>
+<style>
+/* ---------- A · Porch light ---------- */
+.dir-a .screen {
+  --s-bg: #12141c; --s-fg: #f1ede4; --s-muted: #8f93a3; --s-surface: #1b1e29; --s-line: #2c303e; --s-sheet: #1b1e29; --s-scrim: rgba(5,6,10,.6);
+  --s-accent: #ffb547; --s-on-accent: #241604; --s-link: #ffc670; --s-live: #ffc670;
+  --s-tile-open: #ffb547; --s-on-tile-open: #241604;
+  --s-switch-off: #2c303e; --s-knob-on: #241604;
+  --s-sel-bg: #f1ede4; --s-sel-fg: #12141c; --s-seg-bg: #12141c; --s-seg-sel: #2c303e; --s-seg-sel-fg: #f1ede4; --s-seg-r: 13px; --s-seg-shadow: none;
+  --s-display: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif; --s-body: "DM Sans", system-ui, sans-serif; --s-display-w: 800; --s-display-ls: -0.015em;
+  --s-r: 16px; --s-chip-r: 12px; --s-big-r: 16px;
+  /* door figure */
+  --anatomy-paper: #1a1d29; --anatomy-face: #1f2331; --anatomy-top: #252a3a; --anatomy-shade-0: #13151e; --anatomy-shade-1: #161925; --anatomy-shade-2: #1a1d2a; --anatomy-shade-3: #1d2130;
+  --anatomy-hi: #cfc6b4; --anatomy-mid: #777a88; --anatomy-lo: #434756; --anatomy-faint: #2d3140; --anatomy-lit: #ffb547; --anatomy-halo: #030407; --anatomy-halo-opacity: .9; --anatomy-dot: #e8e1d2;
+  --glow: #ffb547; --glow-strength: .78; --spill-strength: .42;
+}
+.dir-a .doorscreen { background: radial-gradient(110% 60% at 50% 52%, #2a2015 0%, #12141c 64%); }
+.dir-a .kk-lamp { --anatomy-paper: #ffb547; --anatomy-top: #ffd08a; --anatomy-shade-0: #e09a32; --anatomy-shade-1: #eaa53c; --anatomy-shade-2: #f3ae42; --anatomy-shade-3: #ffbf5e; --anatomy-hi: #ffe2b0; }
+.dir-a .kk-lamp { filter: drop-shadow(0 0 6px #ffb547aa); }
+.dir-a .knocking .kk-lamp { animation: lamp 520ms ease-out; }
+@keyframes lamp { 0%, 100% { filter: drop-shadow(0 0 6px #ffb547aa); } 30% { filter: drop-shadow(0 0 14px #ffb547); } }
+.dir-a .kk-in-lamp, .dir-b .kk-in-lamp, .dir-c .kk-in-lamp { --anatomy-paper: var(--glow); --anatomy-top: var(--glow); --anatomy-shade-0: var(--glow); --anatomy-shade-1: var(--glow); --anatomy-shade-2: var(--glow); --anatomy-shade-3: var(--glow); }
+
+/* ---------- B · Front door ---------- */
+.dir-b .screen {
+  --s-bg: #f2f4f1; --s-fg: #1b2a2c; --s-muted: #5f6e6c; --s-surface: #fbfcfa; --s-line: #cfd7d3; --s-sheet: #fbfcfa; --s-scrim: rgba(27,42,44,.28);
+  --s-accent: #1f5d63; --s-on-accent: #f7f3e6; --s-link: #1f5d63; --s-live: #1f5d63;
+  --s-tile-open: #1f5d63; --s-on-tile-open: #f7f3e6;
+  --s-switch-off: #cfd7d3; --s-sel-bg: #1b2a2c; --s-sel-fg: #f7f3e6; --s-seg-bg: #e6ebe8; --s-seg-sel: #fbfcfa; --s-seg-sel-fg: #1b2a2c; --s-seg-r: 9px;
+  --s-display: "Fraunces", Georgia, serif; --s-body: "Public Sans", system-ui, sans-serif; --s-display-w: 700; --s-display-ls: -0.01em; --s-verb-w: 500;
+  --s-r: 8px; --s-chip-r: 7px; --s-big-r: 9px; --s-border: 1px solid #d6ddd9; --s-card-shadow: 0 1px 0 #e2e7e4;
+  --anatomy-paper: #fbfcfa; --anatomy-face: #ffffff; --anatomy-top: #ffffff; --anatomy-shade-0: #dbe1dd; --anatomy-shade-1: #e4e9e5; --anatomy-shade-2: #ecf0ed; --anatomy-shade-3: #f4f6f4;
+  --anatomy-hi: #1b2a2c; --anatomy-mid: #7d8b88; --anatomy-lo: #b2bdb9; --anatomy-faint: #d2dad6; --anatomy-lit: #b8903a; --anatomy-halo: #6f7f7a; --anatomy-halo-opacity: .3; --anatomy-dot: #33423f;
+  --glow: #ffc96b; --glow-strength: .7; --spill-strength: .5;
+}
+.dir-b .doorscreen { background: linear-gradient(#f2f4f1 0 70%, #e7ece8 70% 100%); }
+.dir-b .kk-leafgroup { --anatomy-paper: #1f5d63; --anatomy-face: #22666d; --anatomy-top: #2b7279; --anatomy-shade-0: #174a4f; --anatomy-shade-1: #1a5258; --anatomy-shade-2: #1d5a60; --anatomy-shade-3: #216268;
+  --anatomy-hi: #0d2f33; --anatomy-mid: #3f8088; --anatomy-lo: #2f6e75; --anatomy-faint: #3a7a81; }
+.dir-b .kk-knocker, .dir-b .kk-knob, .dir-b .kk-bell, .dir-b .kk-lamp-frame { --anatomy-paper: #c9a24a; --anatomy-face: #d4b062; --anatomy-top: #e0c27a; --anatomy-shade-0: #a07c2e; --anatomy-shade-1: #ad8834; --anatomy-shade-2: #b8933c; --anatomy-shade-3: #c39d44; --anatomy-hi: #6d5216; --anatomy-mid: #8a6a22; }
+.dir-b .kk-knocker .kk-ring-face { fill: #d6b25e; } .dir-b .kk-knocker .kk-ring-back { fill: #8f6d26; }
+.dir-b .kk-metal { --anatomy-paper: #c9a24a; --anatomy-face: #d4b062; --anatomy-top: #e0c27a; --anatomy-shade-0: #a07c2e; --anatomy-shade-1: #ad8834; --anatomy-shade-2: #b8933c; --anatomy-shade-3: #c39d44; --anatomy-hi: #6d5216; --anatomy-mid: #8a6a22; }
+.dir-b .kk-lamp { --anatomy-paper: #f7f2e2; --anatomy-top: #fffaf0; }
+
+/* ---------- C · Doorbell ---------- */
+.dir-c .screen {
+  --s-bg: #f6f3ee; --s-fg: #141414; --s-muted: #6d6a64; --s-surface: #ffffff; --s-line: #ddd7cc; --s-sheet: #ffffff; --s-scrim: rgba(20,20,20,.3);
+  --s-accent: #ffd23f; --s-on-accent: #141414; --s-link: #141414; --s-live: #8a6a00;
+  --s-tile-open: #ffd23f; --s-on-tile-open: #141414; --s-tile-border: 2px solid #141414;
+  --s-switch-off: #e4ded3; --s-switch-border: 2px solid #141414; --s-knob-on: #141414;
+  --s-sel-bg: #141414; --s-sel-fg: #ffd23f; --s-seg-bg: #f6f3ee; --s-seg-sel: #ffd23f; --s-seg-sel-fg: #141414; --s-seg-r: 99px; --s-seg-border: 2px solid #141414; --s-seg-shadow: none;
+  --s-display: "Unbounded", "Manrope", system-ui, sans-serif; --s-body: "Manrope", system-ui, sans-serif; --s-display-w: 700; --s-display-ls: -0.02em; --s-verb-w: 500;
+  --s-r: 22px; --s-chip-r: 99px; --s-big-r: 99px; --s-btn-border: 2px solid #141414; --s-btn-shadow: 0 3px 0 #141414; --s-card-shadow: 0 2px 0 #ddd7cc;
+  --anatomy-paper: #fffdf8; --anatomy-face: #ffffff; --anatomy-top: #ffffff; --anatomy-shade-0: #e2ddd3; --anatomy-shade-1: #eae6dd; --anatomy-shade-2: #f1eee7; --anatomy-shade-3: #f8f6f1;
+  --anatomy-hi: #141414; --anatomy-mid: #6b675f; --anatomy-lo: #aaa498; --anatomy-faint: #d6d0c4; --anatomy-lit: #141414; --anatomy-halo: #7a7466; --anatomy-halo-opacity: .3; --anatomy-dot: #141414;
+  --anatomy-weight: .85px;
+  --glow: #ffd23f; --glow-strength: .65; --spill-strength: .55;
+}
+.dir-c .doorscreen { background: #f6f3ee; }
+.dir-c .brand { font-size: 18px; }
+.dir-c .dname { font-size: 25px; }
+.dir-c .verb { font-size: 16px; }
+.dir-c .kk-bell, .dir-c .kk-bell-plate { --anatomy-paper: #ffd23f; --anatomy-face: #ffd23f; --anatomy-top: #ffe27a; --anatomy-shade-0: #e0b21f; --anatomy-shade-1: #ebbd28; --anatomy-shade-2: #f5c832; --anatomy-shade-3: #ffd23f; }
+.dir-c .knocking .kk-bell { animation: bell 520ms ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes bell { 0%, 100% { transform: none; } 25% { transform: scale(.85); } }
+.dir-c .kk-lamp { --anatomy-paper: #fff7d6; --anatomy-top: #fffbe8; }
+
+/* shared door-figure details */
+.kk-ring-face { fill: var(--anatomy-face); }
+.kk-ring-back { fill: var(--anatomy-shade-0); }
+.kk-shine { fill: var(--anatomy-top); }
+.kk-glow { fill: var(--glow); opacity: calc(var(--open, 0) * var(--glow-strength)); }
+.kk-spill { fill: var(--glow); opacity: calc(var(--open, 0) * var(--spill-strength)); }
+.kk-spill-far { opacity: calc(var(--open, 0) * var(--spill-strength) * .6); }
+.kk-in-wall, .kk-rug { --anatomy-paper: color-mix(in oklab, var(--anatomy-paper), var(--glow) calc(var(--open, 0) * 22%)); --anatomy-top: color-mix(in oklab, var(--anatomy-top), var(--glow) calc(var(--open, 0) * 30%)); }
+.kk-leafgroup.rap { transform: translate(.6px, -.35px); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-call" viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+    <symbol id="i-facetime" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5 21 7v10l-5.5-3.5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4A8 8 0 1 1 20 11.5Z"/></symbol>
+    <symbol id="i-meet" viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="16.5" cy="8.5" r="2.5"/><path d="M3 20v-1.5A4.5 4.5 0 0 1 7.5 14h1a4.5 4.5 0 0 1 4.5 4.5V20M14 14.5h2.5A3.5 3.5 0 0 1 20 18v2"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+    <symbol id="i-door-open" viewBox="0 0 24 24"><path d="M3 21h18M8 3h9a1 1 0 0 1 1 1v17"/><path d="M8 3 14 5v16H8Z"/><path d="M12 12v.5"/></symbol>
+    <symbol id="i-door-closed" viewBox="0 0 24 24"><path d="M3 21h18M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M14.5 12v.5"/></symbol>
+    <symbol id="i-knockback" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="intro">
+    <span class="eyebrow">Knock Knock · step 2 design · round 2</span>
+    <h1>Three looks, revised against the 12 rules</h1>
+    <p>Each direction now shows the <strong>whole knock</strong>: your Doors list, the knock sheet, the knock arriving, and the knocker's <strong>Door's open</strong> screen. The door is one hand-built figure (anatomy kit, pure SVG) themed three ways, and each direction lights a different part of it. <strong>Things you can tap:</strong> your door switch and <em>Knock</em> on Riya in the first phone; <em>Play the knock</em>, then <em>Open</em> in the third.</p>
+  </header>
+
+  <details class="changes">
+    <summary>What changed since round 1 (9 changes)</summary>
+    <ol>
+      <li><b>No more green dots.</b> A green dot reads as "online". Door state is now a small arched door tile (filled = door open, outlined = closed) plus words. <span class="rule">0009 · rule 8</span></li>
+      <li><b>Your door is one switch.</b> "Close for 1 hour / until tomorrow" only appear when you switch it off. <span class="rule">rule 5</span></li>
+      <li><b>Knock button is the full row height</b> at the thumb edge. During a cooldown it says "In 7 min" and does nothing. <span class="rule">rule 7</span></li>
+      <li><b>New: the knock sheet.</b> A tray over the list, not a new page. It remembers your last choice, so most knocks are two taps. <span class="rule">rules 4, 5</span></li>
+      <li><b>One continuous door screen.</b> The name stays put; "is knocking" becomes "is calling you…", the door swings open, and <em>Open</em> becomes <em>Call Arjun</em> in the same spot, instantly. The swing never holds the button back. <span class="rule">rules 3, 4</span></li>
+      <li><b>Outcomes are neutral grey text.</b> "Not now · maybe later today" in the list; no red, no warning icon. <span class="rule">rule 8</span></li>
+      <li><b>Copy:</b> sentence case, verbs ("Knock", "Open", "Call Arjun", "Take it back"), no emoji in the interface. Icons are neutral placeholders until <code>draw-icons</code> runs. <span class="rule">rule 10</span></li>
+      <li><b>Motion only where it's rare:</b> list, switch and sheet choices are instant; the sheet is a 240 ms tray; the door swing is the one hero. Reduced motion turns it all off. <span class="rule">rules 1, 2</span></li>
+      <li><b>Real sound per direction</b> (synthesized with Web Audio, no files). There's no vibration on iPhone web apps, so the knock is sight + sound only. <span class="rule">0016</span></li>
+    </ol>
+  </details>
+
+  <div class="bar">
+    <div class="tabs" role="tablist" aria-label="Direction">
+      <button class="tab" role="tab" data-dir="a" data-choice="view-a" aria-selected="true">A · Porch light</button>
+      <button class="tab" role="tab" data-dir="b" data-choice="view-b" aria-selected="false">B · Front door</button>
+      <button class="tab" role="tab" data-dir="c" data-choice="view-c" aria-selected="false">C · Doorbell</button>
+    </div>
+    <div class="ctls">
+      <button class="ctl" id="play" type="button">Play the knock</button>
+      <button class="ctl" id="opendoor" type="button">Open the door</button>
+      <button class="ctl" id="sound" type="button" aria-pressed="true">Sound on</button>
+    </div>
+  </div>
+
+  <section class="dirinfo" aria-live="polite">
+    <div>
+      <h2 id="d-name"></h2>
+      <p id="d-line"></p>
+      <div class="swatches" id="d-swatches"></div>
+    </div>
+    <dl class="facts">
+      <dt>Light or dark</dt><dd id="d-theme"></dd>
+      <dt>Type</dt><dd id="d-type"></dd>
+      <dt>Door accent</dt><dd id="d-accent"></dd>
+      <dt>Knock sound</dt><dd id="d-sound"></dd>
+      <dt>Trade-off</dt><dd id="d-trade"></dd>
+    </dl>
+  </section>
+
+  <div class="phones dir-a" id="phones">
+    <!-- 1 · Doors -->
+    <div class="col">
+      <div class="phone"><div class="screen" id="s-doors">__DOORS__</div></div>
+      <span class="cap">1 · Doors (Arjun's phone)</span>
+      <p class="note">Tap the switch, then <b>Knock</b> on Riya. The sheet rises over the list; sending it drops the sheet and Riya's row starts counting down, with <b>Take it back</b>.</p>
+    </div>
+    <!-- 2 · Knock sheet -->
+    <div class="col">
+      <div class="phone"><div class="screen sheet-open static" id="s-sheet">__DOORS__</div></div>
+      <span class="cap">2 · Knock sheet</span>
+      <p class="note">Only the ways Riya accepts. Defaults are your last knock to her, so usually it's just <b>Knock</b>. Choices change instantly (no animation: you use them every day).</p>
+    </div>
+    <!-- 3 · Incoming → Door's open -->
+    <div class="col">
+      <div class="phone"><div class="screen" id="s-in">
+        <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+        <div class="doorscreen">
+          <div class="dhead">
+            <span class="kicker"><span data-a>Knock knock</span><span data-b class="swap-out">Door's open</span></span>
+            <h4 class="dname">Arjun</h4>
+            <span class="verb"><span data-a>is knocking</span><span data-b class="swap-out">is calling you…</span></span>
+            <span class="meta"><svg class="ic sm"><use href="#i-call"/></svg>Call · quick q</span>
+            <span class="pill" id="in-time">14:52 left</span>
+          </div>
+          <div class="art" data-door="in"></div>
+          <div class="actions">
+            <button class="big" id="in-open" type="button"><span class="lbl"><span data-a>Open</span><span data-b class="swap-out">Call Arjun</span></span></button>
+            <button class="big ghost" id="in-notnow" type="button"><span class="lbl"><span data-a>Not now</span><span data-b class="swap-out">Done</span></span></button>
+          </div>
+          <div class="alts gone" id="in-alts"><span class="alt"><svg class="ic sm"><use href="#i-facetime"/></svg>FaceTime</span><span class="alt"><svg class="ic sm"><use href="#i-chat"/></svg>WhatsApp</span></div>
+        </div>
+        <span class="homeind"></span>
+      </div></div>
+      <span class="cap">3 · Knock arrives → Door's open (Riya)</span>
+      <p class="note"><b>Play the knock</b>, then tap <b>Open</b>. The name stays; the words and button change in 150 ms while the door swings behind them. Arjun dials, so Riya's big button is the fallback call.</p>
+    </div>
+    <!-- 4 · Knocker's Door's open -->
+    <div class="col">
+      <div class="phone"><div class="screen" id="s-out">
+        <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+        <div class="doorscreen">
+          <div class="dhead">
+            <span class="kicker"><span>Door's open</span></span>
+            <h4 class="dname">Riya</h4>
+            <span class="verb"><span>opened</span></span>
+            <span class="meta"><svg class="ic sm"><use href="#i-call"/></svg>You asked: call · quick q</span>
+          </div>
+          <div class="art" data-door="out"></div>
+          <button class="big" type="button"><span class="lbl"><span>Call Riya now</span></span></button>
+          <div class="alts"><span class="alt"><svg class="ic sm"><use href="#i-facetime"/></svg>FaceTime</span><span class="alt"><svg class="ic sm"><use href="#i-chat"/></svg>WhatsApp</span><button class="textbtn" type="button">Done</button></div>
+        </div>
+        <span class="homeind"></span>
+      </div></div>
+      <span class="cap">4 · Door's open (Arjun)</span>
+      <p class="note">What Arjun sees after the "Riya opened" push. One big button, already in thumb reach. After 5 minutes with no tap it quietly becomes "Door's open · reach out when you can".</p>
+    </div>
+  </div>
+
+  <section class="motion">
+    <h2>Motion plan (reviewed with web-animation-design)</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Moment</th><th>How often</th><th>Motion</th><th>Reduced motion</th></tr></thead>
+      <tbody>
+        <tr><td>Doors list, switch, sheet choices</td><td>Many times a day</td><td>None. Press feedback only: buttons scale to 0.97 while held. Switch thumb 160 ms.</td><td>No change</td></tr>
+        <tr><td>Knock sheet in / out</td><td>Several a day</td><td>Slides up 240 ms, out 200 ms, <code>cubic-bezier(.32,.72,0,1)</code>; scrim fades with the same timing. Interruptible (a CSS transition reverses from where it is).</td><td>Appears and goes instantly</td></tr>
+        <tr><td>Knock sent</td><td>Several a day</td><td>Row text crossfades to "Knocking · 14:59" in 150 ms ease-out. No flourish.</td><td>Instant</td></tr>
+        <tr><td>Knock arrives</td><td>A few a day</td><td>Knocker lifts 140 ms (ease-out), falls 70 ms (ease-in: it's gravity), twice, with the sound on each strike. The door nudges 0.6 px on impact.</td><td>Still door; sound only</td></tr>
+        <tr><td>Open → Door's open (hero)</td><td>Per answered knock</td><td>Labels swap in 150 ms the moment you tap; the hand-off button is live at once. The door swings on a spring (no bounce, settles in about 0.7 s), the hall light grows with the angle.</td><td>Door is shown open; labels swap instantly</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="pick">
+    <h2>Which one?</h2>
+    <p>Answer in the chat. I'll walk through the trade-offs one question at a time; mixing is fine (for example "B's door with A's night colours"). These buttons just note your leaning.</p>
+    <div class="pickrow">
+      <button class="pickbtn" data-choice="pick-a" onclick="window.toggleSelect && toggleSelect(this)">Leaning A · Porch light</button>
+      <button class="pickbtn" data-choice="pick-b" onclick="window.toggleSelect && toggleSelect(this)">Leaning B · Front door</button>
+      <button class="pickbtn" data-choice="pick-c" onclick="window.toggleSelect && toggleSelect(this)">Leaning C · Doorbell</button>
+    </div>
+  </section>
+</div>
+
+<template id="doors-tpl">
+  <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+  <div class="app">
+    <div class="top"><h3 class="brand">Knock Knock</h3><button class="iconbtn" type="button" aria-label="Settings"><svg class="ic"><use href="#i-gear"/></svg></button></div>
+    <div class="mydoor">
+      <div class="mydoor-row">
+        <span class="tile" data-mytile aria-hidden="true">A</span>
+        <span class="txt"><b data-mystate>Your door is open</b><span data-mysub>Neighbours can knock</span></span>
+        <button class="switch" role="switch" aria-checked="true" aria-label="Door open" data-switch></button>
+      </div>
+      <div class="closeopts" data-closeopts hidden>
+        <button class="chip" type="button" data-close="1h">Close for 1 hour</button>
+        <button class="chip" type="button" data-close="tm">Until tomorrow</button>
+      </div>
+    </div>
+    <div class="faint"><span>Arjun knocked · 4:10 pm</span><button class="textbtn" type="button">Knock back</button></div>
+    <div class="req"><span><b>Tara</b> wants to be neighbours</span><div class="row"><button class="chip" type="button">No thanks</button><button class="btn" type="button">Accept</button></div></div>
+    <span class="label">Neighbours</span>
+    <ul class="list">
+      <li class="n" data-row="riya"><span class="tile">R</span><span class="who"><b>Riya</b><span data-status>Door open</span></span><button class="knock" type="button" data-knock>Knock</button></li>
+      <li class="n closed"><span class="tile">K</span><span class="who"><b>Kabir</b><span><svg class="ic sm"><use href="#i-door-closed"/></svg>Closed till 7 pm</span></span><span></span></li>
+      <li class="n"><span class="tile">M</span><span class="who"><b>Meera</b><span>Door open</span></span><button class="knock" type="button">Knock</button></li>
+      <li class="n"><span class="tile">D</span><span class="who"><b>Dev</b><span>Not now · later today</span></span><button class="knock" type="button" disabled>In 7 min</button></li>
+    </ul>
+    <button class="invite" type="button"><svg class="ic sm"><use href="#i-plus"/></svg>Invite a neighbour</button>
+  </div>
+  <div class="scrim" data-scrim></div>
+  <div class="sheet" role="dialog" aria-label="Knock on Riya">
+    <span class="grab"></span>
+    <div class="sheethead"><span class="tile">R</span><div><b>Knock on Riya</b><span>Same as last time</span></div></div>
+    <div class="field"><span class="flabel">How</span>
+      <div class="seg" role="radiogroup" aria-label="How">
+        <button type="button" role="radio" aria-checked="true"><svg class="ic"><use href="#i-call"/></svg>Call</button>
+        <button type="button" role="radio" aria-checked="false"><svg class="ic"><use href="#i-facetime"/></svg>FaceTime</button>
+        <button type="button" role="radio" aria-checked="false"><svg class="ic"><use href="#i-chat"/></svg>WhatsApp</button>
+        <button type="button" role="radio" aria-checked="false"><svg class="ic"><use href="#i-meet"/></svg>Meet</button>
+      </div>
+    </div>
+    <div class="field"><span class="flabel">Free for</span>
+      <div class="seg" role="radiogroup" aria-label="Free for">
+        <button type="button" role="radio" aria-checked="false">5 min</button>
+        <button type="button" role="radio" aria-checked="true">15 min</button>
+        <button type="button" role="radio" aria-checked="false">60 min</button>
+      </div>
+    </div>
+    <div class="field"><span class="flabel">Tag <i>· optional</i></span>
+      <div class="chips" data-tags>
+        <button class="chip" type="button" aria-pressed="true">quick q</button>
+        <button class="chip" type="button" aria-pressed="false">5 min?</button>
+        <button class="chip" type="button" aria-pressed="false">plans?</button>
+        <button class="chip" type="button" aria-pressed="false">need you</button>
+      </div>
+    </div>
+    <button class="big" type="button" data-send>Knock</button>
+  </div>
+  <span class="homeind"></span>
+</template>
+
+<script type="module">
+__KIT__
+// ---------- door figure ----------
+const K = { iso, extrude, solidSvg, pathOf, cameraOf, lineSvg, dotsSvg };
+const leafSvg = __LEAF_FN__;
+const spillSvg = __SPILL_FN__;
+const P = __P__;
+const O = __LEAF_OPTS__;
+const ST = __STATIC__;
+const AP = __APERTURE__;
+const OPEN = 1.5; // ~86°
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+let uid = 0;
+function mountDoor(el, theta = 0) {
+  const id = "kk-ap-" + ++uid;
+  el.innerHTML =
+    `<svg class="iso-svg" viewBox="0 0 __W__ __H__" role="img" aria-label="A front door on a porch, with a lantern and a bell push">` +
+    `<defs><clipPath id="${id}"><path d="${AP}"/></clipPath></defs>${ST.back}${ST.inside.replace("url(#kk-aperture)", `url(#${id})`)}` +
+    `<g class="kk-leafgroup"></g>${ST.mid}${ST.front}<g class="kk-spillgroup"></g>${ST.porch}</svg>`;
+  const d = { el, theta, knock: 0, svg: el.firstChild, leaf: el.querySelector(".kk-leafgroup"), spill: el.querySelector(".kk-spillgroup") };
+  d.render = () => {
+    const o = { ...O, theta: d.theta, knock: d.knock };
+    d.leaf.innerHTML = leafSvg(K, P, o);
+    d.spill.innerHTML = spillSvg(K, P, o);
+    d.svg.style.setProperty("--open", Math.max(0, Math.min(1, d.theta / OPEN)).toFixed(3));
+  };
+  d.render();
+  return d;
+}
+const doorIn = mountDoor(document.querySelector('[data-door="in"]'));
+const doorOut = mountDoor(document.querySelector('[data-door="out"]'), OPEN);
+
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+const easeInQuad = (x) => x * x;
+async function tween(ms, ease, apply) {
+  const t0 = performance.now();
+  for (;;) {
+    const now = await frame();
+    const p = Math.min(1, (now - t0) / ms);
+    apply(ease(p));
+    if (p >= 1) return;
+  }
+}
+
+// ---------- sound (Web Audio, synthesized) ----------
+let ctx = null;
+let soundOn = true;
+const audio = () => (ctx ??= new AudioContext());
+function noise(c, dur) {
+  const b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource();
+  s.buffer = b;
+  return s;
+}
+function env(c, t, peak, decay) {
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  return g;
+}
+const SOUNDS = {
+  a(t, c, v) { // wooden door: a low body thump plus a short filtered tap
+    const o = c.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
+    const g = env(c, t, 0.55 * v, 0.16); o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.2);
+    const n = noise(c, 0.06); const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1100;
+    const g2 = env(c, t, 0.35 * v, 0.05); n.connect(f).connect(g2).connect(c.destination); n.start(t);
+  },
+  b(t, c, v) { // brass knocker: bright inharmonic clack
+    for (const [hz, amp, dec] of [[620, 0.22, 0.22], [1490, 0.14, 0.14], [2730, 0.08, 0.09]]) {
+      const o = c.createOscillator(); o.type = "triangle"; o.frequency.value = hz;
+      const g = env(c, t, amp * v, dec); o.connect(g).connect(c.destination); o.start(t); o.stop(t + dec + 0.05);
+    }
+    const n = noise(c, 0.03); const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 3200; f.Q.value = 1.2;
+    const g2 = env(c, t, 0.4 * v, 0.03); n.connect(f).connect(g2).connect(c.destination); n.start(t);
+    const o = c.createOscillator(); o.frequency.value = 110; const g3 = env(c, t, 0.35 * v, 0.1); o.connect(g3).connect(c.destination); o.start(t); o.stop(t + 0.12);
+  },
+  c(t, c, v, i) { // doorbell: two soft notes, ding then dong
+    const hz = i === 0 ? 659.3 : 523.3;
+    for (const [mul, amp] of [[1, 0.24], [2, 0.06], [3.01, 0.03]]) {
+      const o = c.createOscillator(); o.type = "sine"; o.frequency.value = hz * mul;
+      const g = env(c, t, amp * v, 0.9); o.connect(g).connect(c.destination); o.start(t); o.stop(t + 1);
+    }
+  },
+};
+function strike(dir, i) {
+  if (!soundOn) return;
+  const c = audio();
+  SOUNDS[dir](c.currentTime + 0.005, c, i === 0 ? 1 : 0.8, i);
+}
+function openCue() {
+  if (!soundOn) return;
+  const c = audio(); const t = c.currentTime + 0.005;
+  const n = noise(c, 0.02); const f = c.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 2500;
+  const g = env(c, t, 0.25, 0.02); n.connect(f).connect(g).connect(c.destination); n.start(t);
+  const o = c.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(330, t + 0.03); o.frequency.exponentialRampToValueAtTime(495, t + 0.4);
+  const g2 = c.createGain(); g2.gain.setValueAtTime(0.0001, t + 0.03); g2.gain.exponentialRampToValueAtTime(0.09, t + 0.12); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+  o.connect(g2).connect(c.destination); o.start(t + 0.03); o.stop(t + 0.65);
+}
+
+// ---------- directions ----------
+const DIRS = {
+  a: { name: "A · Porch light", line: "Night-time and warm. Your door is the light source: open doors glow amber, closed ones go unlit. Calm and intimate, like knocking on a friend's door after dinner.",
+    theme: "Dark by default (a light version later)", type: "Bricolage Grotesque for names and headings, DM Sans for everything else",
+    accent: "The porch lantern is lit and brightens on each knock; the hall light spills out when the door opens.",
+    sound: "A soft wooden knock-knock: two low thuds.",
+    trade: "Most atmospheric, and dark suits a phone at night. Amber on dark needs care for contrast in sunlight, and a dark app is a stronger stance for a test group.",
+    sw: [["#12141c", "Night"], ["#1b1e29", "Step"], ["#ffb547", "Porch light"], ["#f1ede4", "Paper"]] },
+  b: { name: "B · Front door", line: "Daylight and craft: a painted teal door, a brass knocker, clean plaster walls. The most literal take on the metaphor, like a real house on a real street.",
+    theme: "Light by default (a dark version later)", type: "Fraunces (a warm serif) for names and headings, Public Sans for everything else",
+    accent: "The brass knocker is the lit part: it lifts and strikes. The door itself carries the teal.",
+    sound: "A brass knocker: two bright metallic raps.",
+    trade: "Most readable in daylight and the most 'house'. A serif plus a coloured door is more traditional; it can feel less like a modern app.",
+    sw: [["#f2f4f1", "Plaster"], ["#1f5d63", "Door teal"], ["#b8903a", "Brass"], ["#1b2a2c", "Ink"]] },
+  c: { name: "C · Doorbell", line: "Tactile and bold: ink outlines, a signal-yellow bell push, chunky press-down buttons. The most playful and energetic of the three.",
+    theme: "Light by default (a dark version later)", type: "Unbounded (wide, bold) for names and headings, Manrope for everything else",
+    accent: "The yellow bell push is the lit part and presses in on each ring.",
+    sound: "A two-note ding-dong instead of a knock.",
+    trade: "Most distinctive and fun. A doorbell sound pulls against the name 'Knock Knock', and the loud style fits less well with 'calm, no guilt' moments like Not now.",
+    sw: [["#f6f3ee", "Sidewalk"], ["#ffd23f", "Bell yellow"], ["#141414", "Ink"], ["#ffffff", "Paper"]] },
+};
+let dir = "a";
+const phones = document.getElementById("phones");
+function setDir(next) {
+  dir = next;
+  phones.className = "phones dir-" + next;
+  document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.dir === next)));
+  const d = DIRS[next];
+  for (const key of ["name", "line", "theme", "type", "accent", "sound", "trade"]) document.getElementById("d-" + key).textContent = d[key];
+  document.getElementById("d-swatches").innerHTML = d.sw.map(([c, n]) => `<span class="sw"><i style="background:${c}"></i>${n}</span>`).join("");
+  try { localStorage.setItem("kk-dir", next); } catch {}
+}
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => setDir(t.dataset.dir)));
+let saved = null; try { saved = localStorage.getItem("kk-dir"); } catch {}
+setDir(saved && DIRS[saved] ? saved : "a");
+document.getElementById("sound").addEventListener("click", (e) => {
+  soundOn = !soundOn; e.currentTarget.setAttribute("aria-pressed", String(soundOn)); e.currentTarget.textContent = soundOn ? "Sound on" : "Sound off";
+});
+
+// ---------- 1 + 2 · Doors and the knock sheet ----------
+const tpl = document.getElementById("doors-tpl").innerHTML;
+for (const s of document.querySelectorAll("#s-doors, #s-sheet")) s.innerHTML = tpl;
+document.querySelector('#s-sheet [data-row="riya"]').classList.add("focus");
+
+function wireRadios(root) {
+  root.querySelectorAll('[role="radiogroup"]').forEach((g) => g.addEventListener("click", (e) => {
+    const b = e.target.closest('[role="radio"]'); if (!b) return;
+    g.querySelectorAll('[role="radio"]').forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+  }));
+  root.querySelectorAll("[data-tags]").forEach((g) => g.addEventListener("click", (e) => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    const on = b.getAttribute("aria-pressed") !== "true";
+    g.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", "false"));
+    b.setAttribute("aria-pressed", String(on));
+  }));
+}
+document.querySelectorAll("#s-doors, #s-sheet").forEach(wireRadios);
+
+const S1 = document.getElementById("s-doors");
+const sw = S1.querySelector("[data-switch]");
+const opts = S1.querySelector("[data-closeopts]");
+sw.addEventListener("click", () => {
+  if (sw.getAttribute("aria-checked") === "true") { opts.hidden = !opts.hidden; return; }
+  sw.setAttribute("aria-checked", "true"); sw.setAttribute("aria-label", "Door open");
+  S1.querySelector("[data-mystate]").textContent = "Your door is open"; S1.querySelector("[data-mysub]").textContent = "Neighbours can knock";
+  S1.querySelector("[data-mytile]").classList.remove("closed");
+});
+opts.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-close]"); if (!b) return;
+  sw.setAttribute("aria-checked", "false"); sw.setAttribute("aria-label", "Door closed"); opts.hidden = true;
+  S1.querySelector("[data-mystate]").textContent = "Your door is closed";
+  S1.querySelector("[data-mysub]").textContent = b.dataset.close === "1h" ? "Opens again at 5:41 pm" : "Opens again tomorrow at 8 am";
+  S1.querySelector("[data-mytile]").classList.add("closed");
+});
+
+const riya = S1.querySelector('[data-row="riya"]');
+const knockBtn = riya.querySelector("[data-knock]");
+const status = riya.querySelector("[data-status]");
+let countdown = 0;
+function openSheet() { S1.classList.remove("sheet-closing"); S1.classList.add("sheet-open"); riya.classList.add("focus"); }
+function closeSheet() { S1.classList.add("sheet-closing"); S1.classList.remove("sheet-open"); riya.classList.remove("focus"); }
+function swapText(el, text, cls) {
+  if (still.matches) { el.textContent = text; el.className = cls || ""; return; }
+  el.style.transition = "opacity 150ms ease-out"; el.style.opacity = "0";
+  setTimeout(() => { el.textContent = text; el.className = cls || ""; el.style.opacity = "1"; }, 150);
+}
+knockBtn.addEventListener("click", () => {
+  if (knockBtn.classList.contains("take")) { // take it back
+    clearInterval(countdown); knockBtn.classList.remove("take"); knockBtn.textContent = "Knock"; swapText(status, "Door open"); return;
+  }
+  openSheet();
+});
+S1.querySelector("[data-scrim]").addEventListener("click", closeSheet);
+S1.querySelector("[data-send]").addEventListener("click", () => {
+  closeSheet();
+  let left = 15 * 60 - 1;
+  const fmt = () => `Knocking · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  swapText(status, fmt(), "live");
+  knockBtn.classList.add("take"); knockBtn.textContent = "Take it back";
+  clearInterval(countdown);
+  countdown = setInterval(() => { left -= 1; status.textContent = fmt(); }, 1000);
+});
+
+// ---------- 3 · incoming knock → Door's open ----------
+const S3 = document.getElementById("s-in");
+let opened = false;
+let busy = false;
+let spring = null;
+async function playKnock() {
+  if (busy) return;
+  if (opened) resetDoor();
+  busy = true;
+  S3.classList.add("knocking");
+  for (let i = 0; i < 2; i++) {
+    if (!still.matches) await tween(140, easeOutCubic, (p) => { doorIn.knock = 0.62 * p; doorIn.render(); });
+    if (!still.matches) await tween(70, easeInQuad, (p) => { doorIn.knock = 0.62 * (1 - p); doorIn.render(); });
+    strike(dir, i);
+    if (!still.matches) { doorIn.leaf.classList.add("rap"); setTimeout(() => doorIn.leaf.classList.remove("rap"), 60); }
+    await wait(dir === "c" ? 420 : 150);
+  }
+  S3.classList.remove("knocking");
+  busy = false;
+}
+function swapLabels(root, toB) {
+  root.querySelectorAll("[data-a]").forEach((a) => {
+    const b = a.parentElement.querySelector("[data-b]");
+    a.classList.toggle("swap-out", toB); b.classList.toggle("swap-out", !toB);
+  });
+}
+function animateOpen(target) {
+  const s = (spring ??= { x: doorIn.theta, v: 0, target });
+  s.target = target;
+  if (still.matches) { doorIn.theta = target; doorIn.render(); spring = null; return; }
+  if (s.running) return;
+  s.running = true;
+  let last = performance.now();
+  const step = (now) => {
+    const dt = Math.min(0.032, (now - last) / 1000); last = now;
+    for (let i = 0; i < 4; i++) { // stiffness 140, damping 23 (about critically damped: no bounce)
+      const a = (s.target - s.x) * 140 - s.v * 23;
+      s.v += (a * dt) / 4; s.x += (s.v * dt) / 4;
+    }
+    doorIn.theta = Math.max(0, s.x); doorIn.render();
+    if (Math.abs(s.target - s.x) < 0.0008 && Math.abs(s.v) < 0.002) { doorIn.theta = s.target; doorIn.render(); spring = null; return; }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function openDoor() {
+  if (opened) return;
+  opened = true;
+  swapLabels(S3, true); // instant: the hand-off button is live now
+  document.getElementById("in-time").classList.add("gone");
+  document.getElementById("in-alts").classList.remove("gone");
+  openCue();
+  animateOpen(OPEN);
+}
+function resetDoor() {
+  opened = false;
+  swapLabels(S3, false);
+  document.getElementById("in-time").classList.remove("gone");
+  document.getElementById("in-alts").classList.add("gone");
+  spring = null; doorIn.theta = 0; doorIn.knock = 0; doorIn.render();
+}
+document.getElementById("in-open").addEventListener("click", () => (opened ? null : openDoor()));
+document.getElementById("in-notnow").addEventListener("click", () => opened && resetDoor());
+document.getElementById("play").addEventListener("click", playKnock);
+document.getElementById("opendoor").addEventListener("click", () => (opened ? resetDoor() : openDoor()));
+// countdown on the incoming door
+let inLeft = 14 * 60 + 52;
+setInterval(() => { if (!opened) { inLeft = Math.max(0, inLeft - 1); document.getElementById("in-time").textContent = `${Math.floor(inLeft / 60)}:${String(inLeft % 60).padStart(2, "0")} left`; } }, 1000);
+window.__kk = { setDir, playKnock, openDoor, resetDoor, doorIn };
+</script>
+</body>
+</html>

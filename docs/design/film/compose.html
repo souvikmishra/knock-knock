@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Film compositor</title>
+<!-- The teaser's compositor (compose.mjs drives it). One canvas, drawn in 1920x1080 composition units and scaled to the
+     output size: a flat backdrop, a clean window holding the captured page, a drawn cursor, all under one camera; or
+     the end card. compose.mjs calls setup() once, then draw() per frame, and gets the encoded frame back. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap">
+<style>
+  html, body { margin: 0; background: #fafafa; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+  const BACKDROP = "#FAFAFA";
+  const HAIRLINE = "#EAEAEA";
+  const DOT = "#E0E0E0";
+  const CARD_BG = "#0A0A0A"; // the end card: near-black, light title, grey line
+  const CARD_TITLE = "#EDEDED";
+  const CARD_LINE = "#A1A1A1";
+  const RADIUS = 8;
+  const CURSOR = 22; // px tall at zoom 1
+  // A standard pointer, drawn in a 14 x 22 box with its hotspot at (1.5, 1.5): the tip, down the left edge, the notch,
+  // the tail, back up to the notch and out to the right wing.
+  const ARROW = new Path2D("M1.5 1.5 L1.5 18.2 L5.6 14.4 L8.4 20.7 L11.3 19.5 L8.6 13.3 L14 13.3 Z");
+  const ARROW_HOT = [1.5, 1.5];
+  const ARROW_H = 20.7 - 1.5;
+
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  let L; // layout from timeline.mjs: FRAME, WINDOW, CONTENT
+  let S = 1; // output px per composition px
+  let format = "image/png";
+  let quality;
+
+  // Whether a Geist face for `spec` actually loaded. Not document.fonts.check(): when the Google Fonts stylesheet
+  // can't be fetched there is no @font-face for Geist at all, and check() returns true when no face matches. load()
+  // resolves to the faces it matched and loaded, so an empty list means the canvas would draw in a fallback font.
+  const loadFont = async (spec) => {
+    try {
+      const faces = await document.fonts.load(spec);
+      return faces.some((f) => f.family.replace(/["']/g, "") === "Geist" && f.status === "loaded");
+    } catch {
+      return false; // a face that failed to download
+    }
+  };
+
+  /** Size the canvas and load Geist. Returns { geist } (false if Google Fonts couldn't be reached). */
+  window.setup = async (opts) => {
+    L = opts.layout;
+    S = opts.size[0] / L.FRAME[0];
+    canvas.width = opts.size[0];
+    canvas.height = opts.size[1];
+    format = opts.format ?? format;
+    quality = opts.quality;
+    const ok = await Promise.all([loadFont('500 96px "Geist"'), loadFont('400 32px "Geist"')]);
+    await document.fonts.ready;
+    return { geist: ok.every(Boolean) };
+  };
+
+  const decode = async (src) => {
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    return img;
+  };
+
+  function window_(page) {
+    const { WINDOW: W, CONTENT: C } = L;
+    const outer = () => { ctx.beginPath(); ctx.roundRect(W.x, W.y, W.w, W.h, RADIUS); };
+    // a very soft, low shadow under the window (blur and offset are in device px, so scale them)
+    const k = ctx.getTransform().a;
+    ctx.save();
+    ctx.shadowColor = "rgba(0, 0, 0, 0.05)";
+    ctx.shadowBlur = 48 * k;
+    ctx.shadowOffsetY = 12 * k;
+    outer();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    outer();
+    ctx.clip();
+    if (page) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(page, C.x, C.y, C.w, C.h);
+    }
+    // the title strip: white, a hairline under it, three neutral dots
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(W.x, W.y, W.w, W.strip);
+    ctx.fillStyle = HAIRLINE;
+    ctx.fillRect(W.x, W.y + W.strip - 1, W.w, 1);
+    ctx.fillStyle = DOT;
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(W.x + 16 + i * 16, W.y + W.strip / 2, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // the 1 px hairline round the window, on the pixel grid at zoom 1
+    ctx.beginPath();
+    ctx.roundRect(W.x + 0.5, W.y + 0.5, W.w - 1, W.h - 1, RADIUS - 0.5);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = HAIRLINE;
+    ctx.stroke();
+  }
+
+  /** The pointer with its hotspot at (x, y) in output px, `h` px tall. */
+  function cursor_(x, y, h) {
+    const k = h / ARROW_H;
+    ctx.save();
+    ctx.setTransform(k, 0, 0, k, x - ARROW_HOT[0] * k, y - ARROW_HOT[1] * k);
+    ctx.lineJoin = "round";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.18)";
+    ctx.shadowBlur = 3 * k;
+    ctx.shadowOffsetY = 1 * k;
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 3; // centred on the edge, so 1.5 px shows outside the fill
+    ctx.stroke(ARROW);
+    ctx.shadowColor = "transparent";
+    ctx.fillStyle = "#000000";
+    ctx.fill(ARROW);
+    ctx.restore();
+  }
+
+  function endCard_({ title, line }) {
+    const [W, H] = L.FRAME;
+    // the end card is dark (light text on near-black), so the cut to it doesn't flash white at the viewer
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = CARD_BG;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(S, 0, 0, S, 0, 0);
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    // the title: Geist 500 96 px, -0.06em
+    ctx.font = '500 96px "Geist", system-ui, sans-serif';
+    ctx.letterSpacing = `${-0.06 * 96}px`;
+    const t = ctx.measureText(title);
+    // the line: Geist 400 32 px
+    ctx.font = '400 32px "Geist", system-ui, sans-serif';
+    ctx.letterSpacing = "0px";
+    const l = line ? ctx.measureText(line) : null;
+    // laid out as CSS would with line-height 1: each line box is font-size tall with the glyphs' content area centred
+    // in it; the line's box sits 24 px under the title's, and the pair is centred in the frame
+    const gap = 24;
+    const above = (m, size) => m.fontBoundingBoxAscent + (size - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2;
+    const top = H / 2 - (96 + (l ? gap + 32 : 0)) / 2;
+    const titleBase = Math.round(top + above(t, 96));
+    const lineBase = l ? Math.round(top + 96 + gap + above(l, 32)) : 0;
+    // centre the ink, not the advance (letter-spacing adds trailing space after the last glyph)
+    const inkX = (m) => W / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;
+
+    ctx.font = '500 96px "Geist", system-ui, sans-serif';
+    ctx.letterSpacing = `${-0.06 * 96}px`;
+    ctx.fillStyle = CARD_TITLE;
+    ctx.fillText(title, inkX(t), titleBase);
+    if (l) {
+      ctx.font = '400 32px "Geist", system-ui, sans-serif';
+      ctx.letterSpacing = "0px";
+      ctx.fillStyle = CARD_LINE;
+      ctx.fillText(line, inkX(l), lineBase);
+    }
+  }
+
+  /**
+   * Draw one frame and return it encoded (a data URL).
+   *   frame   the captured page as a data URL, or null
+   *   cam     { zoom, cx, cy }: (cx, cy) is the centre of the view in composition px
+   *   cursor  { x, y, scale } in composition px (scale: the press, 1 or less), or null
+   *   endCard { title, line }, or null; when set it is the whole frame
+   */
+  window.draw = async (frame, cam, cursor, endCard) => {
+    const [W, H] = L.FRAME;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = BACKDROP;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (endCard) {
+      endCard_(endCard);
+    } else {
+      const page = frame ? await decode(frame) : null;
+      const z = cam.zoom;
+      // composition point p -> (p - c) * z + centre, then to output px
+      const tx = (x) => ((x - cam.cx) * z + W / 2) * S;
+      const ty = (y) => ((y - cam.cy) * z + H / 2) * S;
+      ctx.setTransform(z * S, 0, 0, z * S, tx(0), ty(0));
+      window_(page);
+      if (cursor) cursor_(tx(cursor.x), ty(cursor.y), CURSOR * Math.sqrt(z) * cursor.scale * S);
+    }
+    return canvas.toDataURL(format, quality);
+  };
+</script>
+</body>
+</html>

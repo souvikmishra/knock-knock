@@ -1,0 +1,57 @@
+/* Knock Knock door kit colours (round 4). Each part is tinted from one colour (--c) by colour-mix; night mixes every
+   tint toward a deep blue and turns the lines light. Lit things (lantern, glass, hall lamp) take --glow. */
+.kk-scene { --ink: #1d1a17; --anatomy-hi: #1d1a17; --anatomy-mid: #7b746b; --anatomy-lo: #b7afa4; --anatomy-faint: #d9d2c8; --anatomy-dot: #1d1a17;
+  --anatomy-halo: #6f675c; --anatomy-halo-opacity: .28; --anatomy-weight: .65px; --sky: #dfe7ec; --pave: #d8d4cc; }
+.kk-night { --ink: #efe5d3; --anatomy-hi: #efe5d3; --anatomy-mid: #8d8a93; --anatomy-lo: #4b4a55; --anatomy-faint: #34343f; --anatomy-dot: #efe5d3;
+  --anatomy-halo: #000; --anatomy-halo-opacity: .55; --sky: #161b2e; --pave: #23252d; }
+.kk-tint { --cc: var(--c);
+  --anatomy-paper: var(--cc); --anatomy-face: color-mix(in oklab, var(--cc), white 7%); --anatomy-top: color-mix(in oklab, var(--cc), white 17%);
+  --anatomy-shade-0: color-mix(in oklab, var(--cc), black 26%); --anatomy-shade-1: color-mix(in oklab, var(--cc), black 18%);
+  --anatomy-shade-2: color-mix(in oklab, var(--cc), black 11%); --anatomy-shade-3: color-mix(in oklab, var(--cc), black 5%);
+  --anatomy-hi: color-mix(in oklab, var(--cc), var(--ink) 72%); --anatomy-mid: color-mix(in oklab, var(--cc), var(--ink) 44%);
+  --anatomy-lo: color-mix(in oklab, var(--cc), var(--ink) 25%); --anatomy-faint: color-mix(in oklab, var(--cc), var(--ink) 14%); }
+.kk-night .kk-tint { --cc: color-mix(in oklab, var(--c), #0b0f1e 60%); }
+/* inside at night the hall lamp is on: inner surfaces stay warm instead of going blue */
+.kk-night .kk-insidewall .kk-tint, .kk-night .kk-hallfloor, .kk-night .kk-hallfloor .kk-tint, .kk-night.kk-inside .kk-leafg .kk-tint { --cc: color-mix(in oklab, var(--c), #3a2a1a 38%); }
+.kk-ring-face { fill: var(--anatomy-face); } .kk-ring-back { fill: var(--anatomy-shade-0); } .kk-shine { fill: var(--anatomy-top); }
+.kk-glass { --anatomy-paper: #e8eef0; --anatomy-face: #f3f6f7; --anatomy-top: #fbfcfc; --anatomy-shade-0: #cfd9dc; --anatomy-shade-1: #d8e0e3; --anatomy-shade-2: #e0e7e9; --anatomy-shade-3: #e8edef; --anatomy-hi: #59656b; --anatomy-mid: #8b979c; }
+.kk-night .kk-glass, .kk-night .kk-lit { --anatomy-paper: var(--glow); --anatomy-face: var(--glow); --anatomy-top: color-mix(in oklab, var(--glow), white 40%);
+  --anatomy-shade-0: color-mix(in oklab, var(--glow), black 8%); --anatomy-shade-1: var(--glow); --anatomy-shade-2: var(--glow); --anatomy-shade-3: color-mix(in oklab, var(--glow), white 12%);
+  --anatomy-hi: color-mix(in oklab, var(--glow), white 55%); --anatomy-mid: color-mix(in oklab, var(--glow), black 25%); filter: drop-shadow(0 0 5px var(--glow)); }
+/* porch light: lit at night only while the door is open */
+.kk-night.kk-closed .kk-glass { --anatomy-paper: #2a2e3a; --anatomy-face: #2f3340; --anatomy-top: #383d4b; --anatomy-shade-0: #20232c; --anatomy-shade-1: #252833; --anatomy-shade-2: #2a2e3a; --anatomy-shade-3: #2f3340; --anatomy-hi: #8d8a93; filter: none; }
+.kk-pool { fill: var(--glow); opacity: 0; filter: blur(9px); }
+.kk-night:not(.kk-closed) .kk-pool { opacity: .14; }
+.kk-glowfill { fill: var(--glow); opacity: calc(var(--open, 0) * .5); }
+.kk-night .kk-glowfill { opacity: calc(var(--open, 0) * .72); }
+.kk-spill { fill: var(--glow); opacity: calc(var(--open, 0) * .42); }
+.kk-day .kk-spill-in { fill: #fff6dc; opacity: calc(var(--open, 0) * .7); }
+.kk-letter { --anatomy-paper: #f6f1e6; --anatomy-face: #fffdf8; --anatomy-top: #fffdf8; --anatomy-shade-0: #ddd4c4; --anatomy-shade-1: #e6dfd1; --anatomy-shade-2: #ede7db; --anatomy-shade-3: #f3eee4; --anatomy-hi: #6d665c; --anatomy-mid: #8f877b; --anatomy-lo: #b7ad9d; }
+.kk-night .kk-letter { --anatomy-paper: #c9c2b4; --anatomy-top: #d9d2c4; --anatomy-face: #d4cdbf; --anatomy-hi: #efe5d3; }
+.kk-bell-push { fill: var(--glow); }
+.kk-day .kk-bell-push { fill: color-mix(in oklab, var(--glow), white 25%); }
+.kk-bell-ring { stroke: var(--anatomy-hi); }
+.kk-ringing .kk-bell { animation: kk-bellpress 520ms cubic-bezier(0.23, 1, 0.32, 1); transform-box: fill-box; transform-origin: center; }
+@keyframes kk-bellpress { 0%, 100% { transform: none; } 22% { transform: scale(.82); } }
+.kk-leafg.rap { transform: translate(.6px, -.35px); }
+.kk-inside .kk-leafg.rap { transform: translate(-.5px, .4px); }
+/* text on signs and tags */
+.kk-text { font-family: Inter, system-ui, sans-serif; font-weight: 600; letter-spacing: .02em; }
+.iso-face-text.kk-on-dark { fill: #f4efe4; } .iso-face-text.kk-on-light { fill: #1d1a17; }
+.kk-painted-sign .iso-face-text { fill: var(--sc); }
+.kk-night .kk-painted-sign .iso-face-text { fill: color-mix(in oklab, var(--sc), #efe5d3 55%); }
+/* skies */
+.kk-sky { fill: var(--sky); }
+.kk-pave { fill: var(--pave); } .kk-kerb { stroke: var(--anatomy-lo); stroke-width: .8; fill: none; }
+.kk-sun { fill: #f6d27a; } .kk-moonc { fill: #efe5d3; } .kk-moonbite { fill: var(--sky); } .kk-star { fill: #efe5d3; opacity: .7; }
+.kk-inside.kk-day .kk-sky { fill: #e3ecf1; }
+.kk-arcs .iso-line { stroke-width: 1.4; }
+.kk-cat { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .kk-ringing .kk-bell { animation: none; } .kk-leafg.rap { transform: none; } }
+/* round 4.1: windows, mirror, street lamp */
+.kk-win-in { --anatomy-paper: #cfe0ea; --anatomy-face: #d8e6ee; --anatomy-top: #e6eff4; --anatomy-shade-0: #b9cdd8; --anatomy-shade-1: #c3d5df; --anatomy-shade-2: #cddce5; --anatomy-shade-3: #d6e3eb; filter: none; }
+.kk-night .kk-win-in, .kk-night.kk-closed .kk-win-in { --anatomy-paper: #1b2236; --anatomy-face: #1f2740; --anatomy-top: #263049; --anatomy-shade-0: #151a2a; --anatomy-shade-1: #181e30; --anatomy-shade-2: #1b2236; --anatomy-shade-3: #1f2740; --anatomy-hi: #8d93a8; filter: none; }
+.kk-mirror { --anatomy-paper: #d7dee2; --anatomy-face: #e2e8eb; --anatomy-top: #eef2f4; --anatomy-shade-0: #c2cbd0; --anatomy-shade-1: #cbd3d7; --anatomy-shade-2: #d3dade; --anatomy-shade-3: #dbe1e4; --anatomy-hi: #7f8a90; }
+.kk-night .kk-mirror { --anatomy-paper: #8a7f72; --anatomy-face: #958a7c; --anatomy-top: #a39785; --anatomy-hi: #d8cdbd; }
+.kk-streetlamp:not(.kk-on) .kk-glass { --anatomy-paper: #e8eef0; filter: none; }
+.kk-night .kk-streetlamp.kk-on .kk-glass { filter: drop-shadow(0 0 8px var(--glow)); }

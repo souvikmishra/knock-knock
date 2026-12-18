@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knock Knock Round 5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&display=swap">
+<style>/* anatomy kit */__ISO_CSS__</style>
+<style>/* door kit */__DOOR_CSS__</style>
+<style>
+/* ================= page chrome ================= */
+:root { --pg: #f4f3f0; --pg-fg: #1d1a17; --pg-mute: #6b655e; --pg-line: #e2dfdb; --pg-card: #fff; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pg: #0f0e0d; --pg-fg: #efede9; --pg-mute: #a19c95; --pg-line: #2c2926; --pg-card: #181614; color-scheme: dark; } }
+:root[data-theme="dark"] { --pg: #0f0e0d; --pg-fg: #efede9; --pg-mute: #a19c95; --pg-line: #2c2926; --pg-card: #181614; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--pg); color: var(--pg-fg); font: 15px/1.5 Inter, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 40px 16px 80px; display: flex; flex-direction: column; gap: 32px; }
+.intro h1 { font-size: 28px; line-height: 34px; letter-spacing: -0.02em; font-weight: 600; margin: 0 0 8px; }
+.intro p { margin: 0; max-width: 72ch; color: var(--pg-mute); }
+.intro strong { color: var(--pg-fg); font-weight: 600; }
+.bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 0; background: var(--pg); border-bottom: 1px solid var(--pg-line); }
+.bar .sp { flex: 1; }
+.pc { border: 1px solid var(--pg-line); background: var(--pg-card); border-radius: 999px; min-height: 40px; padding: 0 16px; font-weight: 500; font-size: 14px; cursor: pointer; }
+.pc[aria-pressed="true"] { background: var(--pg-fg); color: var(--pg); border-color: var(--pg-fg); }
+.seg-pg { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: var(--pg-card); border: 1px solid var(--pg-line); }
+.seg-pg button { border: 0; background: none; border-radius: 999px; min-height: 32px; padding: 0 14px; font-weight: 500; font-size: 14px; cursor: pointer; color: var(--pg-mute); }
+.seg-pg button[aria-checked="true"] { background: var(--pg-fg); color: var(--pg); }
+.pc:focus-visible, .seg-pg button:focus-visible { outline: 2px solid var(--pg-fg); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 24px; }
+@media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 20px; }
+@media (max-width: 1280px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .grid4 { grid-template-columns: minmax(0, 1fr); } }
+.grid4 .phone { zoom: .72; }
+/* street variants */
+.terrace { margin: 16px 0 0; display: grid; grid-template-columns: 1fr 1fr; }
+.terrace .house { border-radius: 0; }
+.terrace + .terrace { margin-top: 0; border-top: 6px solid var(--canvas); }
+.postcard { margin: 16px 20px 0; display: flex; flex-direction: column; gap: 10px; }
+.postcard .house { aspect-ratio: 360 / 260; border-radius: 24px; overflow: hidden; }
+.postcard .cap2 { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; }
+.walk { margin-top: 12px; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 12px; padding: 0 20px; scroll-padding: 0 20px; }
+.walk::-webkit-scrollbar { display: none; }
+.walk .house { flex: none; width: 350px; aspect-ratio: 1; border-radius: 28px; overflow: hidden; scroll-snap-align: start; }
+.walkcap { padding: 12px 24px 0; display: flex; flex-direction: column; gap: 2px; }
+.index { display: flex; gap: 6px; padding: 16px 20px 0; }
+.index button { flex: 1; border: 0; padding: 0; background: none; border-radius: 10px; overflow: hidden; aspect-ratio: 1; opacity: .55; cursor: pointer; transition: opacity 150ms; }
+.index button[aria-current="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--text1); }
+.index svg { width: 100%; height: 100%; display: block; }
+.kk-letter { transform-box: fill-box; transform-origin: center; }
+.col { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+.cap { font-weight: 600; font-size: 14px; }
+.note { margin: 0; color: var(--pg-mute); font-size: 13px; line-height: 19px; max-width: 320px; }
+.note b { color: var(--pg-fg); font-weight: 600; }
+section.notes h2 { font-size: 20px; line-height: 26px; letter-spacing: -0.015em; font-weight: 600; margin: 0 0 12px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.card { background: var(--pg-card); border: 1px solid var(--pg-line); border-radius: 16px; padding: 16px 20px; }
+.card h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.card li { color: var(--pg-mute); font-size: 14px; line-height: 20px; }
+.card ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.card b { color: var(--pg-fg); font-weight: 600; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 20px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--pg-line); vertical-align: top; }
+th { color: var(--pg-mute); font-weight: 500; }
+
+/* ================= app tokens (craft.md §4) ================= */
+.t-day { --canvas: #fbfaf7; --surface: #ffffff; --fill: #f2f0ec; --line: #e2dfdb; --text1: #1d1a17; --text2: #5c5752; --text3: #857f78;
+  --accent: #f0b04f; --backdrop: rgba(29,26,23,.16); --tray-shadow: 0 8px 32px rgba(29,26,23,.12); --sel: #fff; color-scheme: light; }
+.t-night { --canvas: #100e0c; --surface: #191714; --fill: #25221f; --line: #302d2a; --text1: #f1f0ed; --text2: #b4b1ab; --text3: #8f8c87;
+  --accent: #f2b95a; --backdrop: rgba(0,0,0,.42); --tray-shadow: none; --sel: #3a3632; color-scheme: dark; }
+
+/* ================= phone ================= */
+.phone { zoom: .8; width: 410px; padding: 10px; border-radius: 64px; background: #0b0b0b; box-shadow: 0 0 0 1px #2a2a2a inset, 0 30px 60px -30px rgba(0,0,0,.5); }
+.screen { position: relative; width: 390px; height: 844px; border-radius: 54px; overflow: hidden; background: var(--canvas); color: var(--text1);
+  font: 400 17px/24px Inter, system-ui, sans-serif; letter-spacing: -0.013em; isolation: isolate; }
+.sbar { position: absolute; inset: 0 0 auto; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 40px; z-index: 30; font: 600 17px/1 Inter, system-ui; letter-spacing: -0.02em; color: var(--text1); pointer-events: none; }
+.sbar .isl { position: absolute; left: 50%; top: 11px; translate: -50% 0; width: 124px; height: 36px; border-radius: 20px; background: #000; }
+.sbar .bat { width: 27px; height: 13px; border-radius: 4px; border: 1.5px solid currentColor; opacity: .9; position: relative; }
+.sbar .bat::after { content: ""; position: absolute; inset: 1.5px 6px 1.5px 1.5px; border-radius: 1.5px; background: currentColor; }
+.homeind { position: absolute; bottom: 8px; left: 50%; translate: -50% 0; width: 134px; height: 5px; border-radius: 3px; background: var(--text1); opacity: .9; z-index: 60; pointer-events: none; }
+.view { position: absolute; inset: 0; display: flex; flex-direction: column; padding-top: 54px; background: var(--canvas); color: var(--text1); }
+.view[hidden] { display: none; }
+
+.display { font-size: 34px; line-height: 40px; font-weight: 600; letter-spacing: -0.022em; }
+.title { font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -0.018em; }
+.body { font-size: 17px; line-height: 24px; font-weight: 400; }
+.sub { font-size: 15px; line-height: 20px; letter-spacing: -0.009em; }
+.foot { font-size: 13px; line-height: 18px; font-weight: 500; letter-spacing: -0.003em; }
+.t2 { color: var(--text2); } .t3 { color: var(--text3); }
+.num { font-variant-numeric: tabular-nums; }
+.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.ic24 { width: 24px; height: 24px; }
+
+.hdr { height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 12px 0 20px; flex: none; }
+.hdr .title { flex: 1; }
+.hdr.page { padding-left: 4px; }
+.iconbtn { position: relative; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--text2); border-radius: 999px; cursor: pointer; }
+.iconbtn:active { background: var(--fill); }
+.dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--canvas); }
+.mydoor-glyph .lamp { fill: var(--accent); stroke: none; }
+.mydoor-glyph.closed .lamp { fill: var(--text3); }
+.back { display: inline-flex; align-items: center; gap: 2px; height: 44px; padding: 0 12px 0 8px; border: 0; background: none; color: var(--text1); font: 400 17px/22px Inter; cursor: pointer; border-radius: 999px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 24px; border-radius: 999px; border: 0; font: 600 17px/22px Inter; letter-spacing: -0.013em; cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1); user-select: none; -webkit-touch-callout: none; }
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--text1); color: var(--canvas); }
+.btn.secondary { background: var(--fill); color: var(--text1); }
+.btn.sm { height: 44px; padding: 0 16px; font: 500 15px/20px Inter; }
+.btn.hand { height: 56px; }
+.btn.wide { width: 100%; }
+.tbtn { height: 44px; padding: 0 12px; border: 0; background: none; color: var(--text2); font: 500 15px/20px Inter; cursor: pointer; border-radius: 999px; }
+.tbtn:active { background: var(--fill); }
+.actions { padding: 0 20px 34px; display: flex; flex-direction: column; gap: 12px; flex: none; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.alts { display: flex; gap: 8px; justify-content: center; }
+.app { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; flex: none; color: #fff; }
+.app .ic { width: 17px; height: 17px; stroke-width: 2; }
+.btn .app { width: 24px; height: 24px; border-radius: 7px; }
+.app.wa { background: #25d366; } .app.call { background: #34c759; } .app.ft { background: #2fb35a; } .app.tg { background: #2aabee; }
+
+/* Street */
+.scroll { flex: 1; overflow: hidden auto; padding-bottom: 40px; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.faint { display: flex; align-items: center; gap: 12px; margin: 4px 20px 0; padding: 8px 0 12px; border: 0; border-bottom: 0.5px solid var(--line); background: none; width: calc(100% - 40px); text-align: left; color: var(--text1); cursor: pointer; }
+.faint .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.faint .ic { color: var(--text2); }
+.block { margin: 16px 20px 0; display: grid; grid-template-columns: 1fr 1fr; border-radius: 24px; overflow: hidden; }
+.house { border: 0; padding: 0; background: none; cursor: pointer; display: block; aspect-ratio: 1; -webkit-touch-callout: none; user-select: none; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+.house:active { transform: scale(.97); }
+.house svg { width: 100%; height: 100%; display: block; }
+
+/* door pages */
+.doorview { background: var(--scene); }
+.t-night.doorview { --scene: radial-gradient(130% 70% at 50% 38%, #232737 0%, #12131b 62%, #0d0d12 100%); }
+.t-day.doorview { --scene: linear-gradient(180deg, #e3eaee 0%, #eef0ef 55%, #f6f4ef 100%); }
+.doorview.inside.t-night { --scene: radial-gradient(130% 70% at 50% 40%, #3a2c20 0%, #1d1610 62%, #120d09 100%); }
+.doorview.inside.t-day { --scene: linear-gradient(180deg, #efe8dc 0%, #f6f1e8 100%); }
+.doorview .hdr { position: absolute; top: 54px; left: 0; right: 0; z-index: 5; padding: 0 12px; }
+.circbtn { width: 44px; height: 44px; border-radius: 999px; border: 0; display: grid; place-items: center; background: color-mix(in oklab, var(--surface), transparent 30%); color: var(--text1); cursor: pointer; backdrop-filter: blur(8px); }
+.stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px 0 0; position: relative; }
+.stage svg { width: 100%; height: 100%; max-height: 480px; }
+.who { text-align: center; padding: 0 20px 24px; display: flex; flex-direction: column; gap: 4px; min-height: 96px; }
+.swap { display: grid; } .swap > * { grid-area: 1 / 1; transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1), translate 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+.swap > .out { opacity: 0; translate: 0 -4px; pointer-events: none; }
+.morph { display: grid; } .morph > * { grid-area: 1 / 1; transition: opacity 150ms cubic-bezier(0.23, 1, 0.32, 1); }
+.morph > .out { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity 150ms, visibility 0s 150ms; }
+
+/* trays */
+.backdrop { position: absolute; inset: 0; background: var(--backdrop); opacity: 0; pointer-events: none; z-index: 50; transition: opacity 320ms cubic-bezier(0.32, 0.72, 0, 1); }
+.tray { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 51; background: var(--surface); color: var(--text1); border-radius: 40px; padding: 24px; box-shadow: var(--tray-shadow);
+  transform: translateY(calc(100% + 16px)); transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1); display: flex; flex-direction: column; gap: 20px; }
+.screen.tray-open .backdrop { opacity: 1; pointer-events: auto; }
+.tray.open { transform: none; }
+.tray.closing { transition-duration: 220ms; }
+.tray-h { display: flex; align-items: center; justify-content: space-between; margin: -4px -8px -4px 0; }
+.x { width: 44px; height: 44px; border-radius: 999px; border: 0; background: none; display: grid; place-items: center; color: var(--text2); cursor: pointer; }
+.x span { width: 30px; height: 30px; border-radius: 999px; background: var(--fill); display: grid; place-items: center; }
+.x .ic { width: 16px; height: 16px; stroke-width: 2.25; }
+.fld { display: flex; flex-direction: column; gap: 8px; }
+.fld > .foot { color: var(--text2); }
+.track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px; gap: 4px; border-radius: 999px; background: var(--fill); }
+.track button { height: 40px; border: 0; border-radius: 999px; background: none; font: 500 15px/20px Inter; color: var(--text2); cursor: pointer; }
+.track button[aria-checked="true"] { background: var(--sel); color: var(--text1); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--fill); font: 500 15px/20px Inter; color: var(--text1); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; }
+.chip.app-chip { padding-left: 6px; }
+.chip[aria-checked="true"], .chip[aria-pressed="true"] { background: var(--text1); color: var(--canvas); }
+.chip.off { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--text2); }
+.chip.off .app { filter: grayscale(1); opacity: .5; }
+.hint { margin: -8px 0 0; color: var(--text2); }
+.hint a { color: var(--text1); font-weight: 500; }
+/* time wheel */
+.wheel { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; height: 0; overflow: hidden; border-radius: 16px; background: var(--fill); position: relative; transition: height 250ms cubic-bezier(0.23, 1, 0.32, 1); }
+.wheel.on { height: 156px; }
+.wheel::before { content: ""; position: absolute; left: 8px; right: 8px; top: 58px; height: 40px; border-radius: 12px; background: var(--sel); pointer-events: none; }
+.wcol { position: relative; overflow-y: auto; scroll-snap-type: y mandatory; padding: 58px 0; scrollbar-width: none; text-align: center; }
+.wcol::-webkit-scrollbar { display: none; }
+.wcol div { height: 40px; line-height: 40px; scroll-snap-align: center; font: 500 17px/40px Inter; color: var(--text2); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .wheel { transition: none; } }
+
+/* grouped lists */
+.section { margin: 32px 20px 0; }
+.section > .foot { color: var(--text2); padding: 0 16px 8px; }
+.section > .foot.after { padding: 8px 16px 0; }
+.group { background: var(--surface); border-radius: 16px; overflow: hidden; }
+.t-day .group { box-shadow: 0 0 0 0.5px var(--line); }
+.row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 16px; width: 100%; border: 0; background: none; text-align: left; color: var(--text1); font: inherit; cursor: pointer; transition: background-color 150ms; }
+.row:active { background: var(--fill); transition: none; }
+.row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: var(--inset, 16px); height: 0.5px; background: var(--line); }
+.row .rt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row .rt .sub { color: var(--text2); }
+.row .val { color: var(--text2); font-size: 17px; white-space: nowrap; }
+.row .chev { width: 16px; height: 16px; color: var(--text3); stroke-width: 2.25; }
+.thumb { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; flex: none; background: var(--fill); }
+.thumb svg { width: 100%; height: 100%; display: block; }
+.sw { width: 51px; height: 31px; border-radius: 999px; border: 0; padding: 0; background: var(--fill); position: relative; cursor: pointer; flex: none; }
+.t-day .sw { background: #e6e3de; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18); transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+.sw[aria-checked="true"] { background: #34c759; }
+.sw[aria-checked="true"]::after { transform: translateX(20px); }
+
+/* builder */
+.preview { height: 300px; display: flex; justify-content: center; align-items: center; overflow: hidden; flex: none; background: var(--scene); }
+.t-night.preview { --scene: radial-gradient(130% 80% at 50% 40%, #232737 0%, #12131b 70%); }
+.t-day.preview { --scene: linear-gradient(180deg, #e3eaee, #f6f4ef); }
+.preview > svg { height: 100%; width: auto; max-width: none; }
+.rail { display: flex; gap: 8px; overflow-x: auto; padding: 0 20px; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; padding: 0 20px; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: none; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font: 500 15px/20px Inter; color: var(--text2); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--fill); color: var(--text1); }
+.swatch { width: 44px; height: 44px; flex: none; border: 0; background: none; padding: 0; display: grid; place-items: center; cursor: pointer; border-radius: 999px; }
+.swatch i { width: 32px; height: 32px; border-radius: 50%; display: block; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.swatch[aria-checked="true"] i { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--text1); }
+.tpl { flex: none; width: 96px; border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text2); font: 500 13px/18px Inter; }
+.tpl .fig { width: 96px; height: 96px; border-radius: 16px; overflow: hidden; display: block; }
+.tpl .fig svg { width: 100%; height: 100%; display: block; }
+.tpl[aria-checked="true"] { color: var(--text1); }
+.tpl[aria-checked="true"] .fig { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--text1); }
+.input { height: 52px; border-radius: 16px; border: 0; background: var(--fill); padding: 0 16px; font: 400 17px/24px Inter; color: var(--text1); width: 100%; }
+.input:focus { outline: 2px solid var(--text1); outline-offset: 0; }
+.panel { display: flex; flex-direction: column; gap: 16px; padding: 16px 0 0; }
+
+/* my knock */
+.pad { margin: 20px 20px 0; height: 240px; border-radius: 24px; background: var(--fill); position: relative; overflow: hidden; display: grid; place-items: center; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.pad .lbl { color: var(--text2); text-align: center; pointer-events: none; }
+.ripple { position: absolute; width: 80px; height: 80px; border-radius: 50%; border: 2px solid var(--text1); translate: -50% -50%; pointer-events: none; animation: ripple 450ms cubic-bezier(0.23, 1, 0.32, 1) forwards; }
+@keyframes ripple { from { scale: .4; opacity: .6; } to { scale: 1.6; opacity: 0; } }
+.rhythm { margin: 16px 20px 0; height: 44px; position: relative; }
+.rhythm::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); }
+.rhythm i { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--text1); translate: -50% -50%; }
+.rhythm .tick { position: absolute; bottom: -2px; color: var(--text3); font: 500 13px/18px Inter; translate: -50% 0; white-space: nowrap; }
+.slider { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: none; margin: 0; }
+.slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--fill); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; margin-top: -11px; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.slider::-moz-range-track { height: 6px; border-radius: 3px; background: var(--fill); }
+.slider::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.tryon { display: flex; gap: 8px; overflow-x: auto; padding: 0 20px; scrollbar-width: none; }
+.tryon button { flex: none; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 14px 0 6px; border-radius: 999px; border: 0; background: var(--fill); color: var(--text1); font: 500 15px/20px Inter; cursor: pointer; }
+.tryon .thumb { width: 40px; height: 40px; border-radius: 999px; }
+.tryon small { color: var(--text2); font: 500 13px/18px Inter; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .house, .tray, .backdrop, .swap > *, .morph > *, .sw::after { transition: none !important; }
+  .ripple { animation: none; opacity: 0; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M4 21h16M6.5 21V4.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1V21"/><path d="M14.5 12.5v.01"/><circle class="lamp" cx="20" cy="7" r="2.4"/></symbol>
+  <symbol id="i-friends" viewBox="0 0 24 24"><circle cx="9.5" cy="8" r="3.5"/><path d="M3 20v-.5A5.5 5.5 0 0 1 8.5 14h2A5.5 5.5 0 0 1 16 19.5v.5M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></symbol>
+  <symbol id="i-call" viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5 21 7v10l-5.5-3.5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4A8 8 0 1 1 20 11.5Z"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="m21 4-18 7 6 2 2 6 3-4 5 4z"/><path d="m9 13 7-5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+</defs></svg>
+
+<style>
+/* ================= round 5: the walkable street ================= */
+.grid3 { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr); gap: 40px 24px; align-items: start; }
+@media (max-width: 1180px) { .grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .grid3 { grid-template-columns: minmax(0, 1fr); } }
+.grid3 .col:first-child .phone { zoom: .9; }
+.street-view { padding-top: 0; overflow: hidden; background: var(--canvas); }
+.world { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+.world:active { cursor: grabbing; }
+.sky, .cel, .trk, .fore { position: absolute; top: 0; left: 0; will-change: transform; }
+.sky { height: 560px; }
+.sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,0) 40%, rgba(255,255,255,.12) 100%); }
+.cel { height: 560px; width: 1px; }
+.cel i { position: absolute; display: block; border-radius: 50%; }
+/* a crescent drawn with an inset shadow, so it never depends on the sky colour behind it */
+.cel .moon { top: 96px; width: 26px; height: 26px; background: transparent; box-shadow: inset -7px 4px 0 0 #efe5d3; filter: drop-shadow(0 0 8px rgba(239,229,211,.35)); }
+.cel .sun { top: 92px; width: 30px; height: 30px; background: #f6d27a; box-shadow: 0 0 30px rgba(246,210,122,.6); }
+.cel .star { width: 2.5px; height: 2.5px; background: #efe5d3; opacity: .7; }
+.trk { top: 252px; height: 300px; }
+.trk .house { position: absolute; top: 0; width: 300px; height: 300px; border: 0; padding: 0; background: none; overflow: hidden; cursor: inherit; }
+.trk .house svg { width: 100%; height: 100%; display: block; overflow: hidden; }
+.fore { top: 252px; height: 300px; pointer-events: none; }
+.fore .furn { position: absolute; top: 0; width: 300px; height: 300px; }
+.fore .furn svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.streethdr { position: absolute; top: 54px; left: 0; right: 0; z-index: 5; height: 44px; display: flex; align-items: center; justify-content: flex-end; gap: 4px; padding: 0 12px; }
+.streethdr .iconbtn { background: color-mix(in oklab, var(--surface), transparent 25%); backdrop-filter: blur(8px); color: var(--text1); }
+.streethdr .dot { box-shadow: 0 0 0 2px var(--surface); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-radius: 40px 40px 0 0; box-shadow: 0 -8px 32px rgba(0,0,0,.12);
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1); display: flex; flex-direction: column; will-change: transform; }
+.t-night .sheet { box-shadow: 0 -1px 0 var(--line); }
+.sheet .grabzone { padding: 8px 0 4px; display: grid; place-items: center; cursor: grab; touch-action: none; }
+.sheet .grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--line); }
+.sheet .here { display: flex; align-items: center; gap: 12px; padding: 4px 20px 12px; min-height: 64px; }
+.sheet .here .rt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.sheet .search { margin: 0 20px; height: 44px; border-radius: 999px; background: var(--fill); display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--text2); }
+.sheet .search input { flex: 1; border: 0; background: none; font: 400 17px/24px Inter; color: var(--text1); outline: none; min-width: 0; }
+.sheet .search input::placeholder { color: var(--text3); }
+.sheet .lst { flex: 1; overflow: hidden auto; padding: 8px 20px 120px; scrollbar-width: none; }
+.sheet .lst::-webkit-scrollbar { display: none; }
+.sheet .faint { margin: 0; width: 100%; padding: 10px 0; border-bottom: 0.5px solid var(--line); }
+.group.plain { background: none; box-shadow: none !important; border-radius: 0; }
+.group.plain .row { padding-left: 0; padding-right: 0; }
+.group.plain .row.here { background: var(--fill); border-radius: 12px; margin: 0 -8px; padding: 10px 8px; width: calc(100% + 16px); }
+.group.plain .row.here::before, .group.plain .row.here + .row::before { display: none; }
+.row mark { background: color-mix(in oklab, var(--accent), transparent 55%); color: inherit; border-radius: 4px; padding: 0 1px; }
+.sheet-full .world { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
+</style>
+<div class="wrap">
+  <header class="intro">
+    <h1>Round 5: a street you walk down</h1>
+    <p>The <strong>Terrace</strong> and <strong>Walk the street</strong> layouts, combined: the street fills the screen, with your neighbours and search in a sheet resting at a third. <strong>Drag the street</strong> to stroll, <strong>tap the house in front</strong> to walk up, <strong>search</strong> or <strong>tap a name</strong> and the street carries you there: a stroll for the next door or two, a glide further on, a quick fast-forward for someone far down the street. Each house sits under its owner's sky, shading into the next.</p>
+  </header>
+  <div class="bar">
+    <span class="foot" style="color:var(--pg-mute)">App appearance</span>
+    <div class="seg-pg" role="radiogroup" aria-label="App appearance"><button role="radio" data-ui="day" aria-checked="false">Light</button><button role="radio" data-ui="night" aria-checked="false">Dark</button></div>
+    <span class="sp"></span>
+    <button class="pc" id="c-go" type="button">Travel to Ana</button>
+    <button class="pc" id="c-sound" type="button" aria-pressed="true">Sound on</button>
+  </div>
+  <div class="grid3">
+    <div class="col"><div class="phone"><div class="screen" id="s-hero" data-street-phone>
+      <section class="view doorview" data-view="door" hidden></section>
+      <div class="backdrop" data-backdrop></div>
+      __NOTE_TRAY__
+      <span class="homeind"></span>
+    </div></div>
+      <span class="cap">The street (try it)</span>
+      <p class="note">You're at Riya's. <b>Drag</b> the street, <b>tap a house beside you</b> to stroll there, <b>tap the one in front</b> (or Walk up) to go to the door. <b>Search</b> or tap a name in the sheet: Meera is next door (a stroll), Leela is further (a glide), <b>Ana</b> is at the far end, the person you've not talked to in longest (a fast-forward). Drag the sheet's handle to open it fully.</p>
+    </div>
+    <div class="col"><div class="phone"><div class="screen" id="s-search" data-street-phone><span class="homeind"></span></div></div>
+      <span class="cap">Searching "an"</span>
+      <p class="note">The sheet opens fully while you type; matches are marked. Ishaan and Ana both match. Picking one drops the sheet back to a third as the street starts to move.</p>
+    </div>
+    <div class="col"><div class="phone"><div class="screen" id="s-mid" data-street-phone><span class="homeind"></span></div></div>
+      <span class="cap">Mid-stroll, Meera's to Dev's</span>
+      <p class="note">Between houses: the facades run on as one terrace, the sky shades from Meera's evening into Dev's night, and the lamp posts in front slide a little faster than the houses, so it feels like moving.</p>
+    </div>
+  </div>
+  <section class="notes">
+    <h2>What I decided for you to check</h2>
+    <div class="cards">
+      <div class="card"><h3>Street order</h3><ul><li><b>Most recent contact first</b>; your house starts the street.</li><li>So "far down the street" means "haven't talked in a while". Worked out on your phone from your own knocks; nobody else sees it.</li></ul></div>
+      <div class="card"><h3>Travel</h3><ul><li>1–2 doors: a stroll, 650 ms + 200 ms a door, with a small step bob.</li><li>3–8: a glide, up to 800 ms.</li><li>9 or more: fast-forward with a light blur, about 400 ms.</li><li>Pick someone else mid-way and it turns smoothly toward them.</li></ul></div>
+      <div class="card"><h3>Sheet</h3><ul><li>Rests at about a third; full when you search or drag it up.</li><li>Shows who's in front of you and a Walk up button.</li><li>No footsteps: sound stays for knocks.</li></ul></div>
+    </div>
+  </section>
+  <section class="notes">
+    <h2>Motion (reviewed with web-animation-design)</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Moment</th><th>Motion</th><th>Reduced motion</th></tr></thead>
+      <tbody>
+        <tr><td>Dragging the street</td><td>Follows your finger 1:1; on release it carries your speed and settles on the nearest house (same spring).</td><td>Snaps to the nearest house</td></tr>
+        <tr><td>Travel</td><td>One critically damped spring, tuned so it settles in 650–1050 ms (stroll) or up to 800 ms (glide); 150 ms in + 250 ms out with up to 6 px blur for fast-forward. Sky, houses and foreground move at 0.6×, 1× and 1.25×.</td><td>300 ms fade to the house</td></tr>
+        <tr><td>Sheet</td><td>320 ms on <code>cubic-bezier(.32,.72,0,1)</code>; follows your finger when dragged, and a flick decides open or closed.</td><td>Instant</td></tr>
+        <tr><td>Walk up</td><td>Round 4's page grow + camera turn, 250 ms.</td><td>150 ms fade</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+</div>
+<template id="street-tpl">
+  <div class="sbar"><span>9:41</span><span class="isl"></span><span class="bat"></span></div>
+  <section class="view street-view">
+    <div class="world" data-world>
+      <div class="sky" data-sky></div><div class="cel" data-cel></div><div class="trk" data-track></div><div class="fore" data-fore></div>
+    </div>
+    <div class="streethdr">
+      <button class="iconbtn" aria-label="My door: open" type="button"><svg class="ic ic24 mydoor-glyph"><use href="#i-door"/></svg></button>
+      <button class="iconbtn" aria-label="Neighbours: a request is waiting" type="button"><svg class="ic ic24"><use href="#i-friends"/></svg><span class="dot"></span></button>
+    </div>
+    <div class="sheet" data-sheet>
+      <div class="grabzone" data-grab aria-label="Drag to see all neighbours"><span class="grabber"></span></div>
+      <div class="here" data-here></div>
+      <label class="search"><svg class="ic"><use href="#i-search"/></svg><input type="search" placeholder="Search neighbours" aria-label="Search neighbours" autocomplete="off"></label>
+      <div class="lst" data-list></div>
+    </div>
+  </section>
+</template>
+
+<template id="note-tray">
+  <div class="tray" data-tray-el="note">
+    <div class="tray-h"><span class="title">Leave a note</span><button class="x" type="button" data-close aria-label="Close"><span><svg class="ic"><use href="#i-x"/></svg></span></button></div>
+    <div class="fld"><span class="foot">I'm free</span>
+      <div class="chips" role="radiogroup" data-when>
+        <button class="chip" role="radio" aria-checked="false">In 30 min</button><button class="chip" role="radio" aria-checked="true">In an hour</button>
+        <button class="chip" role="radio" aria-checked="false">After 8 pm</button><button class="chip" role="radio" aria-checked="false">Tomorrow morning</button>
+        <button class="chip" role="radio" aria-checked="false" data-pick>Pick a time</button>
+      </div>
+      <div class="wheel" data-wheel aria-label="Pick a time">
+        <div class="wcol" data-wh></div><div class="wcol" data-wm></div><div class="wcol" data-wd></div>
+      </div>
+    </div>
+    <div class="fld"><span class="foot">Reach me on</span><div class="chips" role="radiogroup" data-reach>
+      <button class="chip app-chip" role="radio" aria-checked="true"><span class="app wa"><svg class="ic"><use href="#i-chat"/></svg></span>WhatsApp</button>
+      <button class="chip app-chip" role="radio" aria-checked="false"><span class="app call"><svg class="ic"><use href="#i-call"/></svg></span>Call</button>
+      <button class="chip app-chip" role="radio" aria-checked="false"><span class="app ft"><svg class="ic"><use href="#i-video"/></svg></span>FaceTime</button>
+      <button class="chip app-chip off" type="button" data-connect><span class="app tg"><svg class="ic"><use href="#i-plane"/></svg></span>Telegram</button>
+    </div><p class="foot hint" data-hint hidden>Connect Telegram in <a href="#" onclick="return false">Ways in</a> to offer it here.</p></div>
+    <button class="btn primary wide" type="button" data-send-note>Leave it at the door</button>
+  </div>
+</template>
+<script type="module">
+__KIT__
+__DOORKIT__
+const T = DK.TEMPLATES;
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const spec = (tpl, over) => Object.assign(clone(T[tpl]), over);
+// Neighbours, their doors and their local time (Arjun is in Bengaluru at 9:41 pm)
+const PEOPLE = {
+  riya: { name: "Riya", night: true, label: "open", spec: spec("porch", { name: "Riya", wall: { style: "brick", color: "terracotta" }, leaf: { style: "panel4", color: "oxblood" }, material: "oak", knocker: "none", sign: { style: "board", color: "walnut" } }) },
+  meera: { name: "Meera", night: false, label: "open, in daylight in Berlin", spec: spec("front", { name: "Meera" }) },
+  dev: { name: "Dev", night: true, live: true, label: "your knock, 8 minutes left", spec: spec("bell", { name: "Dev", leaf: { style: "glazed", color: "yellow" }, sign: { style: "painted", color: "ink" } }) },
+  kabir: { name: "Kabir", night: true, closed: true, backAt: "Back 7 am", label: "closed until 7 am", spec: spec("porch", { name: "Kabir", wall: { style: "siding", color: "charcoal" }, leaf: { style: "plank", color: "sage" }, sign: { style: "plate", color: "brass" } }) },
+  sam: { name: "Sam", night: false, letters: 3, label: "open, notes on the step", spec: spec("front", { name: "Sam", wall: { style: "plaster", color: "cream" }, leaf: { style: "panel4", color: "dusk" }, frame: { style: "plain", color: "white" }, sign: { style: "painted", color: "sage" } }) },
+  ana: { name: "Ana", night: true, label: "open", spec: spec("porch", { name: "Ana", wall: { style: "siding", color: "sage" }, leaf: { style: "flush", color: "clay" }, sign: { style: "board", color: "cream" } }) },
+  tara: { name: "Tara", night: false, spec: spec("bell", { name: "Tara" }) },
+};
+const ME = { name: "Arjun", night: true, spec: spec("front", { name: "Arjun", leaf: { style: "panel4", color: "ink" }, sign: { style: "board", color: "red" } }) };
+const ARJUN_KNOCK = { times: [0, 170, 430], power: 0.7 };
+const mount = (el, p, st = {}, view = "porch") => DK.mount(el, p.spec, { night: p.night, closed: p.closed, backAt: p.backAt, letters: p.letters ?? 0, live: p.live, ...st }, view);
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+// ---------------- app appearance ----------------
+const screens = [...document.querySelectorAll(".screen")];
+function setUI(mode) {
+  document.querySelectorAll("[data-ui]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.ui === mode)));
+  for (const s of screens) {
+    s.querySelectorAll(":scope > .view:not(.doorview)").forEach((v) => { v.classList.remove("t-day", "t-night"); v.classList.add("t-" + mode); });
+    if (s.dataset.scene) continue;
+    s.classList.remove("t-day", "t-night"); s.classList.add("t-" + mode);
+  }
+  try { localStorage.setItem("kk-ui4", mode); } catch {}
+}
+document.querySelectorAll("[data-ui]").forEach((b) => b.addEventListener("click", () => setUI(b.dataset.ui)));
+let saved = null; try { saved = localStorage.getItem("kk-ui4"); } catch {}
+setUI(saved ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day"));
+
+// ---------------- sound: the door's timbre x the knocker's rhythm and strength ----------------
+let ctx = null, soundOn = true;
+const audio = () => (ctx ??= new AudioContext());
+const noise = (c, dur) => { const b = c.createBuffer(1, Math.ceil(c.sampleRate * dur), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; return s; };
+const env = (c, t, peak, decay) => { const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + decay); return g; };
+const tone = (c, t, hz, amp, dec, type = "sine") => { const o = c.createOscillator(); o.type = type; o.frequency.value = hz; o.connect(env(c, t, amp, dec)).connect(c.destination); o.start(t); o.stop(t + dec + 0.05); };
+const hiss = (c, t, f, q, amp, dec, type = "bandpass") => { const n = noise(c, dec + 0.02), fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; n.connect(fl).connect(env(c, t, amp, dec)).connect(c.destination); n.start(t); };
+const wood = (f0, f1, dec, bright, body) => (c, t, v) => { const o = c.createOscillator(); o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dec * 0.7); o.connect(env(c, t, body * v, dec)).connect(c.destination); o.start(t); o.stop(t + dec + 0.05); hiss(c, t, bright, 0.7, 0.3 * v, 0.05, "lowpass"); };
+const metal = (parts, dec) => (c, t, v) => { parts.forEach(([hz, a], i) => tone(c, t, hz, a * v, dec * (1 - i * 0.2), "triangle")); hiss(c, t, 3000, 1, 0.18 * v, 0.03); };
+const TIMBRE = {
+  pine: wood(190, 120, 0.11, 1700, 0.42),
+  teak: wood(140, 85, 0.17, 1000, 0.55),
+  walnut: wood(125, 78, 0.19, 850, 0.58),
+  steel: metal([[520, 0.15], [1390, 0.08], [2870, 0.04]], 0.6),
+  copper: metal([[380, 0.17], [980, 0.08], [2050, 0.03]], 0.7),
+  painted(c, t, v) { const o = c.createOscillator(); o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.1); o.connect(env(c, t, 0.5 * v, 0.14)).connect(c.destination); o.start(t); o.stop(t + 0.18); hiss(c, t, 1300, 0.8, 0.3 * v, 0.05, "lowpass"); },
+  oak(c, t, v) { const o = c.createOscillator(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.14); o.connect(env(c, t, 0.6 * v, 0.2)).connect(c.destination); o.start(t); o.stop(t + 0.24); hiss(c, t, 800, 0.7, 0.32 * v, 0.06, "lowpass"); },
+  metal: metal([[430, 0.16], [1160, 0.09], [2390, 0.04]], 0.5),
+  glass(c, t, v) { tone(c, t, 1870, 0.08 * v, 0.25); tone(c, t, 2950, 0.05 * v, 0.18); hiss(c, t, 4500, 1.5, 0.15 * v, 0.02); tone(c, t, 240, 0.18 * v, 0.06); },
+  knocker(c, t, v) { tone(c, t, 620, 0.2 * v, 0.22, "triangle"); tone(c, t, 1490, 0.13 * v, 0.14, "triangle"); tone(c, t, 2730, 0.07 * v, 0.09, "triangle"); hiss(c, t, 3200, 1.2, 0.36 * v, 0.03); tone(c, t, 110, 0.32 * v, 0.1); },
+  bell(c, t, v, i) { const hz = i % 2 === 0 ? 659.3 : 523.3; tone(c, t, hz, 0.22 * v, 0.8); tone(c, t, hz * 2, 0.05 * v, 0.5); tone(c, t, hz * 3.01, 0.025 * v, 0.3); },
+};
+const timbreOf = (s) => (s.knocker === "ring" ? "knocker" : s.bell !== "none" ? "bell" : s.material ?? "painted");
+const TIMBRE_LABEL = { knocker: "brass knocker", bell: "bell", painted: "painted wood", oak: "solid oak", pine: "pine", teak: "teak", walnut: "walnut", steel: "steel", copper: "copper-clad", metal: "metal", glass: "glass" };
+// a slow knock-knock in one material, for previews
+async function slowKnock(timbre) { hit(timbre, 0, 0.7); await wait(420); hit(timbre, 1, 0.62); }
+function hit(timbre, i, power) { if (!soundOn) return; const c = audio(); TIMBRE[timbre](c, c.currentTime + 0.005, 0.35 + power * 0.9, i); }
+document.getElementById("c-sound").addEventListener("click", (e) => { soundOn = !soundOn; e.currentTarget.setAttribute("aria-pressed", String(soundOn)); e.currentTarget.textContent = soundOn ? "Sound on" : "Sound off"; });
+function openCue() { if (!soundOn) return; const c = audio(), t = c.currentTime + 0.005; hiss(c, t, 2500, 0.7, 0.2, 0.02, "highpass"); const o = c.createOscillator(); o.frequency.setValueAtTime(330, t + 0.03); o.frequency.exponentialRampToValueAtTime(495, t + 0.4); const g = c.createGain(); g.gain.setValueAtTime(0.0001, t + 0.03); g.gain.exponentialRampToValueAtTime(0.07, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); o.connect(g).connect(c.destination); o.start(t + 0.03); o.stop(t + 0.65); }
+
+// ---------------- motion helpers ----------------
+const frame = () => new Promise((r) => requestAnimationFrame(r));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+async function tween(ms, ease, apply) { const t0 = performance.now(); for (;;) { const now = await frame(); const p = Math.min(1, (now - t0) / ms); apply(ease(p)); if (p >= 1) return; } }
+// play a knock pattern on a door: each tap nudges the door (and the letterbox flap, seen from inside)
+async function knock(door, pattern = ARJUN_KNOCK) {
+  const timbre = timbreOf(door.spec), t0 = performance.now();
+  if (door.spec.bell !== "none" && door.spec.knocker !== "ring" && !still.matches) { door.svg.classList.remove("kk-ringing"); void door.svg.getBoundingClientRect(); door.svg.classList.add("kk-ringing"); }
+  for (let i = 0; i < pattern.times.length; i++) {
+    const due = t0 + pattern.times[i]; const now = performance.now(); if (due > now) await wait(due - now);
+    hit(timbre, i, pattern.power);
+    if (still.matches) continue;
+    const lg = door.el.querySelector(".kk-leafg"); lg.classList.add("rap");
+    if (door.spec.knocker === "ring" || door.view === "inside") { door.st.knock = 0.55; door.moving(); }
+    setTimeout(() => { door.el.querySelector(".kk-leafg")?.classList.remove("rap"); door.st.knock = 0; door.moving(); }, 70);
+  }
+}
+function swing(door, target) {
+  if (still.matches) { door.st.theta = target; door.moving(); return; }
+  let x = door.st.theta, v = 0, last = performance.now();
+  const step = (now) => {
+    const dt = Math.min(0.032, (now - last) / 1000); last = now;
+    for (let i = 0; i < 4; i++) { const a = (target - x) * 190 - v * 27; v += (a * dt) / 4; x += (v * dt) / 4; }
+    door.st.theta = Math.max(0, x); door.moving();
+    if (Math.abs(target - x) < 0.001 && Math.abs(v) < 0.003) { door.st.theta = target; door.moving(); return; }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+// ---------------- trays ----------------
+const noteTpl = document.getElementById("note-tray").innerHTML;
+function openTray(screen, name) {
+  screen.querySelectorAll(".tray.open").forEach((t) => t.classList.remove("open"));
+  const t = screen.querySelector(`[data-tray-el="${name}"]`); if (!t) return;
+  const top = [...screen.querySelectorAll(":scope > .view")].reverse().find((v) => !v.hidden);
+  const mode = top?.classList.contains("t-night") ? "t-night" : top?.classList.contains("t-day") ? "t-day" : (screen.classList.contains("t-night") ? "t-night" : "t-day");
+  for (const el of [t, screen.querySelector("[data-backdrop]")]) { el.classList.remove("t-day", "t-night"); el.classList.add(mode); }
+  t.classList.remove("closing"); screen.classList.add("tray-open"); requestAnimationFrame(() => t.classList.add("open"));
+}
+function closeTray(screen) { screen.querySelectorAll(".tray.open").forEach((t) => { t.classList.add("closing"); t.classList.remove("open"); }); screen.classList.remove("tray-open"); }
+function wireNote(tray) {
+  const when = tray.querySelector("[data-when]"), wheel = tray.querySelector("[data-wheel]");
+  const fill = (el, items) => (el.innerHTML = items.map((x) => `<div>${x}</div>`).join(""));
+  fill(tray.querySelector("[data-wh]"), Array.from({ length: 12 }, (_, i) => i + 1));
+  fill(tray.querySelector("[data-wm]"), ["00", "15", "30", "45"]);
+  fill(tray.querySelector("[data-wd]"), ["am", "pm"]);
+  // default the wheel to 9:00 pm once it has height (a 0-height column can't scroll)
+  const setWheel = () => { tray.querySelector("[data-wh]").scrollTop = 40 * 8; tray.querySelector("[data-wm]").scrollTop = 0; tray.querySelector("[data-wd]").scrollTop = 40; };
+  when.addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; const pickIt = "pick" in b.dataset; wheel.classList.toggle("on", pickIt); if (pickIt) setTimeout(setWheel, still.matches ? 0 : 260); });
+  tray.querySelector("[data-connect]").addEventListener("click", () => (tray.querySelector("[data-hint]").hidden = false));
+}
+for (const s of screens) {
+  s.innerHTML = s.innerHTML.replace("__NOTE_TRAY__", noteTpl).replace("__NOTE_TRAY_OPEN__", noteTpl.replace('class="tray"', 'class="tray open t-night"'));
+  s.querySelectorAll('[data-tray-el="note"]').forEach(wireNote);
+  s.addEventListener("click", (e) => {
+    const opener = e.target.closest("[data-tray]"); if (opener) { openTray(s, opener.dataset.tray); return; }
+    if (e.target.closest("[data-close]") || e.target.matches("[data-backdrop]")) closeTray(s);
+  });
+  s.querySelectorAll('[role="radiogroup"]').forEach((g) => g.addEventListener("click", (e) => { const b = e.target.closest('[role="radio"]'); if (!b || !g.contains(b)) return; g.querySelectorAll('[role="radio"]').forEach((x) => x.setAttribute("aria-checked", String(x === b))); }));
+}
+document.querySelectorAll("[data-thumb]").forEach((el) => mount(el, PEOPLE[el.dataset.thumb], {}, "street"));
+
+// ---------------- a neighbour's door page (phones 1, 2, 3) ----------------
+function doorPage(screen, view, p, { onBack, walkFrom } = {}) {
+  view.classList.remove("t-day", "t-night"); view.classList.add(p.night ? "t-night" : "t-day");
+  view.innerHTML = `
+    <div class="hdr"><button class="circbtn" type="button" aria-label="Back to street" data-back><svg class="ic"><use href="#i-back"/></svg></button></div>
+    <div class="stage" data-stage></div>
+    <div class="who"><span class="display">${p.name}</span><span class="swap sub t2 num">
+      <span data-s="idle">${p.closed ? "Closed until 7 am" : p.night ? "It's night there" : "It's daytime there"}</span><span data-s="knocking" class="out">Knocking · 10 min left</span>
+      <span data-s="notin" class="out">${p.name}'s not in. That's fine.</span><span data-s="noted" class="out">Note left on the mat. It goes at midnight.</span></span></div>
+    <div class="actions"><div class="morph">
+      <button class="btn primary wide" type="button" data-s="idle" data-knock ${p.closed ? "disabled style=\"opacity:.5\"" : ""}>Knock</button>
+      <div data-s="knocking" class="out" style="display:flex;justify-content:center"><button class="tbtn" type="button" data-takeback style="height:52px">Take it back</button></div>
+      <div data-s="notin" class="out" style="display:flex;flex-direction:column;gap:4px"><button class="btn primary wide" type="button" data-tray="note">Leave a note</button><button class="tbtn" type="button" data-back>Done</button></div>
+      <div data-s="noted" class="out" style="display:flex;justify-content:center"><button class="tbtn" type="button" data-back style="height:52px">Done</button></div>
+    </div></div>`;
+  const stage = view.querySelector("[data-stage]");
+  const door = mount(stage, p, {}, "porch");
+  let state = "idle";
+  const set = (next) => { state = next; view.querySelectorAll("[data-s]").forEach((el) => el.classList.toggle("out", el.dataset.s !== next)); };
+  set("idle");
+  const send = async () => { if (state !== "idle" || p.closed) return; set("knocking"); await knock(door); };
+  view.querySelector("[data-knock]").addEventListener("click", send);
+  stage.addEventListener("click", send);
+  view.querySelector("[data-takeback]").addEventListener("click", () => set("idle"));
+  view.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => onBack?.()));
+  const tray = screen.querySelector('[data-tray-el="note"]');
+  tray?.querySelector("[data-send-note]")?.addEventListener("click", async () => {
+    closeTray(screen);
+    await wait(still.matches ? 0 : 220);
+    // the new envelope is drawn once, where it will rest; it arrives with a single eased transform
+    door.st.letters = (door.st.letters ?? 0) + 1; door.moving();
+    const env = [...door.el.querySelectorAll(".kk-letters .kk-letter")].at(-1);
+    if (env && !still.matches) env.animate([{ transform: "translate(8px, 22px) scale(1.04)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 420, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+    set("noted");
+  });
+  // walking up: turn the camera from the flat front to the porch view
+  if (walkFrom && !still.matches) {
+    const a0 = DK.CAMS.street.az, e0 = DK.CAMS.street.el, a1 = DK.CAMS.porch.az, e1 = DK.CAMS.porch.el;
+    door.setCamera({ az: a0, el: e0 });
+    tween(250, easeOut, (k) => door.setCamera(k >= 1 ? null : { az: a0 + (a1 - a0) * k, el: e0 + (e1 - e0) * k }));
+  }
+  return { door, set };
+}
+// ---------------- round 5: a street you walk down ----------------
+// More neighbours, so "far down the street" means something. Street order = most recent contact first; your house
+// starts the street. Times are each neighbour's local time while it's 9:41 pm in Bengaluru.
+Object.assign(PEOPLE, {
+  zoya: { name: "Zoya", night: true, label: "open", spec: spec("bell", { name: "Zoya", leaf: { style: "glazed", color: "teal" }, wall: { style: "brick", color: "slate" }, sign: { style: "board", color: "ink" } }) },
+  ishaan: { name: "Ishaan", night: false, label: "open, morning in San Francisco", spec: spec("front", { name: "Ishaan", leaf: { style: "plank", color: "oxblood" }, wall: { style: "siding", color: "cream" }, sign: { style: "plate", color: "brass" } }) },
+  nisha: { name: "Nisha", night: true, label: "open", spec: spec("porch", { name: "Nisha", leaf: { style: "panel4", color: "yellow" }, wall: { style: "plaster", color: "terracotta" }, sign: { style: "painted", color: "cream" } }) },
+  rohan: { name: "Rohan", night: true, label: "open", spec: spec("front", { name: "Rohan", leaf: { style: "flush", color: "sage" }, wall: { style: "brick", color: "charcoal" }, sign: { style: "board", color: "sage" } }) },
+  leela: { name: "Leela", night: false, label: "open, afternoon in London", spec: spec("bell", { name: "Leela", leaf: { style: "glazed", color: "clay" }, wall: { style: "plaster", color: "plaster" }, sign: { style: "painted", color: "red" } }) },
+  omar: { name: "Omar", night: true, label: "open", spec: spec("porch", { name: "Omar", leaf: { style: "plank", color: "ink" }, wall: { style: "siding", color: "terracotta" }, sign: { style: "plate", color: "brass" } }) },
+  priya: { name: "Priya", night: true, label: "open", spec: spec("front", { name: "Priya", leaf: { style: "panel4", color: "dusk" }, wall: { style: "brick", color: "cream" }, sign: { style: "board", color: "walnut" } }) },
+  vikram: { name: "Vikram", night: false, label: "open, midday in Sydney", spec: spec("porch", { name: "Vikram", leaf: { style: "flush", color: "chalk" }, wall: { style: "siding", color: "slate" }, sign: { style: "painted", color: "ink" } }) },
+});
+const LOCAL = { me: "9:41 pm", riya: "9:41 pm", meera: "6:11 pm", dev: "10:41 pm", kabir: "11:41 pm", sam: "11:11 am", zoya: "8:11 pm", ishaan: "8:11 am", nisha: "9:41 pm", rohan: "10:11 pm", leela: "4:11 pm", omar: "8:11 pm", priya: "9:41 pm", vikram: "3:11 am", ana: "9:41 pm" };
+PEOPLE.vikram.night = true; PEOPLE.vikram.label = "open, small hours in Sydney";
+const STREET = ["me", "riya", "meera", "dev", "kabir", "sam", "zoya", "ishaan", "nisha", "rohan", "leela", "omar", "priya", "vikram", "ana"];
+const who = (key) => (key === "me" ? { ...ME, name: "Arjun", label: "your house" } : PEOPLE[key]);
+const stateOf = (p, key) => key === "me" ? "Your house" : p.closed ? "Closed until 7 am" : p.live ? "Knocking · 8 min left" : p.letters ? "Notes on the step" : "Open";
+const SKY = { night: "#141a2c", day: "#dfe7ee", dusk: "#6e5f7c" };
+
+// one house drawn once as a string, stamped with a fresh clip id per copy (cheap to reuse in tiles and thumbnails)
+const svgCache = new Map();
+function houseSvg(key, view = "street", extra = {}) {
+  const p = who(key);
+  const ck = key + view + JSON.stringify(extra);
+  if (!svgCache.has(ck)) svgCache.set(ck, DK.scene(p.spec, { night: p.night, closed: p.closed, backAt: p.backAt, letters: p.letters ?? 0, live: p.live, ...extra }, view, "IDX"));
+  return svgCache.get(ck).replaceAll("IDX", "h" + Math.random().toString(36).slice(2, 8));
+}
+
+function makeStreet(screen, { start = 1, query = "", sheet = "rest", interactive = true } = {}) {
+  const VW = 390, TW = 300, REST = 304, FULL = 784;
+  const view = screen.querySelector(".street-view");
+  const sky = view.querySelector("[data-sky]"), cel = view.querySelector("[data-cel]"), track = view.querySelector("[data-track]"), fore = view.querySelector("[data-fore]");
+  const sheetEl = view.querySelector("[data-sheet]"), input = sheetEl.querySelector("input"), list = sheetEl.querySelector("[data-list]"), here = sheetEl.querySelector("[data-here]");
+  const dview = screen.querySelector('[data-view="door"]');
+  const N = STREET.length;
+  const camFor = (i) => i * TW + TW / 2 - VW / 2;
+  // houses
+  track.style.width = N * TW + "px";
+  track.innerHTML = STREET.map((key, i) => `<button class="house" type="button" data-i="${i}" style="left:${i * TW}px" aria-label="${who(key).name}'s house, ${who(key).label}">${houseSvg(key, "street", { terrace: true, nosky: true })}</button>`).join("");
+  // sky: each owner's colour at their house, with dusk where night meets day
+  const stops = [];
+  STREET.forEach((key, i) => {
+    const c = who(key).night ? SKY.night : SKY.day, mid = (i + 0.5) * TW;
+    stops.push(`${c} ${mid - TW * 0.28}px`, `${c} ${mid + TW * 0.28}px`);
+    const nx = STREET[i + 1];
+    if (nx && who(nx).night !== who(key).night) stops.push(`${SKY.dusk} ${(i + 1) * TW}px`);
+  });
+  sky.style.width = N * TW + VW + "px";
+  sky.style.background = `linear-gradient(90deg, ${stops.join(", ")})`;
+  // moons, suns and stars at 0.6x the camera, anchored so each sits over its own house when you stand there
+  cel.innerHTML = STREET.map((key, i) => {
+    const x = 0.6 * camFor(i) + VW * 0.74, p = who(key);
+    if (!p.night) return `<i class="sun" style="left:${x}px"></i>`;
+    const stars = [[-120, 40], [-60, 96], [-170, 120], [40, 70], [-10, 150], [-200, 60]].map(([dx, dy], k) => `<i class="star" style="left:${x + dx}px;top:${dy + 60 + (k % 2) * 8}px"></i>`).join("");
+    return `<i class="moon" style="left:${x}px"></i>${stars}`;
+  }).join("");
+  // foreground: a lamp or a tree between houses, moving at 1.25x
+  fore.innerHTML = STREET.slice(0, -1).map((key, i) => {
+    const fx = VW / 2 + TW / 2 + 1.25 * camFor(i);
+    const night = who(key).night || who(STREET[i + 1]).night;
+    return `<div class="furn" style="left:${fx - TW / 2}px">${DK.furniture(i % 3 === 1 ? "tree" : "lamp", { night })}</div>`;
+  }).join("");
+
+  let cam = camFor(start), vel = 0, raf = 0, bob = 0;
+  const idx = () => Math.max(0, Math.min(N - 1, Math.round((cam + VW / 2 - TW / 2) / TW)));
+  let shown = -1;
+  function render() {
+    track.style.transform = `translate3d(${-cam}px, ${bob}px, 0)`;
+    sky.style.transform = `translate3d(${-cam}px, 0, 0)`;
+    cel.style.transform = `translate3d(${-cam * 0.6}px, 0, 0)`;
+    fore.style.transform = `translate3d(${-cam * 1.25}px, ${bob * 1.3}px, 0)`;
+    const i = idx();
+    if (i !== shown) { shown = i; showHere(i); }
+  }
+  function showHere(i) {
+    const key = STREET[i], p = who(key);
+    here.innerHTML = `<span class="rt"><span class="title">${key === "me" ? "Your house" : p.name}</span><span class="sub t2">${stateOf(p, key)} · ${LOCAL[key]}</span></span>` +
+      (key === "me" ? `<button class="btn secondary sm" type="button" data-walk>My door</button>` : `<button class="btn secondary sm" type="button" data-walk ${p.closed ? "disabled" : ""}>Walk up</button>`);
+    list.querySelectorAll("[data-key]").forEach((r) => r.classList.toggle("here", r.dataset.key === key));
+  }
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; track.style.filter = fore.style.filter = ""; };
+  // travel: one critically damped spring; its speed comes from how far you're going
+  function travelTo(i, { instant = false } = {}) {
+    i = Math.max(0, Math.min(N - 1, i));
+    const target = camFor(i), d = Math.abs(i - idx());
+    stop();
+    if (instant || d === 0 && Math.abs(target - cam) < 1) { cam = target; vel = 0; bob = 0; render(); return; }
+    if (still.matches) {
+      view.querySelector("[data-world]").animate([{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease" });
+      setTimeout(() => { cam = target; vel = 0; render(); }, 150);
+      return;
+    }
+    if (d > 8) return fastForward(i);
+    const T = d <= 2 ? 650 + 200 * d : Math.min(800, 450 + 40 * d);
+    // pick the stiffness so the spring is within half a pixel of the house at time T: (1 + u)e^-u = 0.5 / distance
+    const dist = Math.max(1, Math.abs(target - cam)); let u = 4; while ((1 + u) * Math.exp(-u) > 0.5 / dist) u += 0.05;
+    const w = u / (T / 1000), from = cam, steps = d <= 2 ? d * 2 : 0;
+    let last = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.032, (now - last) / 1000); last = now;
+      for (let k = 0; k < 4; k++) { const a = w * w * (target - cam) - 2 * w * vel; vel += (a * dt) / 4; cam += (vel * dt) / 4; }
+      const prog = Math.min(1, Math.abs(cam - from) / Math.max(1, Math.abs(target - from)));
+      bob = steps ? -1.6 * Math.abs(Math.sin(prog * Math.PI * steps)) : 0;
+      render();
+      if (Math.abs(target - cam) < 0.5 && Math.abs(vel) < 8) { cam = target; vel = 0; bob = 0; render(); raf = 0; return; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  // very far: speed up with a light blur, skip the middle, slow into the house
+  function fastForward(i) {
+    const dir = Math.sign(camFor(i) - cam), a0 = cam, a1 = cam + dir * TW * 0.9, b0 = camFor(i) - dir * TW * 0.9, b1 = camFor(i);
+    let phase = 0, t0 = performance.now();
+    const tick = (now) => {
+      const t = now - t0;
+      if (phase === 0) {
+        const k = Math.min(1, t / 150), e = k * k;
+        cam = a0 + (a1 - a0) * e; vel = dir * 2400;
+        track.style.filter = fore.style.filter = `blur(${(e * 6).toFixed(1)}px)`;
+        if (k >= 1) { phase = 1; t0 = now; cam = b0; }
+      } else {
+        const k = Math.min(1, t / 250), e = 1 - Math.pow(1 - k, 3);
+        cam = b0 + (b1 - b0) * e; vel = dir * 2400 * (1 - e);
+        track.style.filter = fore.style.filter = `blur(${((1 - e) * 6).toFixed(1)}px)`;
+        if (k >= 1) { stop(); cam = b1; vel = 0; render(); return; }
+      }
+      render(); raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+
+  // the neighbours sheet: rests at a third, opens to full
+  let sheetState = "rest";
+  const setSheet = (s) => { sheetState = s; sheetEl.style.transform = `translateY(${s === "full" ? 0 : FULL - REST}px)`; view.classList.toggle("sheet-full", s === "full"); };
+  sheetEl.style.height = FULL + "px";
+  function drawList(q = "") {
+    const ql = q.trim().toLowerCase();
+    const keys = STREET.filter((k) => k !== "me" && (!ql || who(k).name.toLowerCase().includes(ql)));
+    const mark = (name) => { if (!ql) return name; const at = name.toLowerCase().indexOf(ql); return `${name.slice(0, at)}<mark>${name.slice(at, at + ql.length)}</mark>${name.slice(at + ql.length)}`; };
+    list.innerHTML = (ql ? "" : `<button class="faint row" type="button" data-pick="kabir"><svg class="ic"><use href="#i-note"/></svg><span class="rt"><span class="sub">Kabir left a note · 6:02 pm</span><span class="foot t2">Free after 8 pm · WhatsApp</span></span><span class="foot" style="color:var(--text1)">Knock back</span></button>`) +
+      (keys.length ? `<div class="group plain" style="--inset:68px">${keys.map((k) => { const p = who(k); return `<button class="row" type="button" data-pick="${k}" data-key="${k}"><span class="thumb">${houseSvg(k)}</span><span class="rt"><span class="body">${mark(p.name)}</span><span class="sub">${stateOf(p, k)} · ${LOCAL[k]}</span></span></button>`; }).join("")}</div>`
+        : `<p class="sub t2" style="padding:16px 4px">No neighbour called "${q.replace(/[<>&"]/g, "")}". <a href="#" onclick="return false" style="color:var(--text1);font-weight:500">Invite them?</a></p>`);
+    showHere(idx());
+  }
+  drawList(query);
+  input.value = query;
+  setSheet(sheet);
+  render();
+
+  if (interactive) {
+    input.addEventListener("focus", () => setSheet("full"));
+    input.addEventListener("input", () => drawList(input.value));
+    list.addEventListener("click", (e) => {
+      const r = e.target.closest("[data-pick]"); if (!r) return;
+      const i = STREET.indexOf(r.dataset.pick);
+      input.blur(); setSheet("rest"); travelTo(i);
+    });
+    // drag the sheet between its two heights
+    const grab = sheetEl.querySelector("[data-grab]");
+    let sy = null, base = 0, lastY = 0, lastT = 0, sv = 0;
+    grab.addEventListener("pointerdown", (e) => { sy = e.clientY; base = sheetState === "full" ? 0 : FULL - REST; lastY = sy; lastT = performance.now(); grab.setPointerCapture(e.pointerId); sheetEl.style.transition = "none"; });
+    grab.addEventListener("pointermove", (e) => { if (sy == null) return; const z = zoomOf(screen); const y = Math.max(0, Math.min(FULL - REST, base + (e.clientY - sy) / z)); sheetEl.style.transform = `translateY(${y}px)`; const now = performance.now(); sv = (e.clientY - lastY) / Math.max(1, now - lastT); lastY = e.clientY; lastT = now; });
+    grab.addEventListener("pointerup", (e) => { if (sy == null) return; const moved = Math.abs(e.clientY - sy); sheetEl.style.transition = ""; const y = base + (e.clientY - sy) / zoomOf(screen); sy = null; if (moved < 4) return setSheet(sheetState === "full" ? "rest" : "full"); setSheet(sv < -0.3 || (sv < 0.3 && y < (FULL - REST) / 2) ? "full" : "rest"); });
+    // drag the street; tap the house in front to walk up, a side house to go there
+    const world = view.querySelector("[data-world]");
+    let dx0 = null, cam0 = 0, moved = 0, vx = 0, lx = 0, lt = 0;
+    world.addEventListener("pointerdown", (e) => { if (e.target.closest("[data-sheet], .streethdr")) return; stop(); dx0 = e.clientX; cam0 = cam; moved = 0; lx = e.clientX; lt = performance.now(); vx = 0; world.setPointerCapture(e.pointerId); });
+    world.addEventListener("pointermove", (e) => { if (dx0 == null) return; const z = zoomOf(screen); const dx = (e.clientX - dx0) / z; moved = Math.max(moved, Math.abs(dx)); cam = Math.max(camFor(0) - 60, Math.min(camFor(N - 1) + 60, cam0 - dx)); const now = performance.now(); vx = ((e.clientX - lx) / z) / Math.max(1, now - lt) * 1000; lx = e.clientX; lt = now; render(); });
+    world.addEventListener("pointerup", (e) => {
+      if (dx0 == null) return; dx0 = null;
+      if (moved < 6) {
+        const r = world.getBoundingClientRect(), z = zoomOf(screen), px = (e.clientX - r.left) / z;
+        const i = Math.floor((cam + px) / TW);
+        if (i === idx()) return walkUp(i); return travelTo(i);
+      }
+      travelTo(Math.round((cam - vx * 0.25 + VW / 2 - TW / 2) / TW));
+    });
+    here.addEventListener("click", (e) => { if (e.target.closest("[data-walk]")) walkUp(idx()); });
+  }
+  // walking up to the door (round 4's page and camera turn); back brings you to the same spot
+  function walkUp(i) {
+    const key = STREET[i]; if (key === "me" || who(key).closed) return;
+    const p = who(key);
+    // a fresh note tray each time, so walking up twice never wires the send button twice
+    const tr = screen.querySelector('[data-tray-el="note"]'); const fresh = tr.cloneNode(true); tr.replaceWith(fresh); wireNote(fresh);
+    doorPage(screen, dview, p, { onBack: () => { dview.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 }).onfinish = () => (dview.hidden = true); }, walkFrom: true });
+    dview.hidden = false;
+    if (!still.matches) { dview.style.transformOrigin = "195px 420px"; dview.animate([{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 250, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }); }
+  }
+  return { travelTo, setSheet, drawList, idx, get cam() { return cam; }, set cam(v) { cam = v; render(); }, render, camFor, setBlur: (b) => (track.style.filter = fore.style.filter = b ? `blur(${b}px)` : "") };
+}
+const zoomOf = (screen) => parseFloat(getComputedStyle(screen.parentElement).zoom) || 1;
+
+// three copies: the live one, one searching, one caught mid-walk
+const streetHtml = document.getElementById("street-tpl").innerHTML;
+document.querySelectorAll("[data-street-phone]").forEach((s) => s.insertAdjacentHTML("afterbegin", streetHtml));
+const hero = makeStreet(document.getElementById("s-hero"), { start: 1 });
+makeStreet(document.getElementById("s-search"), { start: 1, query: "an", sheet: "full", interactive: false });
+const mid = makeStreet(document.getElementById("s-mid"), { start: 2, interactive: false });
+mid.cam = mid.camFor(2) + 300 * 0.45; mid.setBlur(0);
+document.getElementById("c-go").addEventListener("click", (e) => { const keys = ["ana", "dev", "riya", "leela"]; const k = keys[(+(e.currentTarget.dataset.n ?? 0)) % keys.length]; e.currentTarget.dataset.n = (+(e.currentTarget.dataset.n ?? 0) + 1); e.currentTarget.textContent = `Travel to ${who(keys[(+e.currentTarget.dataset.n) % keys.length]).name}`; hero.travelTo(STREET.indexOf(k)); });
+window.__kk = { hero, STREET, who, setUI };
+</script>
+</body>
+</html>
