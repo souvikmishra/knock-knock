@@ -2,8 +2,8 @@
 
 > Don't text "hi". Knock.
 
-- **Status:** Locked, 2026-12-16 (design lock after round 6.6 / v20)
-- **Decisions:** [docs/decisions/](decisions/) (0001–0024). This spec summarizes them. If they ever disagree, the
+- **Status:** Locked, 2026-12-18 (after round 6.7 / v21, which changed how a knock works)
+- **Decisions:** [docs/decisions/](decisions/) (0001–0030). This spec summarizes them. If they ever disagree, the
   decision file wins until this spec is updated.
 
 Items marked *(builder's call)* were filled in while writing this spec, not discussed with the founder. They're
@@ -27,9 +27,9 @@ circle, **all on iPhone** ([0001](decisions/0001-target-user-and-purpose.md), [0
 them off to WhatsApp, a phone call, FaceTime, Telegram, Signal or meeting up. It never becomes the conversation itself.
 
 **How it differs from presence** ([0009](decisions/0009-different-from-presence.md)): "online" and green dots are
-passive and say nothing about *you, now*. A knock is a short-lived, explicit ask (to you, right now, for 10 minutes)
-with an explicit answer. There are no read receipts, no last seen and no typing indicators. The knocker only ever sees
-**opened**, **not now** or **not in**.
+passive and say nothing about *you, now*. A knock is a short-lived, explicit ask (to you, right now) with an explicit
+answer. There are no read receipts, no last seen and no typing indicators. Looking is invisible too
+([0025](decisions/0025-the-peephole.md)). The knocker only ever sees **opened**, **come back later** or **away**.
 
 ## 2. Vocabulary
 
@@ -39,66 +39,82 @@ with an explicit answer. There are no read receipts, no last seen and no typing 
 | **Neighbour** | Someone you've connected with through an invite link **and the link's owner accepted**. Only neighbours can knock on each other |
 | **Neighbour request** | What opening someone's invite link sends to its owner: "Riya wants to be neighbours" with **[Accept]** and **[No thanks]**. It expires after 7 days |
 | **Door** | Your house and availability ([0020](decisions/0020-customisable-houses-and-doors.md)): **open** (porch lamp lit at night) or **closed** (for 1 hour / until tomorrow; lamp dark and `"Back ..."` tag on the door) |
-| **Knock** | A short-lived ask to talk ([0018](decisions/0018-knock-model.md)). Nothing to pick beforehand — fixed **10-minute** window, no tags in v0 |
+| **Knock** | A short-lived ask to talk ([0018](decisions/0018-knock-model.md)). Nothing to pick beforehand. How long it lasts is set by the person at home and never shown to the knocker ([0026](decisions/0026-knock-timers.md)) |
+| **Peephole** | The knock notification has no name. You see who it is by going to your door, and nobody can tell you looked ([0025](decisions/0025-the-peephole.md)) |
 | **My knock** | Your three independently customisable knock rhythms & strengths (**Door**, **Knocker**, **Bell**; up to 8 taps in 4 s each). The house owner's door decides which style plays ([0023](decisions/0023-your-knock-rhythm-and-styles.md)) |
-| **Note** | An optional structured note left on the mat when nobody's in ([0019](decisions/0019-notes-on-the-mat.md)): when you're free + one connected app, no free text. Gone at the recipient's local midnight |
+| **Note** | An optional structured note left on the mat ([0019](decisions/0019-notes-on-the-mat.md), [0027](decisions/0027-nothing-left-behind.md)): when you're free + one connected app, no free text. You can leave it as soon as you've knocked; it ends the knock. Gone at the recipient's local midnight. Without a note, a knock leaves nothing behind |
 | **Way in** | How you talk once the door opens ([0021](decisions/0021-ways-in-and-handoff.md)): WhatsApp, 📞 Call, FaceTime (audio/video), Telegram, Signal, 🤝 Meet |
 | **Open** | Accept the knock from inside your hall ([0024](decisions/0024-answering-from-inside.md)). Both people get an immediate one-tap hand-off |
-| **Not now** | A soft decline the knocker hears about right away, with an optional "maybe later today" |
-| **Not in** | What the knocker sees when the 10-minute window ends unanswered: "Riya's not in. That's fine." |
-| **Knock back** | Returning an unanswered knock or note. It's a fresh knock that skips the cooldown once |
+| **Come back later** | The third way to answer ([0028](decisions/0028-three-ways-to-answer.md)): open the door briefly and suggest a time later today |
+| **Agreed visit** | A suggested time the visitor accepted. Both get a reminder at that time, and then the visitor knocks as usual |
+| **Away** | What a knocker sees after 3 unanswered knocks in a row to the same person, until 24 hours after the last one ([0029](decisions/0029-knocking-again.md)). Only that knocker sees it |
+| **Close friend** | A neighbour you've marked, whose knocks last longer at your door ([0026](decisions/0026-knock-timers.md)) |
+| **Expecting** | Someone with an agreed visit, or whom you've marked as expected today. Their knocks last longest |
+| **House rules** | Where you talk once the door opens: the home's default app on a first visit, then the app the two of you chose ([0030](decisions/0030-house-rules.md)) |
+| **Knock back** | Answering a note on your mat with a knock of your own. It skips the 3-hour wait once |
 
 ## 3. The flow
 
 ### 3.1 Knock → open → talk (the core path)
 ```
- Arjun (knocker)              Firebase                           Riya (neighbour)
- ───────────────              ────────                           ────────────────
+ Arjun (knocker)              Firebase                             Riya (at home)
+ ───────────────              ────────                             ──────────────
  tap Riya's door on Street
  → camera walks up to door
  tap [ Knock ]
         │  knock(riya) ──────►  check rules (transaction):
-        │                       neighbours? door open?
-        │                       no live knock in pair? cooldown over?
-        │                       create knocks/{id} status=live (10 min)
+        │                       neighbours? door open? no live knock in pair?
+        │                       3-hour wait over? not away?
+        │                       pick Riya's timer for Arjun (first visit /
+        │                         neighbour / close friend / expecting)
+        │                       create knocks/{id} (Riya's side, with expiresAt)
+        │                         and sentKnocks/{id} (Arjun's side, no times)
         │                       snapshot Arjun's pattern for Riya's door
-        │                       enqueue expire task @ expiresAt (+10m)
-        │                       push to Riya (Urgency: high) ───►  🚪 "Arjun is knocking"
- "● Knocking · 10 min left"                                         tap notification
- [ Back to street ]                                                 → inside Riya's hall
- (can leave porch / lock)                                           (hears Arjun's rhythm
-                                                                     on her door, tap Open)
+        │                       enqueue expireKnock @ expiresAt, clearKnock @ +3 h
+        │                       push to Riya (high, no name) ──►  🚪 "There's a knock at the door"
+ "You knocked"                                                      opens the app
+ [ Back to street ]                                                 → inside Riya's hall: sees Arjun,
+ Leave a note · Take it back                                          hears his rhythm on her door
+                                                                      (Arjun can't tell she's looking)
+                                                                    tap Open
                                         ◄──────────── open() ──────┘
-                                status=opened, attach hand-off links
- 🔔 "Riya opened" ◄──────────── push to Arjun (high)
+                                knocks + sentKnocks = opened, hand-off links
+ 🔔 "Riya opened the door" ◄──── push to Arjun (high)
  door swings into Riya's hall                                       door swings toward Riya;
  [ WhatsApp Riya ]                                                  Arjun's board on her step
- (or Call / FaceTime)                                               [ WhatsApp Arjun ]
-        │ wa.me / tel: / …
+        │ wa.me / tel: / …                                          [ WhatsApp Arjun ]
         ▼
    conversation (outside Knock Knock)
 ```
 When either app is on screen, it also updates live (`onSnapshot`), so nobody waits for a push they don't need.
 
+The other two answers ([0028](decisions/0028-three-ways-to-answer.md)):
+- **Silent:** Riya goes back to her street, or never looks. Nothing reaches Arjun. His screen keeps saying "You
+  knocked" until it clears 3 hours after the knock.
+- **Come back later:** Riya picks a time today. Her door opens a little and closes; Arjun hears "Riya opened the door:
+  come back at 10:30 pm?" and taps **I'll come back** (both get a reminder at 10:30 pm) or **Can't make it** (he gets
+  the hand-off buttons to text her). At the agreed time he knocks again, under the same rules: no name on Riya's
+  notification, and she can still stay silent.
+
 ### 3.2 Knock states
 ```
-                 open()                      ┌───────────┐
-          ┌────────────────────────────────► │  opened   │  door swings open; hand-off live on both sides
-          │                                  └───────────┘
-          │      notNow(laterToday?)         ┌───────────┐
-   ┌──────┴─┐ ─────────────────────────────► │  not_now  │  knocker: silent push "not now"
-   │  live  │                                └───────────┘
-   └──────┬─┘    expire task @ +10 min       ┌───────────┐
-          ├────────────────────────────────► │  expired  │  knocker: "not in" + optional [Leave a note]
-          │                                  └───────────┘  recipient: note on mat / Notes tray + [Knock back]
-          │      cancelKnock() by knocker    ┌───────────┐
-          └────────────────────────────────► │ cancelled │  recipient's notification quietly replaced
-                                             └───────────┘
+ Riya's side: knocks/{id}.status
+                  open()                      → opened      hand-off live on both sides
+   ┌──────┐       comeBackLater(at)           → later       visits/{id} suggested; Arjun asked "come back at …?"
+   │ live │ ───►  expireKnock @ expiresAt     → expired     notification replaced: "The knock has passed"
+   └──────┘       cancelKnock() by Arjun      → taken_back  notification replaced: "The knock has passed"
+                  leaveNote() by Arjun        → noted       notification replaced; note on the mat
+
+ Arjun's side: sentKnocks/{id}.state
+   sent ──► opened | later | taken_back | noted        never "expired": the end of the timer is hidden
+   clearKnock @ createdAt + 3 h ──► deleted, and counted towards away if it was unanswered
 ```
-- All end states are final. The first transition wins: a transaction checks `status == live`. User actions
-  (`open`, `notNow`, `cancelKnock`) also require `now < expiresAt`; the `expireKnock` task is the one transition
-  allowed at `now >= expiresAt`. An `open()` after `expiresAt` fails with "This knock has passed. Knock back?"
-- **Take it back** (`cancelled`) *(builder's call)*: no cooldown, no note on the mat for the recipient.
+- On Riya's side all end states are final, and the first transition wins: a transaction checks `status == live`.
+  `open` and `comeBackLater` also need `now < expiresAt`; the `expireKnock` task is the one transition allowed at
+  `now >= expiresAt`. An `open()` after that fails with "Nobody's there now" (no name).
+- On Arjun's side, **Take it back** and **Leave a note** work the same before and after the timer runs out, with no
+  error ([0026](decisions/0026-knock-timers.md)). If Riya's side is still `live` they end it; if it has `expired`
+  they change only Arjun's side.
 - **Open but nobody acts** ([0013](decisions/0013-knocker-notifications.md)): if neither person taps a hand-off
   button within 5 minutes, both screens change to "Door's open · reach out when you can". The knock stays
   `opened`.
@@ -116,19 +132,36 @@ When either app is on screen, it also updates live (`onSnapshot`), so nobody wai
     answers a bad, used or expired code only with "link not valid".
 - You can't knock on a **closed door**. Nothing queues ([0006](decisions/0006-door-status.md)).
 - **One live knock per pair**, in either direction *(builder's call: direction doesn't matter)*.
-- **10-minute cooldown** before knocking the same person again after their `not_now`, or after your knock to them
-  `expired`.
-- **Knock back** is a normal knock and passes the same rules, except it skips the cooldown, since the cooldown
-  protects the recipient and here the recipient is the one reaching back ([0005](decisions/0005-who-can-knock.md),
-  [0019](decisions/0019-notes-on-the-mat.md)).
-  Each missed knock or note allows **one** cooldown-free Knock back; any further knock to that person follows the normal
-  10-minute cooldown. A Knock back is `knock(to, knockBackOf)`, where `knockBackOf` is the id of the missed knock or
-  note. In one transaction the server checks that this record was sent to the caller by `to`, is eligible (`expired` /
-  `not_now` knock or active note from today), and has `knockBackUsed == false`. It then sets `knockBackUsed = true` and
-  skips the cooldown once. A knock without `knockBackOf` always follows the cooldown.
+- **How long a knock lasts** ([0026](decisions/0026-knock-timers.md)) is set by the person at home, per kind of
+  visitor, from 5 to 60 minutes in steps of 5. Defaults: **first visit 5**, **neighbour 10**, **close friend 15**,
+  **expecting 20**. The knock takes the first that applies *(builder's call)*:
+  1. **Expecting:** an accepted visit whose time is within the last 15 minutes or the next 60 *(builder's call)*, or
+     someone marked as expected today (until the home's local midnight).
+  2. **First visit:** the home's door has never been opened to this visitor. Only **Open** counts, not Come back later
+     *(builder's call)*.
+  3. **Close friend:** marked by the person at home.
+  4. **Neighbour:** everyone else.
+- **3-hour wait** ([0029](decisions/0029-knocking-again.md)): after a knock to someone that isn't answered, you can
+  knock on them again 3 hours after you knocked. Unanswered means it ran out, was taken back, or ended with a note.
+  A knock that was opened or answered with a time has no wait.
+- **Away:** after **3 unanswered knocks in a row** to the same person, the knocker sees them as **away** until 24 hours
+  after the last knock, and can't knock or leave a note. Only that knocker sees it, it never says why, and it appears
+  when that knock clears (3 hours after it), never when the timer runs out. After it ends, each further unanswered knock
+  brings another 24 hours.
+- **The count resets** when the person at home opens the door, suggests a time, or knocks on the knocker.
+- **Agreed visits** aren't held back by the wait or by away, and an unanswered one doesn't count towards away
+  *(builder's call)*. If the door is closed at the agreed time, it stays closed and the visitor can't knock
+  *(builder's call)*. A suggestion is one per knock, a time later the same day, with no free text. If the visitor
+  doesn't reply by that time, it ends quietly.
+- **Knock back** from a note is a normal knock and passes the same rules, except that it skips the 3-hour wait once
+  ([0019](decisions/0019-notes-on-the-mat.md), [0029](decisions/0029-knocking-again.md)). It is `knock(to, knockBackOf)`,
+  where `knockBackOf` is the id of a note. In one transaction the server checks that the note was left for the caller by
+  `to`, is still active, and has `knockBackUsed == false`, then sets `knockBackUsed = true`. A missed knock without a
+  note offers no Knock back ([0027](decisions/0027-nothing-left-behind.md)).
 - Closing your door doesn't cancel knocks already live.
-- **Notes on the mat** ([0019](decisions/0019-notes-on-the-mat.md)): leaving a note replaces any earlier note from the
-  same sender for that recipient. Notes disappear at the recipient's local midnight.
+- **Notes on the mat** ([0019](decisions/0019-notes-on-the-mat.md), [0027](decisions/0027-nothing-left-behind.md)): you
+  can leave one from the moment you've knocked, and it ends the knock. It replaces any earlier note from the same sender
+  for that recipient, and disappears at the recipient's local midnight. A note shows the sender's name.
 
 ### 3.4 Hand-off ([0002](decisions/0002-after-the-door-opens.md), [0021](decisions/0021-ways-in-and-handoff.md))
 | Way in | One-tap link |
@@ -148,32 +181,41 @@ When either app is on screen, it also updates live (`onSnapshot`), so nobody wai
   **[ Done ]**.
 - For call and FaceTime, if a person didn't save that contact, their button isn't shown on the other side; otherwise
   both sides get the direct link.
+- **House rules** ([0030](decisions/0030-house-rules.md)): on a first visit the main button is the home's default way
+  in. After that the pair's chosen app (`talkOn`) is the main button. Either person can change it to any app both have
+  connected, and both see the change *(builder's call)*. If the visitor doesn't have the default app, the main button
+  is the first one they share *(builder's call)*. None of this adds a step before knocking.
+- **Come back later, declined:** the visitor gets the same hand-off buttons, so they can text the person at home.
 
-### 3.5 Notifications ([0008](decisions/0008-knock-feel.md), [0013](decisions/0013-knocker-notifications.md), [0018](decisions/0018-knock-model.md))
+### 3.5 Notifications ([0008](decisions/0008-knock-feel.md), [0013](decisions/0013-knocker-notifications.md), [0025](decisions/0025-the-peephole.md), [0028](decisions/0028-three-ways-to-answer.md))
 iPhone web apps: no buttons, no vibration patterns, no custom sounds, and **every push must show a notification**.
 
 | Event | Who | Notification | Sound |
 |-------|-----|--------------|-------|
-| Knock | recipient | "🚪 Arjun is knocking · 10 min left" (tag `knock-<id>`) | default |
-| Expired | recipient | replaces it: "Arjun knocked · 4:10" (same tag) | silent |
-| Cancelled | recipient | replaces it: "Arjun's knock has passed" (same tag) | silent |
-| Opened | knocker | "🚪 Riya opened the door" | default, high urgency |
-| Not now | knocker | "Riya: not now" (+ " · maybe later today" only if she chose it) | silent |
-| Not in | knocker | none (shown in app) | — |
+| Knock | at home | "There's a knock at the door" (tag `knock-<id>`; no name, in the text or the payload) | default |
+| Ended (ran out, taken back or noted) | at home | replaces it: "The knock has passed" (same tag) | silent |
+| Opened | knocker | "Riya opened the door" | default, high urgency |
+| Come back later | knocker | "Riya opened the door: come back at 10:30 pm?" | default |
+| Accepted | at home | "Arjun's coming back at 10:30 pm" *(builder's call)* | silent |
+| Declined | at home | "Arjun can't make 10:30 pm" *(builder's call)* | silent |
+| The agreed time | both | "10:30 pm with Riya" / "10:30 pm with Arjun" | default |
 | Neighbour request | link owner | "Riya wants to be neighbours" (tag `request-<id>`) *(builder's call)* | default |
 
+- Nothing is ever sent to the knocker when a knock runs out, and nothing when someone looks.
 - A request push is one notification with no count. It isn't repeated, and nothing is sent when a request expires
   or is declined.
-- Tapping any notification opens the app on the matching screen.
-- When the recipient opens or declines **in the app**, the app closes the knock notification locally
-  (`registration.getNotifications`), with no push needed.
-- With the app open, an incoming knock shows you **inside your hall** looking at the back of your door with the
-  knocker's rhythm playing in your door's timbre ([0023](decisions/0023-your-knock-rhythm-and-styles.md),
-  [0024](decisions/0024-answering-from-inside.md)). The service worker still shows a notification for that push during
-  the push event (`silent: true`, same `tag`, as iPhone requires) and posts a message to the page, which closes that
-  notification via `getNotifications({tag})` *(builder's call, [0012](decisions/0012-stack.md))*.
+- Tapping any notification opens the app on the matching screen. Tapping a knock that has ended shows "Nobody's there
+  now", with no name *(builder's call)*.
+- When the person at home answers **in the app**, or opens it after a knock has passed, the app closes the knock
+  notification locally (`registration.getNotifications`), with no push needed.
+- With the app open, an incoming knock plays in your door's timbre and shows "There's a knock at the door"; tapping it
+  takes you **inside your hall**, where you see who it is ([0023](decisions/0023-your-knock-rhythm-and-styles.md),
+  [0024](decisions/0024-answering-from-inside.md), [0025](decisions/0025-the-peephole.md)). The service worker still
+  shows a notification for that push during the push event (`silent: true`, same `tag`, as iPhone requires) and posts a
+  message to the page, which closes that notification via `getNotifications({tag})` *(builder's call,
+  [0012](decisions/0012-stack.md))*.
 
-## 4. Screens (locked in round 6.6 / `step-2-looks-v20.html`)
+## 4. Screens (locked in round 6.7 / `step-2-looks-v21.html`)
 
 Mobile-first (iPhone), real 3D houses and street (`three.js` orthographic, SVG door kit fallback without WebGL) with
 frosted-glass floating UI surfaces ([0017](decisions/0017-3d-houses.md), [0022](decisions/0022-street-navigation-search-arrange-and-sky.md)).
@@ -197,24 +239,40 @@ frosted-glass floating UI surfaces ([0017](decisions/0017-3d-houses.md), [0022](
   - **Open door (idle):** `Riya` / `It's night there` (or `It's daytime there`) · **[ Knock ]** · `Back to street`.
   - **Closed door:** dark lantern + `"Back 7 am"` tag on the door · disabled **[ Closed until 7 am ]** · `Back to street`
     (the word "Knock" never appears).
-  - **Knocking:** `● Knocking · 10 min left` (breathing amber dot) · **[ Back to street ]** glass pill · `Take it back`.
-  - **Not in:** `Riya's not in. That's fine.` · **[ Leave a note ]** · `Done` (opens the structured *Leave a note* sheet:
-    *I'm free* chips / time wheel + *Reach me on* connected apps).
-  - **Note left:** `Note left on the mat` · **[ Back to street ]** · *"Goes from the mat at midnight"*.
+  - **You knocked:** `You knocked` · **[ Back to street ]** · `Leave a note` and `Take it back` side by side. No
+    countdown, and nothing changes when the timer runs out.
+  - **Taken back:** `You can knock again after 12:41 am` (3 hours after the knock) · **[ Back to street ]**.
+  - **Note left:** `Note left on the mat` · **[ Back to street ]** · *"Goes from the mat at midnight"*. The *Leave a
+    note* sheet: *I'm free* chips / time wheel + *Reach me on* connected apps.
+  - **Come back later?:** the door opens a little · `Can you come back at 10:30 pm?` · **[ I'll come back ]** ·
+    `Can't make it` (which shows the hand-off buttons).
+  - **Coming back:** `See you at 10:30 pm` · **[ Back to street ]** · *"We'll remind you both"*.
   - **Door opened (knocker's side):** Riya's door swings away into her lit hall · `opened the door` · **[ WhatsApp Riya ]**
     + small alternates (`Call`, `FaceTime`) + `Done`.
+  - **Away:** `Away` · **[ Back to street ]** only. No Knock, no note, and no reason.
+- A neighbour's state is kept when you walk away and come back.
 
 ### Screen 3: Answering a knock (inside your hall)
 - Doll's-house 3D cutaway looking at the **inside of your own door**, warmly lit by your hall lamp
   ([0024](decisions/0024-answering-from-inside.md)).
 - Arjun's saved rhythm plays in your door's timbre and nudges the inner letterbox flap.
-- `Arjun` / `is at your door` · **[ Not now ]** (sheet: *Not now* / *Maybe later today*) · **[ Open ]**.
+- `Arjun` / `is at your door` / *"Arjun can't tell you're here"* · **[ Come back later ]** · **[ Open ]** ·
+  `Back to street` (silent).
+- **Come back later** opens a sheet: the next three half-hours that are at least 15 minutes away and still today, or
+  **Pick a time** (a wheel of the quarter-hours left today), then **[ Ask Arjun to come back ]**. The hall says "You
+  asked Arjun to come back at 10:30 pm" at once, and the door opens about a third of the way and closes. When no time
+  is left today, the button isn't shown.
 - Tapping **Open** swings your door smoothly inward into your hall (guaranteed clear of all hall furniture), revealing
   Arjun's calling-card name board on your top step, while **[ WhatsApp Arjun ]** + alternates + `Done` go live at once.
 
 ### Secondary screens & sheets
+- **Lock screen:** the notifications in 3.5. A knock never names the knocker; names appear only once a door has opened.
 - **Notes tray** (from header bell): frosted-glass sheet listing active notes until midnight — each row shows the
   sender's full 3D house (no tile/sky), name, free-time hint, app & time, **Dismiss**, and **Knock back**.
+- **How long a knock lasts** (from My door): First visit, Neighbour, Close friend and Expecting, each with − / + in
+  steps of 5 minutes from 5 to 60. *"Visitors never see this."*
+- **A neighbour** (from Neighbours): their house, **Neighbour | Close friend**, an **Expecting them today** switch, and
+  **Where you talk** (apps both have connected). *"Riya sees where you talk, not the rest."*
 - **Arrange your street** (from Neighbours): drag handles to reorder neighbours left-to-right (your house always first).
 - **My knock** (from My door): 3-way `Door | Knocker | Bell` tabs, interactive tap pad (up to 8 taps in 4 s), rhythm
   timeline, Soft ↔ Firm slider, 3D neighbour *Try it on* rail, and **Save** ([0023](decisions/0023-your-knock-rhythm-and-styles.md)).
@@ -312,61 +370,105 @@ sentRequests/{id}                    // requester-side view, same id; written on
   createdAt, expiresAt: Timestamp
   status: 'pending'|'accepted'       // never 'declined': a decline leaves it 'pending' until expiresAt, then it is deleted
 
+users/{uid}/private/door             // owner-only: the home's timers and who gets longer (0026)
+  timers: { first, neighbour, close, expecting }   // minutes, 5–60 in steps of 5; defaults 5, 10, 15, 20
+  closeFriends: uid[]
+  expecting: { [uid]: Timestamp }    // marked as expected until this time (the home's next local midnight)
+
 neighbours/{pairId}                  // pairId = sorted(uidA, uidB).join('_')
   members: [uidA, uidB]
   createdAt: Timestamp
+  talkOn: Way | null                 // the app the pair chose (0030); null until chosen
+  openedTo: uid[]                    // members who have had the other's door opened to them, for "first visit"
 
-knocks/{knockId}
+knocks/{knockId}                     // the home's side; readable only by `to` (0026)
   from, to: uid
   fromName, toName: string           // snapshot for display
-  windowMin: 10                      // fixed 10-min window (0018)
+  group: 'first'|'neighbour'|'close'|'expecting'   // which timer applied (3.3)
+  windowMin: number                  // that timer, 5–60
   knockStyle: 'door'|'knocker'|'bell'// chosen from `to`'s house setup (0023)
   knockPattern: { times: number[]; power: number }  // snapshot of `from`'s pattern for `knockStyle`
+  visitId: string | null             // set when this knock is the agreed visit
   createdAt, expiresAt: Timestamp
-  status: 'live'|'opened'|'not_now'|'expired'|'cancelled'
-  laterToday: boolean                // with not_now
-  knockBackUsed: boolean             // false at creation; set true when a Knock back to this missed knock is sent
+  status: 'live'|'opened'|'later'|'expired'|'taken_back'|'noted'
   answeredAt: Timestamp | null
-  handoff: { forFrom: Link[], forTo: Link[] } | null   // set by open(); Link = {way, url}
-  handoffTappedAt: Timestamp | null  // first hand-off tap; drives the 5-min fallback + usefulness metric
-  pushSentAt, pushReceivedAt: Timestamp | null          // delivery metric, recipient's knock push
+  handoff: Link[] | null             // the home's buttons, set by open(); Link = {way, url}
+  handoffTappedAt: Timestamp | null  // first hand-off tap by either; drives the 5-min fallback + usefulness metric
+  pushSentAt, pushReceivedAt: Timestamp | null          // delivery metric, the knock push
 
-notes/{noteId}                       // structured note left on the mat after an unanswered knock (0019)
+sentKnocks/{knockId}                 // the knocker's side, same id; readable only by `from`
+  from, to: uid
+  toName: string
+  createdAt: Timestamp
+  clearsAt: Timestamp                // createdAt + 3 hours, the same for everyone (0029)
+  state: 'sent'|'opened'|'later'|'taken_back'|'noted'   // never 'expired', and never written when the timer runs out
+  visitId: string | null             // with 'later'
+  handoff: Link[] | null             // the knocker's buttons, set by open() or when a suggested time is declined
+  handoffTappedAt: Timestamp | null
+                                     // holds no expiresAt, windowMin or group: the timer stays hidden
+
+visits/{visitId}                     // come back later (0028); readable by both
+  knockId: string
+  from: uid                          // the visitor
+  to: uid                            // the person at home
+  at: Timestamp                      // later the same day, on a quarter-hour
+  status: 'suggested'|'accepted'|'declined'|'ended'
+
+knockLimits/{from_to}                // not readable by clients (0029)
+  unansweredInRow: number
+  lastKnockAt: Timestamp
+
+sentLimits/{from_to}                 // what the knocker may know; readable only by `from`
+  nextKnockAt: Timestamp | null      // createdAt + 3 h, set when a knock is sent (so it says nothing about the
+                                     // timer); cleared when it's opened or answered with a time
+  awayUntil: Timestamp | null        // set only by clearKnock
+
+notes/{noteId}                       // structured note left on the mat by a knocker; it ends the knock (0019, 0027)
   from, to: uid
   fromName: string
-  knockId: string                    // the expired knock this note came from
+  knockId: string                    // the knock this note came from, and ended
   whenLabel: string                  // e.g. "In an hour", "After 8 pm", "9:00 pm"
   whenAt: Timestamp | null           // optional resolved timestamp
   wayIn: Way                         // one connected app from `from`
   createdAt, expiresAt: Timestamp    // expiresAt = recipient's next local midnight
   dismissedAt: Timestamp | null
-  knockBackUsed: boolean             // one cooldown-free knock back per note
+  knockBackUsed: boolean             // one knock back per note that skips the 3-hour wait
 
 pushOutbox/{id}                      // emulator/test only: what would have been sent
 ```
 - **Contact privacy:** a phone number, FaceTime handle or Telegram handle never sits in a document another user can read
-  until `open()` copies the needed hand-off links into that knock. Only the two parties can read a knock or a note.
+  until the door opens: `open()` (or a declined suggestion) copies the needed hand-off links into each side's record.
+- **The hidden timer:** a knock is split in two. `knocks` (the home's side) holds the end time, the timer and the group,
+  and only `to` can read it. `sentKnocks` (the knocker's side) shows only that they knocked and any answer. Nothing the
+  knocker can read changes when the timer runs out ([0026](decisions/0026-knock-timers.md)).
 - **Security rules:** clients can read their own `users` doc and its subcollections, neighbours' public `users`
   fields (`name`, `door`, `doorUntil`, `ways`, `defaultWay`, `timeZone`, `house`), `neighbours` docs they're in,
   `neighbourRequests` where they're `to` (the owner side, with the real status), `sentRequests` where they're `from`
-  (the requester's view, which never shows a decline), `knocks` where they're `from` or `to`, and `notes` where they're
-  `from` or `to`. The `invites` and `inviteCodes` collections are not client-readable.
+  (the requester's view, which never shows a decline), `knocks` where they're `to`, `sentKnocks` and `sentLimits` where they're `from`, `visits` and `notes` where they're
+  `from` or `to`. The `invites`, `inviteCodes` and `knockLimits` collections are not client-readable.
   **Clients write nothing directly** except their own push tokens, and the rule rejects any token whose `endpoint` is outside the push-service allowlist above. The push sender re-checks the allowlist before every request, deletes non-matching records, never follows redirects and uses a short timeout *(builder's call, [0012](decisions/0012-stack.md))*. Everything else goes through callable functions.
 - **Callable functions:** `createAccount(name, timeZone)`, `requestNeighbour(code)`, `answerNeighbourRequest(id, accept)`,
   `createInviteCode()` (the 6-character fallback), `resetInvite()`,
-  `removeNeighbour(uid)`, `knock(to, knockBackOf?)`, `cancelKnock(id)`, `open(id)`,
-  `notNow(id, laterToday)`, `leaveNote(knockId, whenLabel, wayIn, whenAt?)`, `dismissNote(noteId)`,
+  `removeNeighbour(uid)`, `knock(to, knockBackOf?)`, `cancelKnock(id)`, `open(id)`, `comeBackLater(id, at)`,
+  `answerVisit(visitId, accept)`, `leaveNote(knockId, whenLabel, wayIn, whenAt?)`, `dismissNote(noteId)`,
   `markHandoffTapped(id)`, `setDoor(state, until?)`, `updateProfile(name?, ways?, defaultWay?, phone?, facetime?, telegram?)`,
-  `updateHouse(houseSpec)`, `updateMyKnocks(myKnocks)`, `setStreetOrder(uids)`.
+  `updateHouse(houseSpec)`, `updateMyKnocks(myKnocks)`, `setStreetOrder(uids)`, `setKnockTimers(timers)`,
+  `setNeighbour(uid, { closeFriend?, expectingToday? })`, `setTalkOn(uid, way)`.
+  `cancelKnock` and `leaveNote` succeed after the timer has run out (3.2).
 - **Neighbour requests** *(builder's call)*: `requestNeighbour(code)` looks up a link code or a short code and creates
   a `pending` `neighbourRequests` doc for its owner (with the requester's `fromName`) and the matching `sentRequests` doc for the requester (with `from`, `to` and the owner's `toName`). It is rate-limited per caller (for example 10 attempts per hour) and replies
   "link not valid" for anything unknown, used or expired. Only the request's `to` can call
   `answerNeighbourRequest`; accepting creates the `neighbours` doc and sets the `sentRequests` doc to `accepted` in the same transaction. A decline
   sets only the owner-side status to `declined` and sends nothing to the requester; their `sentRequests` doc stays
   `pending` until `expiresAt`. Expired requests are treated as gone even before cleanup runs.
-- **Scheduled work:** the `expireKnock` task runs at `expiresAt`. A `expireNeighbourRequest` task runs at each
+- **Scheduled work:** the `expireKnock` task runs at `expiresAt` and changes only the home's side (`knocks`). The
+  `clearKnock` task runs at `clearsAt`: it deletes the `sentKnocks` doc and, if the knock went unanswered and wasn't an
+  agreed visit, adds one to `unansweredInRow`; at 3 or more it sets `awayUntil` to 24 hours after the knock. It is the
+  only thing that sets `awayUntil`. The `remindVisit` task runs at a visit's `at`: an accepted visit sends both
+  reminders, and a visit still `suggested` ends quietly. A `expireNeighbourRequest` task runs at each
   request's `expiresAt` and deletes both the owner-side and requester-side docs. Door auto-reopen is a task at `doorUntil`. When it runs it rechecks the user's current `doorUntil` and does nothing
   if it has changed or been cleared, so a closure that was extended or ended early is never broken by the earlier task.
+- **The knock push** carries the knock id and no name. The app reads the name from `knocks/{id}` once it opens.
 - **Delivery metric** *(builder's call)*: the knock push carries a single-use token. The service worker posts it to
   an HTTPS function on receipt (inside `event.waitUntil`), which sets `pushReceivedAt`.
 - **Retention** ([0014](decisions/0014-data-kept-during-test.md)): knock records, hand-off links included, are
@@ -386,6 +488,9 @@ pushOutbox/{id}                      // emulator/test only: what would have been
 - Desktop menubar app, browser extension
 - Blocking/reporting beyond silently removing a neighbour
 - A request inbox, request counts or badges, and reminders about pending requests
+- Signing in with a phone number, and finding neighbours in your contacts ([0030](decisions/0030-house-rules.md))
+- Paying for extra knocks ([0029](decisions/0029-knocking-again.md))
+- Agreeing a time on another day ([0028](decisions/0028-three-ways-to-answer.md))
 
 ## 7. Risks
 - **Add to Home Screen is real friction.** Every iPhone tester must do it before anything works. We measure how
@@ -394,7 +499,7 @@ pushOutbox/{id}                      // emulator/test only: what would have been
   If knocks get missed for this reason, the exit criterion is a native app ([0007](decisions/0007-platform.md)).
 - **The invite cookie must cross from Safari to the Home Screen app.** Check this first on a real iPhone. A
   short-code fallback (single-use, 10 minutes) is in the flow.
-- **Replacing a notification by `tag`** (the fade) is unconfirmed on iPhone. Check it on a real device.
+- **Replacing a notification by `tag`** ("The knock has passed") is unconfirmed on iPhone. Check it on a real device.
 - **Lost accounts** if someone deletes the Home Screen app ([0010](decisions/0010-identity.md)). Acceptable for a
   2-week test.
 - **Blaze plan** needs a card. Set a budget alert.
@@ -413,12 +518,13 @@ The founder + ~8 friends, all on iPhone, use it for **2 weeks**. v0 works if:
 **Before the test starts**, each of these must pass on at least two real iPhones with the deployed app:
 1. Invite link in Safari → Add to Home Screen → the Home Screen app shows the invite, creates the account and
    sends the request; the link owner accepts and both can knock.
-2. A knock arrives with the screen locked; tapping it opens the full-screen door. A knock sent while the app is
+2. A knock arrives with the screen locked, with no name; tapping it opens the hall, showing who's there. A knock sent while the app is
    visible also shows a notification, and a later locked-phone knock still arrives.
-3. Open → the knocker gets "Riya opened" with their phone locked.
+3. Open → the knocker gets "Riya opened the door" with their phone locked.
 4. `tel:`, `facetime:`, `wa.me` and `signal.me` links work from the Home Screen app.
-5. On expiry the notification fades to "Arjun knocked · 4:10" (or the fallback works).
+5. On expiry the notification changes to "The knock has passed", with no name (or the fallback works).
 6. A closed door blocks knocks, and it reopens on time.
+7. After a time is agreed, the reminder reaches both phones at that time, locked.
 
 ## 9. Setup and deploys ([0015](decisions/0015-setup-and-deploys.md))
 - Local development uses the Firebase emulators under `demo-knock-knock`. No real project or account needed.
@@ -426,8 +532,8 @@ The founder + ~8 friends, all on iPhone, use it for **2 weeks**. v0 works if:
 - The coding agent asks before the first deploy and before any push to a deploying branch.
 - Invite links use the App Hosting default domain; "knock.app" in these docs is a placeholder.
 
-## 10. Look, motion and sound ([0016](decisions/0016-look-motion-and-sound.md)–[0024](decisions/0024-answering-from-inside.md))
-- **Locked visual direction (round 6.6 / `docs/design/step-2-looks-v20.html`):**
+## 10. Look, motion and sound ([0016](decisions/0016-look-motion-and-sound.md)–[0025](decisions/0025-the-peephole.md))
+- **Locked visual direction (round 6.7 / `docs/design/step-2-looks-v21.html`; the 3D is unchanged since round 6.6):**
   - **Houses & street:** real 3D with `three.js` orthographic camera, flat-tone + ink-edge shader under one world-fixed
     light (`65°`), from one Blender model built from code (`D = 76` depth, zero-collision hall interior, crisp `1024×256`
     anisotropic nameplates) with the SVG door kit as the non-WebGL fallback ([0017](decisions/0017-3d-houses.md),
@@ -442,7 +548,7 @@ The founder + ~8 friends, all on iPhone, use it for **2 weeks**. v0 works if:
   Web Audio — your rhythm per style (`Door` / `Knocker` / `Bell`) × the house owner's door ([0023](decisions/0023-your-knock-rhythm-and-styles.md)).
   UI cues come from `sensory-ui` where helpful.
 - **Rules:** motion reviewed with `web-animation-design` and verified frame-by-frame (`check-move.mjs`); nothing delays
-  the hand-off; no error sounds or red for "not now"/"not in"; no presence-style indicators; sounds can be switched off;
+  the hand-off; no error sounds or red for silence, "come back later" or "away"; no presence-style indicators; sounds can be switched off;
   respect `prefers-reduced-motion`.
 - **iPhone limits:** in-app sound only after a tap in the session and follows the silent switch; no web haptics;
   interactive figures work with touch.

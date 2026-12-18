@@ -10,6 +10,9 @@ npm run test:film  # Vitest for the design tooling (vitest.film.config.ts): the 
                 #   (docs/design/**/*.test.mjs). No emulators; needs ffmpeg + ffprobe, Playwright's Chromium (pretest:film
                 #   installs it), the anatomy kit (~/.claude/skills/anatomy) and the network (compose loads Geist from Google
                 #   Fonts). Runs one file at a time: under parallel load capture.test.mjs's frame 0 sometimes differed.
+                #   Also runs the round 6.7 mockup tests (docs/design/looks/knock-v21.test.mjs: the knock states, the three
+                #   answers, timers and the lock screen); alone: `npx vitest run --config vitest.film.config.ts
+                #   docs/design/looks/knock-v21.test.mjs` (loads three.js from a CDN).
 npm run check   # tsc --noEmit + ESLint for root tests/configs (tests/, e2e/, *.config.ts), web/ and functions/
                 #   (web runs `next typegen` first so it works in a fresh checkout)
 npm run smoke   # builds functions, then Playwright (WebKit iPhone 15 + Chromium) under the emulators:
@@ -36,13 +39,12 @@ npm run film    # renders the 29 s bench teaser to docs/design/film/out/teaser.m
 Product idea: instead of texting "hi" and waiting, you **knock**. If they open, you're talking right away. If they
 don't, they're not around. See `README.md` for the pitch.
 
-## Stage: step 2 design locked (decisions 0001–0024, round 6.6 / v20); next: plan and build step 2
-- **Start here if you're picking this up:** `docs/spec-v0.md` and `docs/decisions/` (0001–0024) are locked from the
-  approved round 6.6 mockups (`docs/design/step-2-looks-v20.html`). See `docs/handoff/2026-11-28-step-2-design.md` for
-  founder preferences on costs, merging, and GPG-signed commits.
-- **Newer than the spec and mockups:** decisions 0025–0030 (2026-12-17) change how a knock works: no name on the
-  notification, hidden timers, come back later, the 3-hour wait and "away". They win until `docs/spec-v0.md` and the
-  mockups are updated (KIV-24). Don't build the knock flow before that.
+## Stage: step 2 design locked (decisions 0001–0030, round 6.7 / v21); next: plan and build step 2
+- **Start here if you're picking this up:** `docs/spec-v0.md` and `docs/decisions/` (0001–0030) are locked from the
+  approved round 6.7 mockups (`docs/design/step-2-looks-v21.html`). Round 6.7 changed how a knock works (0025–0030): no
+  name on the notification, timers set by the person at home and never shown, three ways to answer (silent, Open, Come
+  back later), notes as the only thing left behind, the 3-hour wait and "away". The 3D is unchanged since round 6.6.
+  See `docs/handoff/2026-11-28-step-2-design.md` for founder preferences on costs, merging, and GPG-signed commits.
 - Read `docs/spec-v0.md` and `docs/decisions/` (0001–0030) before building. If code and spec disagree, raise it; don't
   silently pick one.
 - New product decisions get a new `docs/decisions/NNNN-title.md` (context, decision, alternatives, principle check).
@@ -69,7 +71,7 @@ web/                 Next.js app (src/app, src/lib/firebase/, src/components/); 
 web/src/app/bench/   dev-only route /bench: the asset bench (shadcn + Motion + three). The page 404s in production, but
                      its kit in web/public/bench/ (kit.js, kit.css, house.glb) is static and still served there
 functions/           Cloud Functions (TypeScript, builds to functions/lib/): callables, expiry task, push sender
-functions/src/rules/ pure knock rules (cooldown, one live knock, door, transitions), unit-tested (only the window helpers so far)
+functions/src/rules/ pure knock rules (timers, 3-hour wait, away, one live knock, door, transitions), unit-tested (only the window helpers so far)
 scripts/             helper scripts (require-java.mjs)
 tests/rules/         Firestore security rules tests
 e2e/                 Playwright smoke test; bench.spec.ts (the /bench route, Chromium only)
@@ -99,12 +101,15 @@ non-interactive shells (agents, scripts) need `export PATH="/opt/homebrew/opt/op
    `firebase init` (Firestore, Functions in TS, Emulators; App Hosting waits for step 5, it needs a real project), `shadcn init` in `web/`, port
    friendlyeats' `lib/firebase` setup to TS. Add Vitest and Playwright. `dev`, `test`, `check` and `smoke` all pass on an empty app (smoke can
    just load the home page at this point). Commit.
-2. **Smallest knock → open, end to end.** Two emulator users made neighbours by a seed script; `knock(to)` (fixed
-   10-min window, no pre-knock sheet, [0018](docs/decisions/0018-knock-model.md)) and `open(id)` callables with the
-   rules in transactions; 3D Street screen with walk-up + frosted-glass door dock ([0022](docs/decisions/0022-street-navigation-search-arrange-and-sky.md)),
-   inside-hall answer screen ([0024](docs/decisions/0024-answering-from-inside.md)), and immediate hand-off
-   ([0021](docs/decisions/0021-ways-in-and-handoff.md)), live via `onSnapshot`. No push. Turn the smoke test into the
-   real knock → open → hand-off check.
+2. **Smallest knock → open, end to end.** Two emulator users made neighbours by a seed script; `knock(to)` (no
+   pre-knock sheet, [0018](docs/decisions/0018-knock-model.md)) writing both sides of the knock: `knocks` for the person
+   at home with the default timers ([0026](docs/decisions/0026-knock-timers.md)) and `sentKnocks` for the knocker, which
+   never holds the end time (spec §5). `open(id)` with the rules in transactions; 3D Street screen with walk-up +
+   frosted-glass door dock showing "You knocked" ([0022](docs/decisions/0022-street-navigation-search-arrange-and-sky.md)),
+   inside-hall answer screen with Open and Back to street ([0024](docs/decisions/0024-answering-from-inside.md)), and
+   immediate hand-off with the first-visit house rule ([0021](docs/decisions/0021-ways-in-and-handoff.md),
+   [0030](docs/decisions/0030-house-rules.md)), live via `onSnapshot`. No push. Turn the smoke test into the real
+   knock → open → hand-off check. `functions/src/rules/windows.ts` still has the old 5/15/60-minute windows; replace it.
    Carry-overs from the step 1 review:
    - `npm run dev` should also watch-build functions (today it builds once in `predev`).
    - `npm test` needs the functions emulator and a functions build, and `fileParallelism: false` for the rules
@@ -113,15 +118,22 @@ non-interactive shells (agents, scripts) need `export PATH="/opt/homebrew/opt/op
 3. **Invites and names.** `/k/[code]`, `acceptInvite`, name step, the Safari → Home Screen cookie hand-over
    and the short-code fallback. The smoke test starts from an invite link.
 4. **Push, locally.** Service worker, token registration, push sender writing to `pushOutbox` in emulator mode:
-   knock push to the recipient, "opened" push to the knocker. Tests assert the outbox.
+   "There's a knock at the door" to the person at home, with no name in the payload ([0025](docs/decisions/0025-the-peephole.md)),
+   and "opened" to the knocker. Tests assert the outbox, including that the knock push has no name.
 5. **First deploy and a real iPhone.** **Ask the founder first** ([0015](docs/decisions/0015-setup-and-deploys.md));
    they create the project and repo. Then add App Hosting (`firebase init apphosting`, `apphosting.yaml`). Check the pre-test list in spec §8 items 1–4 on real iPhones. If delivery
    or the invite hand-over fails, stop and report before building further.
-6. **Expiry and the quiet outcomes.** Expiry task + fade push + structured Notes on the mat ([0019](docs/decisions/0019-notes-on-the-mat.md))
-   + knock back; Not now (+ later today); take it back; cooldown; the 5-minute "reach out when you can" fallback.
+6. **Expiry and the quiet outcomes.** `expireKnock` (the home's side only) + "The knock has passed" push; Leave a note
+   and Take it back, both working after expiry ([0026](docs/decisions/0026-knock-timers.md),
+   [0027](docs/decisions/0027-nothing-left-behind.md)); Notes on the mat + Knock back ([0019](docs/decisions/0019-notes-on-the-mat.md));
+   Come back later with `visits`, accept/decline and `remindVisit` ([0028](docs/decisions/0028-three-ways-to-answer.md));
+   `clearKnock`, the 3-hour wait and away ([0029](docs/decisions/0029-knocking-again.md)); the 5-minute "reach out when
+   you can" fallback.
 7. **Door, My knock, and settings.** Open/closed with auto-reopen; Build your door ([0020](docs/decisions/0020-customisable-houses-and-doors.md)),
-   3-style My knock ([0023](docs/decisions/0023-your-knock-rhythm-and-styles.md)), Arrange your street, and settings
-   (phone, FaceTime, Telegram, ways in, invite reset, remove neighbour).
+   3-style My knock ([0023](docs/decisions/0023-your-knock-rhythm-and-styles.md)), Arrange your street, How long a
+   knock lasts, a neighbour's page (close friend, expecting today, where you talk; [0026](docs/decisions/0026-knock-timers.md),
+   [0030](docs/decisions/0030-house-rules.md)), and settings (phone, FaceTime, Telegram, ways in, invite reset, remove
+   neighbour).
 8. **Ready for the test.** Delivery-metric logging, `handoffTappedAt`, onboarding polish, the full spec §8
    checklist on real iPhones, the tester data notice ([0014](docs/decisions/0014-data-kept-during-test.md)).
 
@@ -132,20 +144,20 @@ non-interactive shells (agents, scripts) need `export PATH="/opt/homebrew/opt/op
 - **Mood:** [Inspora](https://www.inspora.design/) for direction only. Never copy a specific creator's work.
 - **Icons:** the `draw-icons` skill ([skills.ronykax.com/draw-icons](https://skills.ronykax.com/draw-icons)).
   **Design-system lint:** [`@shadcn/lint`](https://github.com/shadcn-ui/lint).
-- Research notes: `docs/design/research/`. Locked mockups: `docs/design/step-2-looks-v20.html` (round 6.6).
+- Research notes: `docs/design/research/`. Locked mockups: `docs/design/step-2-looks-v21.html` (round 6.7).
 - **Components:** [Arc UI](https://uiarc.dev/), [Pin UI](https://www.pinui.xyz/#components),
   [Bencho](https://bencho.dev/), installed through the shadcn CLI and restyled to one frosted-glass & Inter theme ([0022](docs/decisions/0022-street-navigation-search-arrange-and-sky.md)).
 - **Houses & street** are real 3D ([0017](docs/decisions/0017-3d-houses.md), [0020](docs/decisions/0020-customisable-houses-and-doors.md), [0024](docs/decisions/0024-answering-from-inside.md)): one model in every view (no part may depend
   on the camera; hall interior verified clear of door swing at export), checked in the asset bench: `npm run dev -w web`,
   then `/bench` (Outside/Inside, turn, take apart, tweak, System/Light/Dark). `docs/design/asset-bench.html` and
   `bench/bench.mjs` are frozen; `/bench` is the live bench. Check camera moves frame by frame
-  (`node docs/design/door/check-move.mjs --page v20`), not by feel.
+  (`node docs/design/door/check-move.mjs --page v21`), not by feel.
 - **Sounds:** all door timbres (8 materials), brass ring knocker, doorbell chime, and door-open cues are synthesized
   live in Web Audio — user's 3-style knock patterns × the house owner's door ([0023](docs/decisions/0023-your-knock-rhythm-and-styles.md)).
   [sensory-ui](https://www.sensory-ui.com/) for subtle UI cues where helpful.
 - **Motion review:** use the `web-animation-design` skill (Emil Kowalski's animations.dev) for every piece of
   motion before calling it done.
-- Motion never delays the hand-off. No error sounds or red for "not now"/"not in". Nothing that looks like online
+- Motion never delays the hand-off. No error sounds or red for silence, "come back later" or "away". Nothing that looks like online
   presence. Sounds can be switched off. Respect `prefers-reduced-motion`.
 - Check the licence before adding any component, figure or sound. **Ask the founder before buying any Pro tier.**
 
