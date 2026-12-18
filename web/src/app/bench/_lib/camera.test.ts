@@ -12,12 +12,12 @@ describe("shortestTurn", () => {
 describe("camFor", () => {
   it("focuses the house and scales to the stage", () => {
     const c = camFor("house", { az: 62, el: 22, zoom: 1, apart: 1 }, 660, 660);
-    expect(c.focus).toEqual([28, -16, 92]);
+    expect(c.focus).toEqual([28, -26, 92]); // FOCUS.house, raised 18 for taking it apart
     expect(c.scale).toBeCloseTo(2 * 0.64);
   });
   it("never rounds az or el", () => {
     const c = camFor("inside", { az: 62.3, el: 22.7, zoom: 1, apart: 0 }, 330, 330);
     expect([c.az, c.el]).toEqual([62.3, 22.7]);
-    expect(c.focus).toEqual([28, -30, 58]);
+    expect(c.focus).toEqual([28, -36, 58]); // FOCUS.inside
   });
 });
