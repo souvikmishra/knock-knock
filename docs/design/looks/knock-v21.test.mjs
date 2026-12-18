@@ -266,3 +266,20 @@ describe("movement and keyboard", () => {
     expect(await focused()).toBe("Come back later");
   }, 60_000);
 });
+
+describe("without WebGL", () => {
+  it("falls back to the drawn houses, and the door can still be knocked", async () => {
+    const plain = await chromium.launch({ args: ["--disable-webgl", "--disable-webgl2"] });
+    try {
+      page = await plain.newPage({ viewport: { width: 1440, height: 1700 }, reducedMotion: "reduce" });
+      errors = []; page.on("pageerror", (e) => errors.push(String(e)));
+      await page.goto(PAGE);
+      await page.waitForFunction(() => document.documentElement.dataset.three, null, { timeout: 30_000 });
+      expect(await page.evaluate(() => document.documentElement.dataset.three)).toBe("off");
+      await goTo("riya");
+      await button("Knock").click();
+      await settled("knocked");
+      expect(errors).toEqual([]);
+    } finally { await plain.close(); }
+  }, 90_000);
+});

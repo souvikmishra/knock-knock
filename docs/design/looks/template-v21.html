@@ -1845,6 +1845,8 @@ function makeThumbs() {
 // ---- round 6: load three.js and the Blender house, then every street and door page draws its houses in 3D ----
 (async () => {
   try {
+    // no WebGL: stop before KK3D marks itself ready, so every door keeps its drawing instead of a 3D view that can't start
+    if (!document.createElement("canvas").getContext("webgl2")) throw new Error("WebGL 2 isn't available");
     const THREE = await import("three"), { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
     await KK3D.init(THREE, GLTFLoader, "__HOUSE_GLB__", DK.SW);
     await KK3D.initStreet(GLTFLoader, "__STREET_GLB__");

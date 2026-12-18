@@ -63,7 +63,8 @@ answer. There are no read receipts, no last seen and no typing indicators. Looki
  → camera walks up to door
  tap [ Knock ]
         │  knock(riya) ──────►  check rules (transaction):
-        │                       neighbours? door open? no live knock in pair?
+        │                       neighbours? door open? Arjun's last knock
+        │                         to Riya cleared? none from Riya live?
         │                       3-hour wait over? not away?
         │                       pick Riya's timer for Arjun (first visit /
         │                         neighbour / close friend / expecting)
@@ -131,11 +132,16 @@ The other two answers ([0028](decisions/0028-three-ways-to-answer.md)):
     expiring after 10 minutes. `requestNeighbour` is rate-limited per caller (for example 10 attempts per hour) and
     answers a bad, used or expired code only with "link not valid".
 - You can't knock on a **closed door**. Nothing queues ([0006](decisions/0006-door-status.md)).
-- **One live knock per pair**, in either direction *(builder's call: direction doesn't matter)*.
+- **Nothing hidden decides a refusal** *(builder's call)*. Whether `knock()` lets the knocker through is decided only
+  from what the knocker can read (`sentKnocks`, `sentLimits`) or knows already, never from whether the home's side is
+  still `live`; otherwise trying again would reveal the timer. So while the caller's last knock to that person is still
+  `sent` (not yet cleared, and no reset since), `knock()` refuses, even if the home's side has ended. This also keeps
+  **one live knock per pair**. A knock from that person to the caller that is live also blocks it: the caller is the
+  one at home there, so they can see it.
 - **How long a knock lasts** ([0026](decisions/0026-knock-timers.md)) is set by the person at home, per kind of
   visitor, from 5 to 60 minutes in steps of 5. Defaults: **first visit 5**, **neighbour 10**, **close friend 15**,
   **expecting 20**. The knock takes the first that applies *(builder's call)*:
-  1. **Expecting:** an accepted visit whose time is within the last 15 minutes or the next 60 *(builder's call)*, or
+  1. **Expecting:** a knock from 15 minutes before an accepted visit's time to 60 minutes after *(builder's call)*, or
      someone marked as expected today (until the home's local midnight).
   2. **First visit:** the home's door has never been opened to this visitor. Only **Open** counts, not Come back later
      *(builder's call)*.
@@ -148,12 +154,16 @@ The other two answers ([0028](decisions/0028-three-ways-to-answer.md)):
   after the last knock, and can't knock or leave a note. Only that knocker sees it, it never says why, and it appears
   when that knock clears (3 hours after it), never when the timer runs out. After it ends, each further unanswered knock
   brings another 24 hours.
-- **The count resets** when the person at home opens the door, suggests a time, or knocks on the knocker.
-- **Agreed visits** aren't held back by the wait or by away, and an unanswered one doesn't count towards away
-  *(builder's call)*. If the door is closed at the agreed time, it stays closed and the visitor can't knock
+- **The count resets** when the person at home opens the door, suggests a time, or knocks on the knocker. A reset
+  sets `unansweredInRow` to 0 and `resetAt` to now, and clears the knocker's `nextKnockAt` and `awayUntil`, so they
+  can knock at once. `clearKnock` doesn't count a knock sent before the last reset.
+- **Agreed visits** allow one knock in their window even during the 3-hour wait or away. That knock follows the rule
+  above like any other: if it isn't answered, the visitor can't knock again until it clears. An unanswered one doesn't
+  count towards away *(builder's call)*. If the door is closed at the agreed time, it stays closed and the visitor can't knock
   *(builder's call)*. A suggestion is one per knock, a time later the same day, with no free text. If the visitor
   doesn't reply by that time, it ends quietly.
 - **Knock back** from a note is a normal knock and passes the same rules, except that it skips the 3-hour wait once
+  (after a knock that was taken back or ended with a note; never while the caller's last knock is still `sent`)
   ([0019](decisions/0019-notes-on-the-mat.md), [0029](decisions/0029-knocking-again.md)). It is `knock(to, knockBackOf)`,
   where `knockBackOf` is the id of a note. In one transaction the server checks that the note was left for the caller by
   `to`, is still active, and has `knockBackUsed == false`, then sets `knockBackUsed = true`. A missed knock without a
@@ -417,11 +427,13 @@ visits/{visitId}                     // come back later (0028); readable by both
 knockLimits/{from_to}                // not readable by clients (0029)
   unansweredInRow: number
   lastKnockAt: Timestamp
+  resetAt: Timestamp | null          // the last open, suggested time or knock back the other way
 
 sentLimits/{from_to}                 // what the knocker may know; readable only by `from`
   nextKnockAt: Timestamp | null      // createdAt + 3 h, set when a knock is sent (so it says nothing about the
                                      // timer); cleared when it's opened or answered with a time
-  awayUntil: Timestamp | null        // set only by clearKnock
+  awayUntil: Timestamp | null        // set only by clearKnock; cleared by a reset
+  resetAt: Timestamp | null          // copy of knockLimits.resetAt, so a `sent` knock from before it doesn't block
 
 notes/{noteId}                       // structured note left on the mat by a knocker; it ends the knock (0019, 0027)
   from, to: uid
@@ -462,10 +474,13 @@ pushOutbox/{id}                      // emulator/test only: what would have been
   sets only the owner-side status to `declined` and sends nothing to the requester; their `sentRequests` doc stays
   `pending` until `expiresAt`. Expired requests are treated as gone even before cleanup runs.
 - **Scheduled work:** the `expireKnock` task runs at `expiresAt` and changes only the home's side (`knocks`). The
-  `clearKnock` task runs at `clearsAt`: it deletes the `sentKnocks` doc and, if the knock went unanswered and wasn't an
-  agreed visit, adds one to `unansweredInRow`; at 3 or more it sets `awayUntil` to 24 hours after the knock. It is the
-  only thing that sets `awayUntil`. The `remindVisit` task runs at a visit's `at`: an accepted visit sends both
-  reminders, and a visit still `suggested` ends quietly. A `expireNeighbourRequest` task runs at each
+  `clearKnock` task runs at `clearsAt`: it deletes the `sentKnocks` doc (except one in `later`, which stays until its
+  visit ends) and, if the knock went unanswered, wasn't an agreed visit and was sent after the last reset, adds one to
+  `unansweredInRow`; at 3 or more it sets `awayUntil` to 24 hours after the knock. It is the only thing that sets
+  `awayUntil`. The `remindVisit` task runs at a visit's `at`: an accepted visit sends both reminders, and a visit still
+  `suggested` ends quietly (and its `later` record is deleted). The `endVisit` task runs at `at + 60 min` and sets an accepted or declined visit to `ended`
+  and deletes its `later` record. A visit ends only by these tasks, never by `expireKnock`, so `visits` (which both can
+  read) says nothing about the timer. The knocker's door dock reads `visits` for **I'll come back** and **See you at**. A `expireNeighbourRequest` task runs at each
   request's `expiresAt` and deletes both the owner-side and requester-side docs. Door auto-reopen is a task at `doorUntil`. When it runs it rechecks the user's current `doorUntil` and does nothing
   if it has changed or been cleared, so a closure that was extended or ended early is never broken by the earlier task.
 - **The knock push** carries the knock id and no name. The app reads the name from `knocks/{id}` once it opens.
