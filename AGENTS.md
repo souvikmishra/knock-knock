@@ -85,6 +85,7 @@ docs/design/film/    the teaser pipeline (npm run film): timeline.mjs (beats, ca
                      compose.html + compose.mjs (window, camera, cursor, end card -> h264 + AAC), sound.mjs (cue sheet
                      from the timeline, ffmpeg mix), sounds/ (manifest.json, fetch.mjs, tap.mjs; the mp3s are ignored),
                      measure.mjs, film.mjs; out/ ignored
+.agents/skills/      workspace agent skills (knock-design-and-3d, knock-teaser-film), loaded on demand
 ```
 `apphosting.yaml` (step 5) and `firestore.indexes.json` do not exist yet.
 `web/src/lib/utils.ts` is `export { cn } from "cn"`: the shadcn 4.x generator's output (the `cn` package is a
@@ -173,6 +174,30 @@ non-interactive shells (agents, scripts) need `export PATH="/opt/homebrew/opt/op
 - Prefer boring, well-supported tools. Every dependency should earn its place.
 - Small commits on your branch, one concern each. Don't push, create remotes or deploy unless asked.
 - Before saying something works, run it and show the output.
+
+## Git, PRs, CI costs and review workflow
+- **Paid review bots and CI:** treat every AI review, CI re-run, or deploy trigger as costing money. Never `@mention`
+  `@greptileai` to re-review. Request CodeRabbit at most once per PR head commit (only if needed and not already
+  reviewed); keep PRs under 100 files so CodeRabbit does not skip them. Batch fixes into one commit and defer minor
+  comments to a follow-up PR instead of pushing extra commits. Check whether checks already ran on the head SHA before
+  triggering anything, and ask the founder if unsure.
+- **PR merge gate:** ping the founder when a PR is mergeable instead of merging unprompted. Mergeable means: all status
+  checks finished on the head commit; CodeRabbit reviewed the latest commit; and Greptile has a real full code review
+  on the PR (its security-only review and rate-limit/out-of-credits notices do not count; when Greptile is out of
+  credits, its most recent full review on that PR counts). Minor-only comments do not block. Use normal merge commits
+  (not squash) for stacked PRs.
+- **Verified commits:** every pushed commit must show Verified on GitHub. Never set a repo-local `user.email` or
+  disable GPG signing; let the founder's global git config and GPG key apply. Verify with `git log -1 --format=%G?`
+  (must print `G`). Never force-push or rewrite pushed history without asking.
+- **Install and workspace hygiene:** install dependencies with one root `npm ci` (`web/` is a workspace; running
+  `npm ci` inside `web/` wipes root `node_modules`). Keep untracked scratch files or old local drafts in a gitignored
+  folder (such as `.local/`). Never commit, push, or start building code during an active review cycle or right after a
+  design lock without explicit approval.
+- **Large binaries and storage:** do not commit large videos or enable paid storage (such as Git LFS). Upload exported
+  video cuts as GitHub Release assets, and never commit or upload raw third-party audio files whose licence forbids
+  standalone redistribution.
+- **Visual craft bar:** do not ship cheap workaround overlays (hazy nameplates, abrupt pop-in/out legibility hacks)
+  that fall below the rest of the app's polish.
 
 ## Keep this file current
 When the stack, commands or layout change, update this file in the same commit.
